@@ -19,9 +19,22 @@ Python của Blender. Lệnh `fbx` gọi Blender ở chế độ nền.
   python rigclaude.py fbx      in.glb out.fbx [--blender PATH] [--decimate 1.0]
   python rigclaude.py all      in.glb OUTDIR  [mọi tuỳ chọn ở trên]
 
+  python rigclaude.py diff     a.glb b.glb
+  python rigclaude.py clean    in.glb out.glb
+  python rigclaude.py split    in.glb OUTDIR
+  python rigclaude.py merge    in1.glb in2.glb ... out.glb
+  python rigclaude.py rename   in.glb out.glb --map mixamo|humanoid
+  python rigclaude.py rescale  in.glb out.glb --height 1.8
+  python rigclaude.py recenter in.glb out.glb
+  python rigclaude.py mirror   in.glb out.glb
+  python rigclaude.py lod      in.glb OUTDIR
+  python rigclaude.py validate-fbx in.fbx
+  python rigclaude.py thumb    in.glb OUTDIR [--blender PATH]
+  python rigclaude.py report   in.glb [--json [path]] [--html [path]]
+
 Tác giả: Claude (Anthropic) — viết cho file boss1_rigged_v2.glb và tổng quát hoá.
 """
-import argparse, fnmatch, heapq, io, json, math, os, re, shutil, struct, subprocess, sys, tempfile
+import argparse, fnmatch, heapq, io, json, math, os, re, shutil, struct, subprocess, sys, tempfile, zlib
 import numpy as np
 
 try:
@@ -1376,12 +1389,1127 @@ def export_fbx(src_glb, dst_fbx, blender=None, decimate=1.0):
 
 
 # ----------------------------------------------------------------------------
+# 10. LỆNH MỞ RỘNG (diff / clean / split / merge / rename / rescale /
+#     recenter / mirror / lod / validate-fbx / thumb / report)
+# ----------------------------------------------------------------------------
+def _test_score(path):
+    """Điểm rigclaude_test (fps=5, không render ảnh); None nếu không import/chạy được."""
+    try:
+        import rigclaude_test as _rt
+    except Exception as e:
+        print(f'  (không import được rigclaude_test: {e})')
+        return None
+    try:
+        R = _rt.run(path, fps=5, images=0, verbose=False)
+        s, f, w = R.score()
+        return dict(score=s, fails=f, warns=w, items=len(R.items))
+    except Exception as e:
+        print(f'  (rigclaude_test lỗi: {e})')
+        return None
+
+
+def _mesh_aabb(glb):
+    """AABB mesh ở tư thế nghỉ (min, max, height). Dùng SkinMesh nếu có skin."""
+    try:
+        sm = SkinMesh(glb, 0)
+        return sm.P.min(0), sm.P.max(0), float(sm.height)
+    except Exception:
+        mn = np.full(3, np.inf); mx = np.full(3, -np.inf)
+        for m in glb.g.get('meshes', []):
+            for p in m['primitives']:
+                P = glb.acc(p['attributes']['POSITION']).astype(float)
+                mn = np.minimum(mn, P.min(0)); mx = np.maximum(mx, P.max(0))
+        return mn, mx, float(mx[1] - mn[1])
+
+
+def _file_summary(path):
+    glb = GLB(path); g = glb.g
+    dequantize_view(glb)
+    s = {'file': os.path.basename(path), 'size': os.path.getsize(path),
+         'nodes': len(g['nodes']), 'meshes': len(g.get('meshes', [])),
+         'materials': len(g.get('materials', [])), 'images': [],
+         'joints': [], 'clips': {}}
+    seen = set()
+    for sk in g.get('skins', []):
+        for j in sk['joints']:
+            nm = g['nodes'][j].get('name', '')
+            if nm not in seen:
+                seen.add(nm); s['joints'].append(nm)
+    for an in g.get('animations', []):
+        dur = 0.0; keys = 0
+        for sm in an['samplers']:
+            T = glb.acc(sm['input']).ravel()
+            if len(T):
+                dur = max(dur, float(T.max()))
+            keys += int(g['accessors'][sm['input']]['count'])
+        s['clips'][an.get('name', '?')] = {'dur': round(dur, 3), 'channels': len(an['channels']), 'keys': keys}
+    for im in g.get('images', []):
+        s['images'].append({'name': im.get('name'), 'mime': im.get('mimeType'),
+                            'bytes': g['bufferViews'][im['bufferView']]['byteLength'] if 'bufferView' in im else None})
+    try:
+        sm = SkinMesh(glb, 0)
+        s['verts'] = len(sm.P); s['tris'] = len(sm.F); s['height'] = round(sm.height, 4)
+    except Exception:
+        s['verts'] = s['tris'] = s['height'] = None
+    return s
+
+
+def cmd_diff(pa, pb, verbose=True):
+    sa, sb = _file_summary(pa), _file_summary(pb)
+    print('  (đang chạy rigclaude_test cho cả 2 file, mỗi file ~40 s…)')
+    ta, tb = _test_score(pa), _test_score(pb)
+    rows = []
+
+    def row(label, a, b):
+        d = '' if a == b else '  <-- KHÁC'
+        rows.append((label, str(a), str(b), d))
+    row('Kích thước (B)', sa['size'], sb['size'])
+    row('Node', sa['nodes'], sb['nodes'])
+    row('Khớp', len(sa['joints']), len(sb['joints']))
+    only_a = [j for j in sa['joints'] if j not in sb['joints']]
+    only_b = [j for j in sb['joints'] if j not in sa['joints']]
+    if only_a or only_b:
+        rows.append(('  chỉ có ở A', ', '.join(only_a) or '-', '', ''))
+        rows.append(('  chỉ có ở B', ', '.join(only_b) or '-', '', ''))
+    row('Clip', len(sa['clips']), len(sb['clips']))
+    for nm in sorted(set(sa['clips']) | set(sb['clips'])):
+        ca, cb = sa['clips'].get(nm), sb['clips'].get(nm)
+        if ca is None:
+            rows.append((f'  clip {nm}', '-', f"{cb['dur']}s/{cb['keys']} keys", '  <-- chỉ có ở B'))
+        elif cb is None:
+            rows.append((f'  clip {nm}', f"{ca['dur']}s/{ca['keys']} keys", '-', '  <-- chỉ có ở A'))
+        elif ca != cb:
+            rows.append((f'  clip {nm}', f"{ca['dur']}s/{ca['keys']} keys", f"{cb['dur']}s/{cb['keys']} keys", '  <-- KHÁC'))
+    row('Material', sa['materials'], sb['materials'])
+    row('Texture', len(sa['images']), len(sb['images']))
+    row('Texture (B)', sum(i['bytes'] or 0 for i in sa['images']), sum(i['bytes'] or 0 for i in sb['images']))
+    row('Đỉnh', sa['verts'], sb['verts'])
+    row('Tam giác', sa['tris'], sb['tris'])
+    row('Chiều cao (m)', sa['height'], sb['height'])
+    if ta and tb:
+        row('Điểm test /100', ta['score'], tb['score'])
+        row('Test FAIL', ta['fails'], tb['fails'])
+        row('Test WARN', ta['warns'], tb['warns'])
+    else:
+        rows.append(('Điểm test', 'không lấy được', 'không lấy được', ''))
+    w0 = max(len(r[0]) for r in rows)
+    print(f"\n== diff: {sa['file']}  (A)  vs  {sb['file']}  (B)")
+    for label, a, b, d in rows:
+        print(f'  {label:<{w0}s}  {a:>22s}  {b:>22s}{d}')
+    ndiff = sum(1 for r in rows if 'KHÁC' in r[3] or 'chỉ có' in r[3])
+    print(f'  -> {ndiff} dòng khác biệt')
+    return dict(a=sa, b=sb, test_a=ta, test_b=tb, diff_rows=ndiff)
+
+
+def cmd_clean(inp, out, verbose=True):
+    g_in = os.path.getsize(inp)
+    glb = GLB(inp); g = glb.g
+    st = {'merged_mat': 0, 'dropped_mat': 0, 'dropped_tex': 0, 'dropped_img': 0,
+          'dropped_sampler': 0, 'dropped_anim': 0, 'dropped_skin': 0, 'dropped_node': 0}
+    # 1) material trùng (PBR giống hệt nhau) -> gộp; material không dùng -> bỏ
+    used_mat = {p['material'] for m in g.get('meshes', []) for p in m['primitives'] if 'material' in p}
+    mats = g.get('materials', [])
+    keep_mat, remap_mat = {}, {}
+    for i, m in enumerate(mats):
+        if i not in used_mat:
+            continue
+        key = json.dumps(m, sort_keys=True)
+        if key in keep_mat:
+            remap_mat[i] = keep_mat[key]; st['merged_mat'] = st.get('merged_mat', 0) + 1
+        else:
+            keep_mat[key] = len(keep_mat); remap_mat[i] = keep_mat[key]
+    new_mats = [None] * len(keep_mat)
+    for i, m in enumerate(mats):
+        if i in remap_mat:
+            new_mats[remap_mat[i]] = m
+    for m in g.get('meshes', []):
+        for p in m['primitives']:
+            if 'material' in p:
+                p['material'] = remap_mat[p['material']]
+    st['dropped_mat'] = len(mats) - len(new_mats)
+    g['materials'] = new_mats
+    # 2) texture / image / sampler không dùng -> bỏ
+    def _tex_refs(obj, out_set):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k.endswith('Texture') and isinstance(v, dict) and 'index' in v:
+                    out_set.add(v['index'])
+                _tex_refs(v, out_set)
+        elif isinstance(obj, list):
+            for v in obj:
+                _tex_refs(v, out_set)
+    used_tex = set()
+    _tex_refs(new_mats, used_tex)
+    texs = g.get('textures', [])
+    remap_tex = {o: n for n, o in enumerate(sorted(used_tex)) if o < len(texs)}
+    for m in new_mats:
+        def _fix(o):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if k.endswith('Texture') and isinstance(v, dict) and 'index' in v:
+                        v['index'] = remap_tex[v['index']]
+                    _fix(v)
+            elif isinstance(o, list):
+                for v in o:
+                    _fix(v)
+        _fix(m)
+    st['dropped_tex'] = len(texs) - len(remap_tex)
+    g['textures'] = [texs[o] for o in sorted(remap_tex)]
+    used_img = {t['source'] for t in g['textures'] if 'source' in t}
+    used_smp = {t['sampler'] for t in g['textures'] if 'sampler' in t}
+    imgs = g.get('images', [])
+    remap_img = {o: n for n, o in enumerate(sorted(used_img)) if o < len(imgs)}
+    for t in g['textures']:
+        if 'source' in t:
+            t['source'] = remap_img[t['source']]
+    st['dropped_img'] = len(imgs) - len(remap_img)
+    g['images'] = [imgs[o] for o in sorted(remap_img)]
+    smps = g.get('samplers', [])
+    remap_smp = {o: n for n, o in enumerate(sorted(used_smp)) if o < len(smps)}
+    for t in g['textures']:
+        if 'sampler' in t:
+            t['sampler'] = remap_smp[t['sampler']]
+    st['dropped_sampler'] = len(smps) - len(remap_smp)
+    g['samplers'] = [smps[o] for o in sorted(remap_smp)]
+    # 3) animation rỗng (0 channel) -> bỏ
+    n_an = len(g.get('animations', []))
+    g['animations'] = [a for a in g.get('animations', []) if a.get('channels')]
+    st['dropped_anim'] = n_an - len(g.get('animations', []))
+    # 4) skin không có node nào dùng -> bỏ
+    used_skin = {n['skin'] for n in g['nodes'] if 'skin' in n}
+    st['dropped_skin'] = len(g.get('skins', [])) - len(used_skin)
+    g['skins'] = [s for i, s in enumerate(g.get('skins', [])) if i in used_skin]
+    # 5) node không dùng -> bỏ (giữ scene roots, khớp, mesh node, target animation + tổ tiên/con cháu)
+    parent = {}
+    for i, n in enumerate(g['nodes']):
+        for c in n.get('children', []):
+            parent[c] = i
+    keep = set()
+    for sc in g.get('scenes', []):
+        keep |= set(sc.get('nodes', []))
+    for n in g['nodes']:
+        if 'mesh' in n or 'skin' in n:
+            keep.add(g['nodes'].index(n))
+    for s in g.get('skins', []):
+        keep |= set(s['joints'])
+        if s.get('skeleton') is not None:
+            keep.add(s['skeleton'])
+    for an in g.get('animations', []):
+        for c in an['channels']:
+            if c['target'].get('node') is not None:
+                keep.add(c['target']['node'])
+
+    def _add_anc(i):
+        while i is not None and i not in keep:
+            keep.add(i); i = parent.get(i)
+    for i in list(keep):
+        _add_anc(i)
+    stack = list(keep)
+    while stack:
+        i = stack.pop()
+        for c in g['nodes'][i].get('children', []):
+            if c not in keep:
+                keep.add(c); stack.append(c)
+    remap_node = {o: n for n, o in enumerate(sorted(keep))}
+    st['dropped_node'] = len(g['nodes']) - len(remap_node)
+    new_nodes = []
+    for o in sorted(remap_node):
+        n = dict(g['nodes'][o])
+        if 'children' in n:
+            n['children'] = [remap_node[c] for c in n['children']]
+        new_nodes.append(n)
+    g['nodes'] = new_nodes
+    for s in g.get('skins', []):
+        s['joints'] = [remap_node[j] for j in s['joints']]
+        if s.get('skeleton') is not None:
+            s['skeleton'] = remap_node[s['skeleton']]
+    for sc in g.get('scenes', []):
+        sc['nodes'] = [remap_node[i] for i in sc.get('nodes', [])]
+    for an in g.get('animations', []):
+        for c in an['channels']:
+            if c['target'].get('node') is not None:
+                c['target']['node'] = remap_node[c['target']['node']]
+    n = glb.save(out, 'rigclaude clean')
+    saved = g_in - n
+    if verbose:
+        print(f" clean: {inp} {g_in} B -> {out} {n} B (tiết kiệm {saved} B, {100 * saved / max(g_in, 1):.1f}%)")
+        print(f"   bỏ: {st['dropped_node']} node, {st['dropped_mat']} material, {st['merged_mat']} material trùng gộp,"
+              f" {st['dropped_tex']} texture, {st['dropped_img']} image, {st['dropped_sampler']} sampler,"
+              f" {st['dropped_anim']} animation rỗng, {st['dropped_skin']} skin")
+    return dict(saved_bytes=saved, **st)
+
+
+def _clip_filename(base, name):
+    safe = re.sub(r'[^A-Za-z0-9_.-]+', '_', str(name)).strip('_') or 'clip'
+    return f'{base}_{safe}.glb'
+
+
+def cmd_split(inp, outdir, verbose=True):
+    os.makedirs(outdir, exist_ok=True)
+    g0 = GLB(inp)
+    names = [a.get('name', f'clip{i}') for i, a in enumerate(g0.g.get('animations', []))]
+    if not names:
+        raise SystemExit(f'{inp}: không có animation nào để tách.')
+    base = os.path.splitext(os.path.basename(inp))[0]
+    out_files = []
+    for i, nm in enumerate(names):
+        G = GLB(inp)
+        G.g['animations'] = [G.g['animations'][i]]
+        p = os.path.join(outdir, _clip_filename(base, nm))
+        G.save(p, 'rigclaude split')
+        out_files.append(p)
+        if verbose:
+            print(f'   {p} ({os.path.getsize(p)} B, 1 clip: {nm})')
+    print(f' split: {len(out_files)} clip -> {outdir}')
+    return out_files
+
+
+def _skeleton_signature(glb):
+    """Danh sách (tên khớp, tên khớp cha) — dùng để kiểm cùng skeleton khi merge."""
+    g = glb.g
+    parent = {}
+    for i, n in enumerate(g['nodes']):
+        for c in n.get('children', []):
+            parent[c] = i
+    sig = []
+    for sk in g.get('skins', []):
+        for j in sk['joints']:
+            p = parent.get(j)
+            sig.append((g['nodes'][j].get('name', ''), g['nodes'][p].get('name', '') if p is not None else None))
+    return sig
+
+
+def cmd_merge(inputs, out, verbose=True):
+    if len(inputs) < 2:
+        raise SystemExit('merge cần ít nhất 2 file đầu vào.')
+    base = GLB(inputs[0])
+    sig0 = _skeleton_signature(base)
+    base_names = {base.g['nodes'][i].get('name', ''): i for i in range(len(base.g['nodes']))}
+    have = {a.get('name') for a in base.g.get('animations', [])}
+    added, skipped, skipped_skel = [], [], []
+    for path in inputs[1:]:
+        src = GLB(path)
+        sig = _skeleton_signature(src)
+        if sig != sig0:
+            only_src = [s for s in sig if s not in sig0]
+            only_base = [s for s in sig0 if s not in sig]
+            print(f'  DỪNG: skeleton của {path} lệch với file gốc — khớp chỉ có ở file này: {only_src[:5]};'
+                  f' chỉ có ở gốc: {only_base[:5]}. Không gộp bừa.')
+            raise SystemExit(f'merge dừng: skeleton lệch ({os.path.basename(path)})')
+        src_names = {src.g['nodes'][i].get('name', ''): i for i in range(len(src.g['nodes']))}
+        for an in src.g.get('animations', []):
+            nm = an.get('name')
+            if nm in have:
+                skipped.append(f'{nm} ({os.path.basename(path)})')
+                continue
+            new_an = {'name': nm, 'samplers': [], 'channels': []}
+            ok = True
+            for sm in an['samplers']:
+                tin = src.acc(sm['input'], raw=True)
+                tout = src.acc(sm['output'], raw=True)
+                ict = src.g['accessors'][sm['input']]['componentType']
+                oct_ = src.g['accessors'][sm['output']]['componentType']
+                ni = base.new_acc(np.ascontiguousarray(tin), ict)
+                no = base.new_acc(np.ascontiguousarray(tout), oct_)
+                new_an['samplers'].append({'input': ni, 'output': no,
+                                           'interpolation': sm.get('interpolation', 'LINEAR')})
+            for c in an['channels']:
+                tgt = dict(c['target'])
+                ni_node = c['target'].get('node')
+                if ni_node is not None:
+                    nm_node = src.g['nodes'][ni_node].get('name', '')
+                    if nm_node not in base_names:
+                        print(f'  bỏ kênh {nm}/{c["target"]["path"]}: node {nm_node} không có trong file gốc')
+                        continue
+                    tgt['node'] = base_names[nm_node]
+                new_an['channels'].append({'sampler': c['sampler'], 'target': tgt})
+            if not new_an['channels']:
+                ok = False
+            if ok:
+                base.g['animations'].append(new_an)
+                have.add(nm); added.append(f'{nm} ({os.path.basename(path)})')
+    n = base.save(out, 'rigclaude merge')
+    print(f' merge: {len(added)} clip thêm, {len(skipped)} clip trùng tên bỏ qua -> {out} ({n} B,'
+          f' {len(base.g["animations"])} clip)')
+    for a in added:
+        print(f'   + {a}')
+    for s in skipped:
+        print(f'   = trùng tên, bỏ: {s}')
+    return dict(added=added, skipped=skipped, size=n)
+
+
+# Bảng tên xương Mixamo <-> Humanoid (Blender-style .L/.R). Cặp (humanoid, mixamo).
+BONE_NAME_PAIRS = [
+    ('Hips', 'mixamorig:Hips'),
+    ('Spine', 'mixamorig:Spine'),
+    ('Chest', 'mixamorig:Spine1'),
+    ('UpperChest', 'mixamorig:Spine2'),
+    ('Neck', 'mixamorig:Neck'),
+    ('Head', 'mixamorig:Head'),
+    ('Shoulder.L', 'mixamorig:LeftShoulder'),
+    ('UpperArm.L', 'mixamorig:LeftArm'),
+    ('LowerArm.L', 'mixamorig:LeftForeArm'),
+    ('Hand.L', 'mixamorig:LeftHand'),
+    ('UpperLeg.L', 'mixamorig:LeftUpLeg'),
+    ('LowerLeg.L', 'mixamorig:LeftLeg'),
+    ('Foot.L', 'mixamorig:LeftFoot'),
+    ('Toe.L', 'mixamorig:LeftToeBase'),
+    ('Shoulder.R', 'mixamorig:RightShoulder'),
+    ('UpperArm.R', 'mixamorig:RightArm'),
+    ('LowerArm.R', 'mixamorig:RightForeArm'),
+    ('Hand.R', 'mixamorig:RightHand'),
+    ('UpperLeg.R', 'mixamorig:RightUpLeg'),
+    ('LowerLeg.R', 'mixamorig:RightLeg'),
+    ('Foot.R', 'mixamorig:RightFoot'),
+    ('Toe.R', 'mixamorig:RightToeBase'),
+]
+HUMANOID_TO_MIXAMO = dict(BONE_NAME_PAIRS)
+MIXAMO_TO_HUMANOID = {m: h for h, m in BONE_NAME_PAIRS}
+# chấp nhận cả tên Mixamo không có tiền tố 'mixamorig:'
+MIXAMO_TO_HUMANOID.update({m.split(':', 1)[-1]: h for h, m in BONE_NAME_PAIRS})
+
+
+def cmd_rename(inp, out, mapping, verbose=True):
+    if mapping not in ('mixamo', 'humanoid'):
+        raise SystemExit("--map chỉ nhận 'mixamo' hoặc 'humanoid'")
+    table = HUMANOID_TO_MIXAMO if mapping == 'mixamo' else MIXAMO_TO_HUMANOID
+    glb = GLB(inp)
+    joint_names = {glb.g['nodes'][j].get('name', '') for sk in glb.g.get('skins', []) for j in sk['joints']}
+    renamed, unmapped = [], []
+    for n in glb.g['nodes']:
+        nm = n.get('name')
+        if not nm:
+            continue
+        if nm in table:
+            n['name'] = table[nm]
+            renamed.append((nm, table[nm]))
+        elif nm in joint_names:
+            unmapped.append(nm)
+    n = glb.save(out, f'rigclaude rename->{mapping}')
+    print(f' rename -> {mapping}: đổi tên {len(renamed)} xương, {len(unmapped)} xương không map được (giữ nguyên) -> {out}')
+    for a, b in renamed:
+        print(f'   {a} -> {b}')
+    if unmapped:
+        print('   không map được: ' + ', '.join(sorted(set(unmapped))))
+    return dict(renamed=renamed, unmapped=sorted(set(unmapped)), size=n)
+
+
+def cmd_rescale(inp, out, height, verbose=True):
+    glb = GLB(inp)
+    dequantize_view(glb)
+    mn, mx, h0 = _mesh_aabb(glb)
+    if h0 <= 0:
+        raise SystemExit('Không đo được chiều cao mesh (AABB rỗng).')
+    s = height / h0
+    g = glb.g
+    # 1) POSITION (kể cả morph target) x s
+    for m in g.get('meshes', []):
+        for p in m['primitives']:
+            at = p['attributes']
+            if 'POSITION' in at:
+                P = glb.acc(at['POSITION']).astype(float)
+                glb.set_acc(at['POSITION'], (P * s).astype(np.float32), 5126)
+            for t in p.get('targets', []):
+                if 'POSITION' in t:
+                    P = glb.acc(t['POSITION']).astype(float)
+                    glb.set_acc(t['POSITION'], (P * s).astype(np.float32), 5126)
+    # 2) translation mọi node x s (matrix: cột tịnh tiến x s)
+    for nd in g['nodes']:
+        if 'translation' in nd:
+            nd['translation'] = [float(v) * s for v in nd['translation']]
+        elif 'matrix' in nd:
+            M = np.array(nd['matrix'], float).reshape(4, 4).T
+            M[:3, 3] *= s
+            nd['matrix'] = M.T.reshape(-1).tolist()
+    # 3) kênh translation trong animation x s
+    for an in g.get('animations', []):
+        for c in an['channels']:
+            if c['target']['path'] != 'translation':
+                continue
+            sm = an['samplers'][c['sampler']]
+            V = glb.acc(sm['output']).astype(float)
+            sm['output'] = glb.new_acc((V * s).astype(np.float32))
+    # 4) inverseBindMatrices: tính lại từ ma trận world tư thế nghỉ SAU khi scale
+    #    (IBM' = inv(M'_bind)). Không dùng công thức IBM·S^-1: scale chỉ nhân cột
+    #    tịnh tiến của từng node local (phần xoay giữ nguyên) nên M'_world KHÔNG
+    #    bằng S·M_world — công thức đó cho bind_pose_error tới 0.29 m (đo thật);
+    #    tính lại từ world matrix thì bind_pose_error về ~1e-7.
+    for si, sk in enumerate(g.get('skins', [])):
+        if sk.get('inverseBindMatrices') is None:
+            continue
+        rig2 = Rig(glb, si)
+        W = np.stack([rig2.world(j, {}, {}) for j in rig2.joints])
+        IBM = np.linalg.inv(W)
+        glb.set_acc(sk['inverseBindMatrices'], IBM.transpose(0, 2, 1).reshape(-1, 16).astype(np.float32), 5126)
+    n = glb.save(out, 'rigclaude rescale')
+    g2 = GLB(out)
+    dequantize_view(g2)
+    _, _, h1 = _mesh_aabb(g2)
+    print(f' rescale: chiều cao {h0:.4f} m -> {h1:.4f} m (mục tiêu {height:.2f} m, tỉ lệ x{s:.4f}) -> {out} ({n} B)')
+    return dict(height_before=h0, height_after=h1, scale=s, size=n)
+
+
+def _rest_feet(glb):
+    """Vị trí thế giới 2 bàn chân lúc nghỉ + min Y mesh. (None nếu không tìm được chân.)"""
+    rig = Rig(glb)
+    roles = map_roles(rig.names)
+    feet = {}
+    for side in ('L', 'R'):
+        k = roles.get(f'foot_{side}')
+        if k is not None:
+            feet[side] = rig.world(rig.joints[k], {}, {})[:3, 3]
+    mn, mx, _ = _mesh_aabb(glb)
+    return feet, float(mn[1])
+
+
+def cmd_recenter(inp, out, verbose=True):
+    glb = GLB(inp)
+    dequantize_view(glb)
+    feet, min_y = _rest_feet(glb)
+    if len(feet) == 2:
+        mid = (feet['L'] + feet['R']) / 2
+        off = np.array([-mid[0], -min_y, -mid[2]])
+        src = 'giữa 2 bàn chân'
+    else:
+        mn, mx, _ = _mesh_aabb(glb)
+        mid = (mn + mx) / 2
+        off = np.array([-mid[0], -mn[1], -mid[2]])
+        src = 'giữa AABB mesh (không tìm được 2 bàn chân)'
+    if np.linalg.norm(off) < 1e-9:
+        print(' recenter: nhân vật đã ở gốc, offset ~ 0 — ghi lại file không đổi.')
+    # Dịch khớp gốc của skeleton (tổ tiên mọi khớp): toàn bộ nhân vật + root motion
+    # trong animation đều dịch theo cùng offset (mesh/IBM không cần đổi).
+    rig = Rig(glb)
+    root_k = None
+    for k, nm in enumerate(rig.names):
+        if nm == 'Root':
+            root_k = k
+            break
+    if root_k is None:
+        root_k = next((k for k in range(len(rig.joints)) if rig.jparent[k] == -1), 0)
+    root_node = rig.joints[root_k]
+    nd = glb.g['nodes'][root_node]
+    if 'translation' in nd:
+        nd['translation'] = [float(v) + float(o) for v, o in zip(nd['translation'], off)]
+    elif 'matrix' in nd:
+        M = np.array(nd['matrix'], float).reshape(4, 4).T
+        M[:3, 3] += off
+        nd['matrix'] = M.T.reshape(-1).tolist()
+    else:
+        nd['translation'] = [float(o) for o in off]
+    n_moved = 0
+    for an in glb.g.get('animations', []):
+        for c in an['channels']:
+            if c['target'].get('node') == root_node and c['target']['path'] == 'translation':
+                sm = an['samplers'][c['sampler']]
+                V = glb.acc(sm['output']).astype(float)
+                sm['output'] = glb.new_acc((V + off).astype(np.float32))
+                n_moved += 1
+    n = glb.save(out, 'rigclaude recenter')
+    g2 = GLB(out)
+    dequantize_view(g2)
+    feet2, min_y2 = _rest_feet(g2)
+    if len(feet2) == 2:
+        mid2 = (feet2['L'] + feet2['R']) / 2
+        print(f" recenter: offset [{off[0]:+.4f}, {off[1]:+.4f}, {off[2]:+.4f}] m ({src}) — khớp gốc {rig.names[root_k]},"
+              f" đã dịch root motion ở {n_moved} kênh")
+        print(f"   kiểm lại: giữa 2 chân x={mid2[0]:+.4f} z={mid2[2]:+.4f}, đáy mesh y={min_y2:+.4f} -> {out} ({n} B)")
+    else:
+        print(f' recenter: offset {off} ({src}) -> {out} ({n} B)')
+    return dict(offset=[float(v) for v in off], moved_channels=n_moved, size=n)
+
+
+def _mirror_name(name):
+    """Tên xương đối xứng trái<->phải; None nếu là xương giữa."""
+    if '.L' in name:
+        return name.replace('.L', '.R')
+    if '.R' in name:
+        return name.replace('.R', '.L')
+    if '_L' in name:
+        return name.replace('_L', '_R')
+    if '_R' in name:
+        return name.replace('_R', '_L')
+    low = name.lower()
+    if 'left' in low:
+        i = low.index('left')
+        return name[:i] + ('Right' if name[i] == 'L' else 'right') + name[i + 4:]
+    if 'right' in low:
+        i = low.index('right')
+        return name[:i] + ('Left' if name[i] == 'R' else 'left') + name[i + 5:]
+    return None
+
+
+def _mirror_values(V, path):
+    """Phản xạ qua mặt phẳng YZ (x -> -x): q=(x,-y,-z,w); t=(-tx,ty,tz); scale giữ nguyên."""
+    V = np.asarray(V, float).copy()
+    if path == 'rotation' and V.shape[1] == 4:
+        V[:, 1:3] *= -1
+        V /= np.linalg.norm(V, axis=1, keepdims=True)
+    elif path == 'translation' and V.shape[1] == 3:
+        V[:, 0] *= -1
+    return V.astype(np.float32)
+
+
+def _rest_value(node, path):
+    if path == 'translation':
+        return np.array(node.get('translation', [0, 0, 0]), float)
+    if path == 'rotation':
+        return np.array(node.get('rotation', [0, 0, 0, 1]), float)
+    if path == 'scale':
+        return np.array(node.get('scale', [1, 1, 1]), float)
+    return None
+
+
+def cmd_mirror(inp, out, verbose=True):
+    glb = GLB(inp); g = glb.g
+    rig0 = Rig(glb) if g.get('skins') else None
+    names = {i: n.get('name', '') for i, n in enumerate(g['nodes'])}
+    by_name = {nm: i for i, nm in names.items()}
+    new_anims = []
+    for an in g.get('animations', []):
+        chans = {}
+        for c in an['channels']:
+            if c['target']['path'] == 'weights':
+                continue
+            chans[(c['target'].get('node'), c['target']['path'])] = c
+        m_an = json.loads(json.dumps(an))
+        m_an['name'] = (an.get('name', 'clip') + '_Mirror')
+        m_an['samplers'] = []
+        m_an['channels'] = []
+        done = set()
+        for (node, path), c in chans.items():
+            if (node, path) in done:
+                continue
+            sm = an['samplers'][c['sampler']]
+            T = glb.acc(sm['input']).ravel().astype(np.float32)
+            if sm.get('interpolation') == 'CUBICSPLINE' and rig0 is not None:
+                # output CUBICSPLINE có 3 hàng/key: lấy mẫu lại qua Rig.sample về LINEAR
+                V = np.array([rig0.sample(an, float(t)).get(node, {}).get(
+                    path, _rest_value(g['nodes'][node], path)) for t in T], float)
+            else:
+                V = glb.acc(sm['output']).astype(float)
+            other_name = _mirror_name(names.get(node, '')) if node is not None else None
+            other = by_name.get(other_name) if other_name else None
+            if other is not None and other != node:
+                # cặp L/R: hoán đổi + phản xạ
+                oc = chans.get((other, path))
+                if oc is not None:
+                    o_sm = an['samplers'][oc['sampler']]
+                    oT = glb.acc(o_sm['input']).ravel().astype(np.float32)
+                    if o_sm.get('interpolation') == 'CUBICSPLINE' and rig0 is not None:
+                        oV = np.array([rig0.sample(an, float(t)).get(other, {}).get(
+                            path, _rest_value(g['nodes'][other], path)) for t in oT], float)
+                    else:
+                        oV = glb.acc(o_sm['output']).astype(float)
+                    if len(oT) == len(T) and np.allclose(oT, T):
+                        v_new, v_other = _mirror_values(oV, path), _mirror_values(V, path)
+                        t_new, t_other = T, oT
+                    else:
+                        # khác lưới thời gian: mỗi phía lấy mẫu phía kia về lưới thời gian của mình
+                        v_new = _mirror_values(_sample_track(oT, oV, T, path), path)
+                        v_other = _mirror_values(_sample_track(T, V, oT, path), path)
+                        t_new, t_other = T, oT
+                else:
+                    # phía kia không có kênh: phía kia nhận bản mirror, phía này nhận mirror của tư thế nghỉ
+                    rest = _rest_value(g['nodes'][other], path)
+                    v_other = _mirror_values(V, path)
+                    v_new = _mirror_values(np.tile(rest, (len(T), 1)), path)
+                    t_new = t_other = T
+                for nn, vv, tt in ((node, v_new, t_new), (other, v_other, t_other)):
+                    si = len(m_an['samplers'])
+                    ti = glb.new_acc(np.asarray(tt, np.float32)[:, None])
+                    oi = glb.new_acc(np.asarray(vv, np.float32))
+                    m_an['samplers'].append({'input': ti, 'output': oi, 'interpolation': sm.get('interpolation', 'LINEAR')})
+                    m_an['channels'].append({'sampler': si, 'target': {'node': nn, 'path': path}})
+                done.add((node, path)); done.add((other, path))
+            else:
+                # xương giữa: phản xạ tại chỗ
+                vv = _mirror_values(V, path)
+                si = len(m_an['samplers'])
+                ti = glb.new_acc(T[:, None])
+                oi = glb.new_acc(vv)
+                m_an['samplers'].append({'input': ti, 'output': oi, 'interpolation': sm.get('interpolation', 'LINEAR')})
+                m_an['channels'].append({'sampler': si, 'target': {'node': node, 'path': path}})
+                done.add((node, path))
+        new_anims.append(m_an)
+    g['animations'].extend(new_anims)
+    n = glb.save(out, 'rigclaude mirror')
+    # kiểm đối xứng bằng số: tay/chân L trong clip mirror ≈ phản xạ của R trong clip gốc (cùng thời điểm)
+    rig = Rig(glb)
+    roles = map_roles(rig.names)
+    feet, _ = _rest_feet(glb)
+    cx = float((feet['L'][0] + feet['R'][0]) / 2) if len(feet) == 2 else 0.0
+
+    def _joint_world(anim, t):
+        ov = rig.sample(anim, t)
+        cache = {}
+        return {rig.names[k]: rig.world(j, ov, cache)[:3, 3] for k, j in enumerate(rig.joints)}
+
+    def _refl(p):
+        return np.array([2 * cx - p[0], p[1], p[2]])
+    errs = []
+    for an, man in zip(g['animations'][:len(new_anims)], new_anims):
+        dur = rig.duration(an)
+        for t in np.linspace(0, dur, 5)[1:-1]:
+            w0 = _joint_world(an, t)
+            w1 = _joint_world(man, t)
+            for a, b in (('Hand.L', 'Hand.R'), ('Hand.R', 'Hand.L'), ('Foot.L', 'Foot.R'), ('Foot.R', 'Foot.L')):
+                if a in w1 and b in w0:
+                    errs.append(float(np.linalg.norm(w1[a] - _refl(w0[b]))))
+    sym = (float(np.mean(errs)), float(np.max(errs))) if errs else (None, None)
+    print(f' mirror: giữ {len(g["animations"]) - len(new_anims)} clip gốc + thêm {len(new_anims)} clip *_Mirror -> {out} ({n} B)')
+    if sym[0] is not None:
+        print(f'   kiểm đối xứng L/R (tay + chân, {len(errs)} mẫu): lệch trung bình {sym[0] * 1000:.1f} mm, tối đa {sym[1] * 1000:.1f} mm')
+    return dict(mirrored=len(new_anims), sym_mean_mm=(sym[0] * 1000 if sym[0] is not None else None),
+                sym_max_mm=(sym[1] * 1000 if sym[1] is not None else None), size=n)
+
+
+def _sample_track(T, V, Tq, path):
+    """Lấy mẫu track (T,V) tại các thời điểm Tq (LINEAR; rotation dùng slerp)."""
+    out = np.zeros((len(Tq), V.shape[1]))
+    for i, t in enumerate(Tq):
+        if t <= T[0]:
+            out[i] = V[0]
+        elif t >= T[-1]:
+            out[i] = V[-1]
+        else:
+            k = int(np.searchsorted(T, t) - 1)
+            u = (t - T[k]) / (T[k + 1] - T[k])
+            out[i] = slerp(V[k], V[k + 1], u) if path == 'rotation' else V[k] * (1 - u) + V[k + 1] * u
+    return out
+
+
+def _grid_clusters(P, cell):
+    """Gom đỉnh theo ô lưới đều (vertex clustering): trả (cluster_id, tâm cụm, đại diện)."""
+    key = np.floor(P / cell).astype(np.int64)
+    _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    inv = inv.ravel()
+    nC = len(cnt)
+    cen = np.zeros((nC, 3))
+    np.add.at(cen, inv, P)
+    cen /= cnt[:, None]
+    # đại diện mỗi cụm = đỉnh gần tâm cụm nhất (giữ JOINTS/WEIGHTS thật, không nội suy)
+    rep = np.zeros(nC, int)
+    d = np.linalg.norm(P - cen[inv], axis=1)
+    best = np.full(nC, np.inf)
+    for i, di in enumerate(d):
+        if di < best[inv[i]]:
+            best[inv[i]] = di; rep[inv[i]] = i
+    return inv, cen, rep
+
+
+def _decimate_primitive(glb, prim, cell):
+    """Gom đỉnh 1 primitive theo ô lưới `cell`; trả (attrs_mới, indices_mới, n_tri)."""
+    at = prim['attributes']
+    P = glb.acc(at['POSITION']).astype(float)
+    inv, cen, rep = _grid_clusters(P, cell)
+    idx = glb.acc(prim['indices']).ravel().astype(int) if prim.get('indices') is not None else np.arange(len(P))
+    F = inv[idx.reshape(-1, 3)]
+    # bỏ tam giác suy biến (2 đỉnh trùng cụm) và tam giác trùng nhau
+    ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])
+    F = F[ok]
+    F = np.unique(np.sort(F, 1), axis=0)
+    new_at = {}
+    new_at['POSITION'] = cen.astype(np.float32)
+    if 'NORMAL' in at:
+        N = glb.acc(at['NORMAL']).astype(float)
+        Nc = np.zeros_like(cen)
+        np.add.at(Nc, inv, N)
+        Nc /= np.linalg.norm(Nc, axis=1, keepdims=True) + 1e-12
+        new_at['NORMAL'] = Nc.astype(np.float32)
+    if 'TEXCOORD_0' in at:
+        UV = glb.acc(at['TEXCOORD_0']).astype(float)
+        UVc = np.zeros((len(cen), UV.shape[1]))
+        np.add.at(UVc, inv, UV)
+        cnt = np.bincount(inv, minlength=len(cen))
+        UVc /= cnt[:, None]
+        new_at['TEXCOORD_0'] = UVc.astype(np.float32)
+    if 'JOINTS_0' in at:
+        J = glb.acc(at['JOINTS_0'], raw=True)
+        W = glb.acc(at['WEIGHTS_0']).astype(float) if 'WEIGHTS_0' in at else None
+        new_at['JOINTS_0'] = J[rep]
+        if W is not None:
+            new_at['WEIGHTS_0'] = W[rep].astype(np.float32)
+    for k in [k for k in at if k.startswith(('JOINTS_', 'WEIGHTS_', 'TEXCOORD_')) and k not in new_at]:
+        arr = glb.acc(at[k], raw=True) if k.startswith('JOINTS_') else glb.acc(at[k]).astype(float)
+        new_at[k] = arr[rep]
+    return new_at, F.astype(np.uint32), len(F), inv, cen
+
+
+def _mean_edge(P, F):
+    E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+    if len(E) > 20000:
+        E = E[np.random.default_rng(0).choice(len(E), 20000, replace=False)]
+    L = np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1)
+    return float(L[L > 0].mean()) if (L > 0).any() else 0.01
+
+
+def cmd_lod(inp, outdir, verbose=True):
+    os.makedirs(outdir, exist_ok=True)
+    base = os.path.splitext(os.path.basename(inp))[0]
+    levels = [(0, 1.0, 'LOD0_100pct'), (1, 0.5, 'LOD1_50pct'), (2, 0.25, 'LOD2_25pct')]
+    results = []
+    for lvl, ratio, tag in levels:
+        G = GLB(inp)
+        stats = {'level': tag, 'ratio': ratio}
+        if ratio >= 1.0:
+            # LOD0 = bản sao nguyên vẹn (không giải lượng tử hoá, giữ nguyên byte gần nhất)
+            p = os.path.join(outdir, f'{base}_{tag}.glb')
+            n = G.save(p, 'rigclaude lod')
+            dequantize_view(G)
+            sm = SkinMesh(G, 0)
+            stats.update(path=p, size=n, verts=len(sm.P), tris=len(sm.F), disp_mean_mm=0.0, disp_max_mm=0.0)
+            results.append(stats)
+            print(f"   {tag}: {stats['tris']} tri, {stats['verts']} đỉnh, lệch 0 mm -> {p} ({n} B)")
+            continue
+        dequantize_view(G)
+        # chọn cỡ ô lưới cho số tri gần mục tiêu nhất
+        g = G.g
+        target_tris = {}
+        for mi, m in enumerate(g.get('meshes', [])):
+            for pi, pr in enumerate(m['primitives']):
+                P = G.acc(pr['attributes']['POSITION']).astype(float)
+                F = G.acc(pr['indices']).ravel().astype(int).reshape(-1, 3) if pr.get('indices') is not None else np.arange(len(P)).reshape(-1, 3)
+                target_tris[(mi, pi)] = (P, F, int(round(len(F) * ratio)))
+        base_cell = None
+        for (mi, pi), (P, F, tgt) in target_tris.items():
+            base_cell = _mean_edge(P, F)
+            break
+        tgt_tot = sum(t for _, _, t in target_tris.values())
+
+        def _tri_count(cell):
+            tot = 0
+            for (mi, pi), (P, F, tgt) in target_tris.items():
+                inv, _, _ = _grid_clusters(P, cell)
+                Fc = inv[F]
+                ok = (Fc[:, 0] != Fc[:, 1]) & (Fc[:, 1] != Fc[:, 2]) & (Fc[:, 0] != Fc[:, 2])
+                tot += len(np.unique(np.sort(Fc[ok], 1), axis=0))
+            return tot
+        best = None
+        for k in (0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0):
+            cell = base_cell * k
+            err = abs(_tri_count(cell) - tgt_tot)
+            if best is None or err < best[0]:
+                best = (err, cell)
+        # tinh chỉnh quanh cỡ ô tốt nhất (lưới gom đỉnh rời rạc nên bước thô dễ lệch mục tiêu)
+        for f in (0.85, 0.9, 0.95, 1.05, 1.1, 1.15):
+            cell = best[1] * f
+            err = abs(_tri_count(cell) - tgt_tot)
+            if err < best[0]:
+                best = (err, cell)
+        cell = best[1]
+        tot_tri = 0; tot_vert = 0; disp = []
+        for mi, m in enumerate(g.get('meshes', [])):
+            for pi, pr in enumerate(m['primitives']):
+                new_at, Fnew, ntri, inv, cen = _decimate_primitive(G, pr, cell)
+                P0 = G.acc(pr['attributes']['POSITION']).astype(float)
+                d, _ = knn(cen, P0, 1)
+                disp.append(d.ravel())
+                for k, arr in new_at.items():
+                    ct = 5123 if k == 'JOINTS_0' and arr.max() < 65535 and arr.dtype != np.uint8 else None
+                    if k == 'JOINTS_0':
+                        ct = 5121 if arr.max() < 256 else 5123
+                    pr['attributes'][k] = G.new_acc(arr, ct)
+                pr['indices'] = G.new_acc(Fnew.ravel(), 5125 if Fnew.max() >= 65535 else 5123)
+                tot_tri += ntri; tot_vert += len(cen)
+        p = os.path.join(outdir, f'{base}_{tag}.glb')
+        n = G.save(p, 'rigclaude lod')
+        disp = np.concatenate(disp) if disp else np.array([0.0])
+        stats.update(path=p, size=n, verts=tot_vert, tris=tot_tri,
+                     disp_mean_mm=float(disp.mean()) * 1000, disp_max_mm=float(disp.max()) * 1000)
+        results.append(stats)
+        print(f"   {tag}: {tot_tri} tri, {tot_vert} đỉnh, lệch hình học trung bình {stats['disp_mean_mm']:.2f} mm,"
+              f" tối đa {stats['disp_max_mm']:.2f} mm -> {p} ({n} B)")
+    print(f" lod: 3 mức -> {outdir}")
+    return results
+
+
+# --- FBX binary: parser tối thiểu, chỉ đọc đủ để kiểm tra (không giải mã mảng float) ---
+def _fbx_parse(buf):
+    """Trả (version, [node]); node = (tên, props, [con]). props mảng -> ('arr', kiểu, số phần tử)."""
+    if len(buf) < 27 or buf[:18] != b'Kaydara FBX Binary':
+        raise ValueError('không có magic Kaydara FBX Binary')
+    ver = struct.unpack('<I', buf[23:27])[0]
+
+    def parse_node(off):
+        end, nprop, plen = struct.unpack('<III', buf[off:off + 12])
+        nl = buf[off + 12]
+        name = buf[off + 13:off + 13 + nl].decode('ascii', 'replace')
+        p = off + 13 + nl
+        props = []
+        pend = p + plen
+        while p < pend:
+            t = chr(buf[p]); p += 1
+            if t == 'Y':
+                props.append(struct.unpack('<h', buf[p:p + 2])[0]); p += 2
+            elif t == 'C':
+                props.append(bool(buf[p])); p += 1
+            elif t == 'I':
+                props.append(struct.unpack('<i', buf[p:p + 4])[0]); p += 4
+            elif t == 'F':
+                props.append(struct.unpack('<f', buf[p:p + 4])[0]); p += 4
+            elif t == 'D':
+                props.append(struct.unpack('<d', buf[p:p + 8])[0]); p += 8
+            elif t == 'L':
+                props.append(struct.unpack('<q', buf[p:p + 8])[0]); p += 8
+            elif t in 'SR':
+                ln = struct.unpack('<I', buf[p:p + 4])[0]; p += 4
+                v = buf[p:p + ln]; p += ln
+                props.append(v.decode('utf-8', 'replace') if t == 'S' else v)
+            elif t in 'fdlbi':
+                alen, enc, clen = struct.unpack('<III', buf[p:p + 12]); p += 12
+                data = buf[p:p + clen]; p += clen
+                if enc == 1:
+                    data = zlib.decompress(data)
+                props.append(('arr', t, alen))
+            else:
+                raise ValueError(f'kiểu property FBX lạ {t!r} tại offset {p}')
+        children = []
+        while p < end:
+            if buf[p:p + 13] == b'\x00' * 13:
+                p += 13
+                break
+            ch, p = parse_node(p)
+            children.append(ch)
+        return (name, props, children), p
+    off = 27
+    tops = []
+    while off < len(buf):
+        if buf[off:off + 13] == b'\x00' * 13:
+            break
+        node, off = parse_node(off)
+        tops.append(node)
+    return ver, tops
+
+
+def _fbx_name(prop):
+    """'Tên\x00\x01Lớp' -> (tên, lớp)."""
+    if not isinstance(prop, str):
+        return str(prop), ''
+    parts = prop.split('\x00\x01')
+    return parts[0], parts[1] if len(parts) > 1 else ''
+
+
+def cmd_validate_fbx(path, verbose=True):
+    raw = open(path, 'rb').read()
+    checks = []
+
+    def ck(name, ok, detail=''):
+        checks.append((name, bool(ok), detail))
+        return ok
+    try:
+        ver, tops = _fbx_parse(raw)
+    except ValueError as e:
+        raise SystemExit(f'validate-fbx: FAIL — {path}: {e} (không phải FBX binary)')
+    ck('Magic Kaydara FBX Binary', True)
+    ck(f'Version FBX {ver}', 7000 <= ver < 8000, f'version={ver}')
+    top_names = [t[0] for t in tops]
+    for need in ('FBXHeaderExtension', 'Documents', 'Definitions', 'Objects', 'Connections', 'Takes'):
+        ck(f'Có node gốc {need}', need in top_names)
+    objs = next((t[2] for t in tops if t[0] == 'Objects'), [])
+    models = [c for c in objs if c[0] == 'Model']
+    bones = [c for c in models if len(c[1]) > 2 and c[1][2] == 'LimbNode']
+    meshes = [c for c in models if len(c[1]) > 2 and c[1][2] == 'Mesh']
+    bone_names = [_fbx_name(c[1][1])[0] for c in bones]
+    ck('Số Model', len(models) > 0, f'{len(models)} model')
+    ck('Số xương (LimbNode)', len(bones) > 0, f'{len(bones)} xương')
+    ck('Số mesh', len(meshes) > 0, f'{len(meshes)} mesh')
+    stacks = [c for c in objs if c[0] == 'AnimationStack']
+    stack_names = [_fbx_name(c[1][1])[0] for c in stacks if len(c[1]) > 1]
+    ck('Số action/take (AnimationStack)', len(stacks) > 0, f'{len(stacks)} stack: {", ".join(stack_names[:6])}'
+       + ('…' if len(stack_names) > 6 else ''))
+    takes = next((t[2] for t in tops if t[0] == 'Takes'), [])
+    take_names = [c[1][0] for c in takes if c[0] == 'Take' and c[1] and isinstance(c[1][0], str)]
+    ck('Số take (node Takes)', len(take_names) > 0, f'{len(take_names)} take')
+    clusters = [c for c in objs if c[0] == 'Deformer' and len(c[1]) > 2 and c[1][2] == 'Cluster']
+    tot_idx = tot_w = 0
+    for c in clusters:
+        for sub in c[2]:
+            if sub[0] == 'Indexes' and sub[1] and isinstance(sub[1][0], tuple):
+                tot_idx += sub[1][0][2]
+            if sub[0] == 'Weights' and sub[1] and isinstance(sub[1][0], tuple):
+                tot_w += sub[1][0][2]
+    ck('Skin weights trong file', tot_idx > 0 and tot_idx == tot_w,
+       f'{len(clusters)} cluster, {tot_idx} chỉ số đỉnh, {tot_w} trọng số'
+       + ('' if tot_idx == tot_w else ' — LỆCH SỐ LƯỢNG'))
+    bad_names = [nm for nm in bone_names if re.search(r'[^A-Za-z0-9_.:\- ]', nm)]
+    ck('Tên xương không có ký tự lạ', not bad_names,
+       'xương lỗi: ' + ', '.join(bad_names[:5]) if bad_names else f'{len(bone_names)} tên xương sạch')
+    ok = all(c[1] for c in checks)
+    print(f"\n== validate-fbx: {os.path.basename(path)} ({len(raw)} B)")
+    for name, good, detail in checks:
+        print(f"  [{'PASS' if good else 'FAIL'}] {name}" + (f' — {detail}' if detail else ''))
+    print(f"  -> {'HỢP LỆ' if ok else 'KHÔNG HỢP LỆ'}")
+    if not ok:
+        raise SystemExit(f'validate-fbx: {path} không hợp lệ ({sum(1 for c in checks if not c[1])} kiểm tra FAIL)')
+    return dict(ok=True, version=ver, bones=len(bones), meshes=len(meshes),
+                stacks=len(stacks), takes=take_names, weights=tot_idx, bad_names=bad_names)
+
+
+THUMB_SCRIPT = r'''
+import bpy, math, os, sys
+argv = sys.argv[sys.argv.index("--") + 1:]
+src, outdir = argv[0], argv[1]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=src)
+import mathutils
+mins = [1e9] * 3; maxs = [-1e9] * 3
+arms = [o for o in bpy.data.objects if o.type == 'ARMATURE']
+meshes = [o for o in bpy.data.objects if o.type == 'MESH']
+if not meshes:
+    print('THUMB_ERROR no mesh imported'); raise SystemExit(1)
+for ob in meshes:
+    for c in ob.bound_box:
+        w = ob.matrix_world @ mathutils.Vector(c)
+        for i in range(3):
+            mins[i] = min(mins[i], w[i]); maxs[i] = max(maxs[i], w[i])
+cen = [(mins[i] + maxs[i]) / 2 for i in range(3)]
+rad = max(maxs[i] - mins[i] for i in range(3)) / 2 or 1.0
+sc = bpy.context.scene
+# Cycles CPU: render phần mềm, chạy được headless không cần GPU/EGL
+# (Workbench/EEVEE cần libEGL.so.1, máy này không có).
+sc.render.engine = 'CYCLES'
+sc.cycles.device = 'CPU'
+sc.cycles.samples = 16
+sc.cycles.use_denoising = False
+sc.render.resolution_x = 512; sc.render.resolution_y = 512
+sc.render.image_settings.file_format = 'PNG'
+world = bpy.data.worlds.new('ThumbWorld'); world.use_nodes = True
+bg = world.node_tree.nodes['Background']
+bg.inputs[0].default_value = (0.85, 0.85, 0.85, 1); bg.inputs[1].default_value = 1.0
+sc.world = world
+sun_data = bpy.data.lights.new('Sun', 'SUN'); sun_data.energy = 3.0
+sun = bpy.data.objects.new('Sun', sun_data); sc.collection.objects.link(sun)
+sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+cam_data = bpy.data.cameras.new('RigCam'); cam_data.lens = 50
+cam = bpy.data.objects.new('RigCam', cam_data)
+sc.collection.objects.link(cam); sc.camera = cam
+d = rad * 2.6
+cam.location = (cen[0] + d * 0.35, cen[1] - d * 0.9, cen[2] + d * 0.55)
+look = mathutils.Vector(cen) - cam.location
+cam.rotation_euler = look.to_track_quat('-Z', 'Y').to_euler()
+acts = sorted(bpy.data.actions, key=lambda a: a.name)
+print('THUMB actions:', [a.name for a in acts])
+os.makedirs(outdir, exist_ok=True)
+n = 0
+
+def render(name):
+    global n
+    sc.render.filepath = os.path.join(outdir, name + '.png')
+    bpy.ops.render.render(write_still=True)
+    n += 1
+    print('THUMB rendered', name)
+
+for arm in arms:
+    ad = arm.animation_data
+    if ad:
+        for tr in list(ad.nla_tracks):
+            ad.nla_tracks.remove(tr)
+        ad.action = None
+sc.frame_set(0)
+bpy.context.view_layer.update()
+render('rest')
+for a in acts[:14]:
+    for arm in arms:
+        ad = arm.animation_data
+        if ad:
+            ad.action = a
+    f0, f1 = a.frame_range
+    sc.frame_set(int((f0 + f1) / 2))
+    bpy.context.view_layer.update()
+    safe = ''.join(ch if ch.isalnum() or ch in '._-' else '_' for ch in a.name)
+    render(safe)
+print('THUMB_OK', n)
+'''
+
+
+def cmd_thumb(inp, outdir, blender=None, verbose=True):
+    b = find_blender(blender)
+    if not b:
+        print('thumb: LỖI — không tìm thấy Blender (đặt --blender hoặc biến môi trường BLENDER). Không tạo ảnh giả.')
+        raise SystemExit(2)
+    os.makedirs(outdir, exist_ok=True)
+    with tempfile.NamedTemporaryFile('w', suffix='.py', delete=False, encoding='utf8') as f:
+        f.write(THUMB_SCRIPT)
+        sp = f.name
+    try:
+        r = subprocess.run([b, '-b', '--factory-startup', '-P', sp, '--',
+                            os.path.abspath(inp), os.path.abspath(outdir)],
+                           capture_output=True, text=True, timeout=900)
+    except subprocess.TimeoutExpired:
+        print('thumb: LỖI — Blender render quá 15 phút, dừng.')
+        raise SystemExit(2)
+    finally:
+        os.unlink(sp)
+    if 'THUMB_OK' not in r.stdout:
+        print('thumb: LỖI — Blender render thất bại, không tạo ảnh giả.')
+        print(r.stdout[-2000:])
+        print(r.stderr[-2000:])
+        raise SystemExit(2)
+    made = sorted(f for f in os.listdir(outdir) if f.endswith('.png'))
+    print(f" thumb: render được {len(made)} ảnh -> {outdir}")
+    for f in made:
+        print(f'   {f} ({os.path.getsize(os.path.join(outdir, f))} B)')
+    return made
+
+
+def cmd_report(inp, json_path=None, html_path=None, verbose=True):
+    glb = GLB(inp)
+    rep = analyze(glb, frames=5, verbose=False)
+    test = _test_score(inp)
+    rep['test'] = test or {'note': 'không import/chạy được rigclaude_test — chỉ có phần analyze'}
+    base = os.path.splitext(inp)[0]
+    out_files = []
+    if json_path is not None:
+        jp = base + '_report.json' if json_path == 'DEFAULT' else json_path
+        json.dump(rep, open(jp, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        out_files.append(jp)
+        print(f' report JSON: {jp} ({os.path.getsize(jp)} B)')
+    if html_path is not None:
+        hp = base + '_report.html' if html_path == 'DEFAULT' else html_path
+        s = rep['skins'][0] if rep['skins'] else {}
+        t = rep['test']
+        rows = ''.join(
+            f"<tr><td>{a.get('name')}</td><td>{a.get('duration')}</td><td>{a.get('keys')}</td>"
+            f"<td>{a.get('seam_gap_pct')}</td><td>{a.get('stretch_p999')}</td>"
+            f"<td>{a.get('loop_mismatch_pct') if a.get('loop_mismatch_pct') is not None else '-'}</td></tr>"
+            for a in s.get('animations', []))
+        test_html = (f"<p>Điểm test: <b>{t['score']}/100</b> — {t['fails']} FAIL, {t['warns']} WARN"
+                     f" ({t['items']} mục kiểm tra)</p>" if 'score' in t
+                     else f"<p>Điểm test: {t.get('note', 'không có')}</p>")
+        recs = ''.join(f'<li>{r}</li>' for r in s.get('recommend', []))
+        html = f"""<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
+<title>Báo cáo {rep['file']}</title>
+<style>body{{font-family:sans-serif;max-width:900px;margin:24px auto;padding:0 16px}}
+table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid #ccc;padding:4px 8px;text-align:left}}
+th{{background:#eee}}</style></head><body>
+<h1>Báo cáo {rep['file']}</h1>
+<p>Kích thước: {rep['size_bytes']} B · Khớp: {s.get('joints')} · Đỉnh: {s.get('verts')} ({s.get('welded_verts')} sau hàn)
+· Tam giác: {s.get('tris')} · Chiều cao: {s.get('height')} m</p>
+<p>Seam lệch weight: {s.get('seam_weight_mismatch')}/{s.get('seam_groups')} (max {s.get('seam_mismatch_max')}) ·
+Đảo rời: {s.get('islands')} · Cạnh hở: {s.get('open_edges')} · Influence max: {s.get('max_influences')} ·
+Weight gán nhầm: {s.get('misassigned_pct')}% · Khớp không có đỉnh: {', '.join(s.get('unused_joints', [])) or 'không'}</p>
+{test_html}
+<h2>Animation ({len(s.get('animations', []))} clip)</h2>
+<table><tr><th>Clip</th><th>Dài (s)</th><th>Keys</th><th>Khe %</th><th>Giãn</th><th>Loop %</th></tr>{rows}</table>
+<h2>Khuyến nghị</h2><ul>{recs}</ul>
+</body></html>"""
+        open(hp, 'w', encoding='utf8').write(html)
+        out_files.append(hp)
+        print(f' report HTML: {hp} ({os.path.getsize(hp)} B)')
+    if not out_files:
+        print_report(rep)
+        print(' test:', test)
+    return dict(rep=rep, files=out_files)
+
+
+# ----------------------------------------------------------------------------
 # 9. CLI
 # ----------------------------------------------------------------------------
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Phân tích / sửa rig / tối ưu GLB / xuất FBX')
     sub = ap.add_subparsers(dest='cmd', required=True)
-    a = sub.add_parser('analyze'); a.add_argument('inp'); a.add_argument('--json'); a.add_argument('--frames', type=int, default=10)
+    a = sub.add_parser('analyze', help='phân tích skin weights / animation / cấu trúc'); a.add_argument('inp'); a.add_argument('--json'); a.add_argument('--frames', type=int, default=10)
 
     def fixopts(p):
         p.add_argument('--mode', choices=['rebuild', 'weld'], default='rebuild')
@@ -1395,12 +2523,36 @@ def main(argv=None):
     def optopts(p):
         p.add_argument('--tex', type=int, default=1024); p.add_argument('--jpeg-q', type=int, default=85)
         p.add_argument('--no-quantize', action='store_true'); p.add_argument('--anim-tol', type=float, default=1.0)
-    f = sub.add_parser('fix'); f.add_argument('inp'); f.add_argument('out'); fixopts(f)
-    o = sub.add_parser('optimize'); o.add_argument('inp'); o.add_argument('out'); optopts(o)
-    x = sub.add_parser('fbx'); x.add_argument('inp'); x.add_argument('out'); x.add_argument('--blender'); x.add_argument('--decimate', type=float, default=1.0)
-    al = sub.add_parser('all'); al.add_argument('inp'); al.add_argument('outdir'); fixopts(al); optopts(al)
+    f = sub.add_parser('fix', help='sửa skin weights, cấu trúc, animation'); f.add_argument('inp'); f.add_argument('out'); fixopts(f)
+    o = sub.add_parser('optimize', help='tối ưu dung lượng GLB'); o.add_argument('inp'); o.add_argument('out'); optopts(o)
+    x = sub.add_parser('fbx', help='xuất FBX qua Blender nền'); x.add_argument('inp'); x.add_argument('out'); x.add_argument('--blender'); x.add_argument('--decimate', type=float, default=1.0)
+    al = sub.add_parser('all', help='chạy analyze + fix + optimize + fbx'); al.add_argument('inp'); al.add_argument('outdir'); fixopts(al); optopts(al)
     al.add_argument('--blender'); al.add_argument('--decimate', type=float, default=1.0); al.add_argument('--no-fbx', action='store_true')
     al.add_argument('--skip-fix', action='store_true')
+    d = sub.add_parser('diff', help='so sánh 2 GLB: xương/clip/texture/kích thước/điểm test')
+    d.add_argument('a'); d.add_argument('b')
+    c = sub.add_parser('clean', help='xoá node/material/texture/animation không dùng, gộp material trùng')
+    c.add_argument('inp'); c.add_argument('out')
+    s = sub.add_parser('split', help='tách từng clip thành 1 GLB riêng')
+    s.add_argument('inp'); s.add_argument('outdir')
+    m = sub.add_parser('merge', help='gộp clip từ nhiều GLB vào 1 rig (cùng skeleton)')
+    m.add_argument('inputs', nargs='+'); m.add_argument('out')
+    r = sub.add_parser('rename', help='đổi tên xương theo bảng Mixamo<->Humanoid')
+    r.add_argument('inp'); r.add_argument('out'); r.add_argument('--map', choices=['mixamo', 'humanoid'], required=True)
+    rs = sub.add_parser('rescale', help='đổi chiều cao nhân vật về đúng mét')
+    rs.add_argument('inp'); rs.add_argument('out'); rs.add_argument('--height', type=float, required=True)
+    rc = sub.add_parser('recenter', help='đưa gốc nhân vật về y=0 + giữa 2 chân')
+    rc.add_argument('inp'); rc.add_argument('out')
+    mi = sub.add_parser('mirror', help='lật animation trái<->phải, thêm clip *_Mirror')
+    mi.add_argument('inp'); mi.add_argument('out')
+    lo = sub.add_parser('lod', help='sinh 3 mức LOD 100%%/50%%/25%% tam giác')
+    lo.add_argument('inp'); lo.add_argument('outdir')
+    vf = sub.add_parser('validate-fbx', help='kiểm FBX binary nghiêm ngặt')
+    vf.add_argument('inp')
+    th = sub.add_parser('thumb', help='render ảnh xem trước bằng Blender nền (tư thế nghỉ + giữa mỗi clip)')
+    th.add_argument('inp'); th.add_argument('outdir'); th.add_argument('--blender')
+    rp = sub.add_parser('report', help='báo cáo phân tích đầy đủ (analyze + điểm test)')
+    rp.add_argument('inp'); rp.add_argument('--json', nargs='?', const='DEFAULT'); rp.add_argument('--html', nargs='?', const='DEFAULT')
     A = ap.parse_args(argv)
     ex = lambda s: [e.strip() for e in s.split(',') if e.strip()]
     if A.cmd == 'analyze':
@@ -1437,6 +2589,32 @@ def main(argv=None):
                 if os.path.exists(J('_fbxsrc.glb')): os.remove(J('_fbxsrc.glb'))
         for s in ('_fixed.glb', '_opt.glb', '.fbx'):
             if os.path.exists(J(s)): print(f'   {J(s)}  {os.path.getsize(J(s)) / 1e6:.2f} MB')
+    elif A.cmd == 'diff':
+        cmd_diff(A.a, A.b)
+    elif A.cmd == 'clean':
+        cmd_clean(A.inp, A.out)
+    elif A.cmd == 'split':
+        cmd_split(A.inp, A.outdir)
+    elif A.cmd == 'merge':
+        if len(A.inputs) < 2:
+            raise SystemExit("merge: cần ít nhất 2 file vào: merge in1.glb in2.glb ... out.glb")
+        cmd_merge(A.inputs, A.out)
+    elif A.cmd == 'rename':
+        cmd_rename(A.inp, A.out, A.map)
+    elif A.cmd == 'rescale':
+        cmd_rescale(A.inp, A.out, A.height)
+    elif A.cmd == 'recenter':
+        cmd_recenter(A.inp, A.out)
+    elif A.cmd == 'mirror':
+        cmd_mirror(A.inp, A.out)
+    elif A.cmd == 'lod':
+        cmd_lod(A.inp, A.outdir)
+    elif A.cmd == 'validate-fbx':
+        cmd_validate_fbx(A.inp)
+    elif A.cmd == 'thumb':
+        cmd_thumb(A.inp, A.outdir, A.blender)
+    elif A.cmd == 'report':
+        cmd_report(A.inp, A.json, A.html)
 
 
 if __name__ == '__main__':

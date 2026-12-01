@@ -89,9 +89,10 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
   <a href="#fixloop"><small>05</small>Vòng lặp sửa → test lại</a>
   <a href="#report"><small>06</small>Đọc report JSON</a>
   <a href="#history"><small>07</small>Lịch sử vòng lặp</a>
-  <a href="#libs"><small>08</small>Cài đặt thư viện Python</a>
-  <a href="#muse"><small>09</small>Gửi file cho Muse chạy hộ</a>
-  <a href="#limits"><small>10</small>Giới hạn đã biết</a>
+  <a href="#apg"><small>08</small>Auto Test Pro Gen AI</a>
+  <a href="#libs"><small>09</small>Cài đặt thư viện Python</a>
+  <a href="#muse"><small>10</small>Gửi file cho Muse chạy hộ</a>
+  <a href="#limits"><small>11</small>Giới hạn đã biết</a>
   <a href="rigclaude.html">← RigClaude (lý thuyết + số liệu Boss1)</a>
   <a href="studio.html">← Quay lại Studio</a>
 </nav>
@@ -99,7 +100,7 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
 <header class="hero">
   <h1>RigPython — chạy test &amp; sửa GLB ngay trong trình duyệt</h1>
   <p>Vòng lặp <b>test → sửa → test lại</b> liên tục cho file GLB đã rig, chạy bằng Python thật (Pyodide) trong trình duyệt. Không cần cài Python, không cần gửi file đi đâu.</p>
-  <span class="pill">Pyodide v0.26.4</span><span class="pill">Python 3.12.1</span><span class="pill">5 nhóm S/G/R/A/P</span><span class="pill">200+ mục kiểm tra</span>
+  <span class="pill">Pyodide v0.26.4</span><span class="pill">Python 3.12.1</span><span class="pill">9 nhóm S/G/R/A/P/T/H/F/X</span><span class="pill">330 mục kiểm tra (boss1 v4)</span>
   <p class="why" style="margin-top:14px">Mở trang qua HTTP (GitHub Pages hoặc <code>python -m http.server</code>) — mở bằng <code>file://</code> sẽ không tải được file <code>scripts/*.py</code>. Trang này chỉ chạy test/sửa; lý thuyết, công thức và số liệu Boss1 đầy đủ nằm ở <a href="rigclaude.html">rigclaude.html</a>.</p>
 </header>
 
@@ -142,9 +143,9 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
 <!-- 03 -->
 <section id="test">
   <h2><small>03</small>Auto Test Pro — chẩn đoán tự động</h2>
-  <p class="lead">Chạy toàn bộ 5 nhóm S/G/R/A/P của <code>rigclaude_test.py</code> trên file đang nạp. File boss1 v4 mất khoảng <b>5,3 phút</b> trong trình duyệt (chậm ~5× so với chạy Python trên máy) — thanh tiến độ hiện nhóm đang chạy, số mục đã xong và thời gian đã trôi; nút Hủy dừng thật sau khi nhóm đang chạy xong.</p>
+  <p class="lead">Chạy toàn bộ 9 nhóm S/G/R/A/P/T/H/F/X của <code>rigclaude_test.py</code> trên file đang nạp. File boss1 v4 mất khoảng <b>5,3 phút</b> cho 5 nhóm cũ trong trình duyệt (chậm ~5× so với chạy Python trên máy); 4 nhóm mới T/H/F/X chạy thêm sau nhóm P nên tổng thời gian dài hơn — chưa đo lại con số mới trong trình duyệt. Thanh tiến độ hiện nhóm đang chạy, số mục đã xong và thời gian đã trôi; nút Hủy dừng thật sau khi nhóm đang chạy xong.</p>
   <p>
-    <button class="primary" id="btnRun">▶ Chạy Auto Test Pro (đủ 5 nhóm)</button>
+    <button class="primary" id="btnRun">▶ Chạy Auto Test Pro (đủ 9 nhóm)</button>
     <button class="danger" id="btnCancel" disabled>Hủy (dừng sau nhóm đang chạy)</button>
   </p>
   <div id="progWrap"><div id="progBar"></div></div>
@@ -181,8 +182,16 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
     <tr><td>R.seam / R.unweighted / R.islands</td><td class="num" colspan="2">&gt; 0 là FAIL ngay</td><td></td></tr>
     <tr><td>P.size (dung lượng)</td><td class="num">20 MB</td><td class="num">100 MB</td><td>giới hạn 3dlabtools</td></tr>
     <tr><td>P.tris (tam giác)</td><td class="num">100k</td><td class="num">1M</td><td></td></tr>
+    <tr><td>T.seam_armpit (tia xuyên khe nách, mỗi bên /20)</td><td class="num">5</td><td class="num">10</td><td>raycast tư thế nghỉ + Attack</td></tr>
+    <tr><td>T.seam_legs (tia xuyên khe chân, /21)</td><td class="num">14</td><td class="num">18</td><td>3 mức y = 0,12 / 0,16 / 0,20 m</td></tr>
+    <tr><td>T.apron_cover (tỉ lệ tia bị tấm che chặn)</td><td class="num">0,80</td><td class="num">0,50</td><td>càng thấp càng hở</td></tr>
+    <tr><td>T.apron_texel (cạnh texel tấm che)</td><td class="num">100</td><td class="num">50</td><td>càng thấp càng mờ</td></tr>
+    <tr><td>H.wrist_twist (xoắn cổ tay)</td><td class="num">25°</td><td class="num">45°</td><td></td></tr>
+    <tr><td>H.ankle_walk (mắt cá thấp nhất lúc Walk)</td><td class="num" colspan="2">đúng 0,02–0,09 m; &gt; 0,15 m là FAIL</td><td>chuẩn v2: 0,055 m cả 2 chân</td></tr>
+    <tr><td>H.palm_rest (lòng bàn tay lúc nghỉ)</td><td class="num">35°</td><td class="num">60°</td><td>lệch khỏi hướng vào đùi</td></tr>
+    <tr><td>H.hand_body (tay xuyên thân)</td><td class="num">0,01</td><td class="num">0,03</td><td>tỉ lệ capsule tay trong thân</td></tr>
   </table>
-  <p class="why">Điểm = (PASS + ½·WARN) / (PASS + WARN + 2·FAIL) × 100. INFO không tính điểm.</p>
+  <p class="why">Điểm cũ = (PASS + ½·WARN) / (PASS + WARN + 2·FAIL) × 100, chỉ trên 5 nhóm S/G/R/A/P (giữ nguyên để so sánh baseline). Điểm mới = trung bình có trọng số của điểm từng nhóm (S 0,13 · G 0,13 · R 0,17 · A 0,22 · P 0,05 · T 0,09 · H 0,09 · X 0,12; khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). INFO không tính điểm. Trên boss1 v4: điểm cũ 89, điểm mới 96.</p>
   </details>
 </section>
 
@@ -192,6 +201,7 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
   <p class="lead">Dựa trên lỗi vừa tìm được, trang sinh danh sách lệnh sửa. Chạy lệnh trên máy của bạn (hoặc gửi file cho Muse chạy hộ — mục 09), rồi nạp lại file đã sửa và test lại: bảng so sánh trước/sau hiện ngay bên dưới.</p>
   <p><button class="primary" id="btnFixAll" disabled>Sửa tất cả lỗi sửa được — sinh lệnh</button></p>
   <div id="fixCmds"></div>
+<h3>Bảng 17 lệnh rigclaude.py (5 cũ + 12 mới)</h3><p class="why">Lấy đúng từ <code>python3 scripts/rigclaude.py --help</code> và <code>--help</code> từng lệnh. Ví dụ dùng file boss1 thật (<code>boss1_rigged_v4_fixed.glb</code>). 12 lệnh mới: diff, clean, split, merge, rename, rescale, recenter, mirror, lod, validate-fbx, thumb, report.</p><div style="overflow:auto"><table><tr><th>Lệnh</th><th>Làm gì</th><th>Cú pháp (tham số thật)</th><th>Ví dụ trên file boss1</th></tr><tr><td><code>analyze</code></td><td>Phân tích skin weights / animation / cấu trúc</td><td><code>analyze [--json JSON] [--frames FRAMES] inp</code></td><td><code>python3 rigclaude.py analyze boss1_rigged_v4_fixed.glb --json report.json</code><br><button class="copy" data-copy="python3 rigclaude.py analyze boss1_rigged_v4_fixed.glb --json report.json">Copy</button></td></tr><tr><td><code>fix</code></td><td>Sửa skin weights, cấu trúc, animation</td><td><code>fix [--mode rebuild|weld] [--smooth N] [--power N] [--lock Bone:x&lt;a,y&gt;b] [--exclude X] [--no-anim-fix] [--no-plant] [--no-hinge] [--no-ground] inp out</code></td><td><code>python3 rigclaude.py fix boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_fixed.glb</code><br><button class="copy" data-copy="python3 rigclaude.py fix boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_fixed.glb">Copy</button></td></tr><tr><td><code>optimize</code></td><td>Tối ưu dung lượng GLB</td><td><code>optimize [--tex N] [--jpeg-q N] [--no-quantize] [--anim-tol N] inp out</code></td><td><code>python3 rigclaude.py optimize boss1_rigged_v4_fixed.glb boss1_rigged_v4_opt.glb --tex 1024 --jpeg-q 85</code><br><button class="copy" data-copy="python3 rigclaude.py optimize boss1_rigged_v4_fixed.glb boss1_rigged_v4_opt.glb --tex 1024 --jpeg-q 85">Copy</button></td></tr><tr><td><code>fbx</code></td><td>Xuất FBX qua Blender nền</td><td><code>fbx [--blender PATH] [--decimate N] inp out</code></td><td><code>python3 rigclaude.py fbx boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed.fbx --blender "C:\Program Files\Blender Foundation\Blender 4.5\blender.exe"</code><br><button class="copy" data-copy="python3 rigclaude.py fbx boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed.fbx --blender &quot;C:\Program Files\Blender Foundation\Blender 4.5\blender.exe&quot;">Copy</button></td></tr><tr><td><code>all</code></td><td>Chạy analyze + fix + optimize + fbx</td><td><code>all [cờ của fix/optimize/fbx] [--no-fbx] [--skip-fix] inp outdir</code></td><td><code>python3 rigclaude.py all boss1_rigged_v4_fixed.glb out/ --no-fbx</code><br><button class="copy" data-copy="python3 rigclaude.py all boss1_rigged_v4_fixed.glb out/ --no-fbx">Copy</button></td></tr><tr><td><code>diff</code></td><td>So sánh 2 GLB: xương/clip/texture/kích thước/điểm test</td><td><code>diff a b</code></td><td><code>python3 rigclaude.py diff boss1_rigged_v4_fixed.glb boss1_rigged_v4_opt.glb</code><br><button class="copy" data-copy="python3 rigclaude.py diff boss1_rigged_v4_fixed.glb boss1_rigged_v4_opt.glb">Copy</button></td></tr><tr><td><code>clean</code></td><td>Xoá node/material/texture/animation không dùng, gộp material trùng</td><td><code>clean inp out</code></td><td><code>python3 rigclaude.py clean boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_clean.glb</code><br><button class="copy" data-copy="python3 rigclaude.py clean boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_clean.glb">Copy</button></td></tr><tr><td><code>split</code></td><td>Tách từng clip thành 1 GLB riêng</td><td><code>split inp outdir</code></td><td><code>python3 rigclaude.py split boss1_rigged_v4_fixed.glb split_out/</code><br><button class="copy" data-copy="python3 rigclaude.py split boss1_rigged_v4_fixed.glb split_out/">Copy</button></td></tr><tr><td><code>merge</code></td><td>Gộp clip từ nhiều GLB vào 1 rig (cùng skeleton)</td><td><code>merge inputs [inputs ...] out</code></td><td><code>python3 rigclaude.py merge boss1_rigged_v4_fixed_Idle.glb boss1_rigged_v4_fixed_Run.glb boss1_rigged_v4_fixed_merged.glb</code><br><button class="copy" data-copy="python3 rigclaude.py merge boss1_rigged_v4_fixed_Idle.glb boss1_rigged_v4_fixed_Run.glb boss1_rigged_v4_fixed_merged.glb">Copy</button></td></tr><tr><td><code>rename</code></td><td>Đổi tên xương theo bảng Mixamo&lt;-&gt;Humanoid</td><td><code>rename --map mixamo|humanoid inp out</code></td><td><code>python3 rigclaude.py rename --map mixamo boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_mixamo.glb</code><br><button class="copy" data-copy="python3 rigclaude.py rename --map mixamo boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_mixamo.glb">Copy</button></td></tr><tr><td><code>rescale</code></td><td>Đổi chiều cao nhân vật về đúng mét</td><td><code>rescale --height MET inp out</code></td><td><code>python3 rigclaude.py rescale --height 1.8 boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_180.glb</code><br><button class="copy" data-copy="python3 rigclaude.py rescale --height 1.8 boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_180.glb">Copy</button></td></tr><tr><td><code>recenter</code></td><td>Đưa gốc nhân vật về y=0 + giữa 2 chân</td><td><code>recenter inp out</code></td><td><code>python3 rigclaude.py recenter boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_centered.glb</code><br><button class="copy" data-copy="python3 rigclaude.py recenter boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_centered.glb">Copy</button></td></tr><tr><td><code>mirror</code></td><td>Lật animation trái&lt;-&gt;phải, thêm clip *_Mirror</td><td><code>mirror inp out</code></td><td><code>python3 rigclaude.py mirror boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_mirrored.glb</code><br><button class="copy" data-copy="python3 rigclaude.py mirror boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_mirrored.glb">Copy</button></td></tr><tr><td><code>lod</code></td><td>Sinh 3 mức LOD 100%/50%/25% tam giác</td><td><code>lod inp outdir</code></td><td><code>python3 rigclaude.py lod boss1_rigged_v4_fixed.glb lod_out/</code><br><button class="copy" data-copy="python3 rigclaude.py lod boss1_rigged_v4_fixed.glb lod_out/">Copy</button></td></tr><tr><td><code>validate-fbx</code></td><td>Kiểm FBX binary nghiêm ngặt</td><td><code>validate-fbx inp</code></td><td><code>python3 rigclaude.py validate-fbx boss1_rigged_v4_fixed.fbx</code><br><button class="copy" data-copy="python3 rigclaude.py validate-fbx boss1_rigged_v4_fixed.fbx">Copy</button></td></tr><tr><td><code>thumb</code></td><td>Render ảnh xem trước bằng Blender nền (tư thế nghỉ + giữa mỗi clip)</td><td><code>thumb [--blender PATH] inp outdir</code></td><td><code>python3 rigclaude.py thumb boss1_rigged_v4_fixed.glb thumbs/</code><br><button class="copy" data-copy="python3 rigclaude.py thumb boss1_rigged_v4_fixed.glb thumbs/">Copy</button></td></tr><tr><td><code>report</code></td><td>Báo cáo phân tích đầy đủ (analyze + điểm test)</td><td><code>report [--json [JSON]] [--html [HTML]] inp</code></td><td><code>python3 rigclaude.py report boss1_rigged_v4_fixed.glb --json report.json --html report.html</code><br><button class="copy" data-copy="python3 rigclaude.py report boss1_rigged_v4_fixed.glb --json report.json --html report.html">Copy</button></td></tr></table></div><h3>Bộ tạo lệnh</h3><p class="why">Chọn lệnh, gõ tên file GLB của bạn — trang sinh đúng lệnh để chạy trên máy (Python + numpy, xem mục 09).</p><p><label class="why">Lệnh <select id="cmdPick"><option value="analyze">analyze</option><option value="fix">fix</option><option value="optimize">optimize</option><option value="fbx">fbx</option><option value="all">all</option><option value="diff">diff</option><option value="clean">clean</option><option value="split">split</option><option value="merge">merge</option><option value="rename">rename</option><option value="rescale">rescale</option><option value="recenter">recenter</option><option value="mirror">mirror</option><option value="lod">lod</option><option value="validate-fbx">validate-fbx</option><option value="thumb">thumb</option><option value="report">report</option></select></label> <label class="why">File GLB <input id="cmdFile" value="boss1_rigged_v4_fixed.glb" size="34"></label> <button id="btnGenCmd">Sinh lệnh</button></p><pre id="cmdOut">python3 rigclaude.py analyze boss1_rigged_v4_fixed.glb --json report.json</pre><p><button class="copy" data-copy-target="cmdOut">Copy lệnh đã sinh</button></p>
   <h3>So sánh trước / sau</h3>
   <div id="compareTable"><p class="why">Cần ít nhất 2 lần test trên cùng một model (lần trước + lần sau khi sửa) mới hiện bảng so sánh.</p></div>
 </section>
@@ -199,7 +209,7 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
 <!-- 06 -->
 <section id="report">
   <h2><small>06</small>Đọc report JSON</h2>
-  <p class="lead">Nạp file <code>.json</code> do <code>rigclaude_test.py --json report.json</code> xuất — trang vẽ lại bảng 5 nhóm + danh sách lỗi, khỏi đọc JSON thô. File JSON có thể chứa nhiều report (test nhiều file cùng lúc): chọn report trong danh sách.</p>
+  <p class="lead">Nạp file <code>.json</code> do <code>rigclaude_test.py --json report.json</code> xuất — trang vẽ lại bảng 9 nhóm (kèm cả điểm cũ và điểm mới) + danh sách lỗi, khỏi đọc JSON thô. File JSON có thể chứa nhiều report (test nhiều file cùng lúc): chọn report trong danh sách.</p>
   <p><label class="why">Chọn file report .json <input type="file" id="jsonInput" accept=".json,application/json"></label>
   <span id="jsonInfo" class="why"></span></p>
   <p id="jsonPick"></p>
@@ -215,8 +225,38 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
 </section>
 
 <!-- 08 -->
+<section id="apg">
+  <h2><small>08</small>Auto Test Pro Gen AI — ca test tự sinh + chẩn đoán theo luật</h2>
+  <p class="lead">Nhóm X của <code>rigclaude_test.py</code> tự sinh ca test theo đúng model đo được: mỗi xương × 1 ca (<code>X.bone.*</code>), mỗi clip × 5 ca (<code>X.clip.*.twist/hyper/handpen/ankle/stretch</code>), mỗi vùng mesh × 1 ca (<code>X.region.*</code>). Trên boss1 v4: <b>100 ca X</b> (21 xương + 70 clip + 9 vùng). Mỗi mục FAIL/WARN trong report JSON đều có trường <code>diagnosis</code> {rule, cause, fix, priority} — chẩn đoán là <b>luật theo số đo (rule-based), chạy hoàn toàn trong trình duyệt, KHÔNG gọi API AI, KHÔNG cần key</b>. Tổng cộng <b>72 luật</b> (67 <code>GEN_*</code> + 5 <code>BOSS_*</code>).</p>
+  <div class="grid3">
+    <div class="stat"><b id="apgStatX">100 ca X</b><span>boss1 v4: 21 xương · 70 clip · 9 vùng</span></div>
+    <div class="stat"><b>72 luật</b><span>67 GEN_* + 5 BOSS_*</span></div>
+    <div class="stat"><b id="apgStatDiag">37/37</b><span>chẩn đoán phủ FAIL/WARN (boss1 v4)</span></div>
+  </div>
+  <p>
+    <button class="primary" id="btnRunAllX">▶ Chạy tất cả ca test</button>
+    <button id="btnExportDiagJson">Xuất báo cáo chẩn đoán đầy đủ (.json)</button>
+    <button id="btnExportDiagHtml">Xuất báo cáo chẩn đoán đầy đủ (.html)</button>
+  </p>
+  <p class="why">Nút "Chạy tất cả ca test" chạy đủ 9 nhóm Auto Test Pro (mục 03) — trong trình duyệt luôn chạy đủ bộ test, không bỏ ca nào. Bật/tắt từng ca bên dưới chỉ lọc danh sách hiển thị và file báo cáo xuất ra, không thay đổi lần chạy.</p>
+  <h3>Danh sách ca test tự sinh (nhóm X — đọc từ report JSON)</h3>
+  <p><label class="why">Lọc trạng thái <select id="apgXFilter"><option value="">Tất cả</option><option>FAIL</option><option>WARN</option><option>PASS</option><option>INFO</option></select></label>
+  <button id="btnApgAll">Bật tất cả</button> <button id="btnApgNone">Tắt tất cả</button>
+  <span id="apgXCount" class="why"></span></p>
+  <div id="apgCases"><p class="why">Chưa có report — chạy Auto Test Pro (mục 03) hoặc nạp report JSON (mục 06) để hiện danh sách ca X thật của file.</p></div>
+  <h3>Bảng luật chẩn đoán (72 luật — lọc theo nhóm / mức ưu tiên)</h3>
+  <p><label class="why">Nhóm <select id="apgRuleGroup"><option value="">Tất cả</option><option>S</option><option>G</option><option>R</option><option>A</option><option>P</option><option>T</option><option>H</option><option>F</option><option>X</option></select></label>
+  <label class="why">Ưu tiên <select id="apgRulePri"><option value="">Tất cả</option><option value="P0">P0 sửa trước</option><option value="P1">P1 sửa sau đó</option><option value="P2">P2 sửa sau cùng</option></select></label>
+  <span id="apgRuleCount" class="why"></span></p>
+  <div style="overflow:auto"><table id="apgRules"></table></div>
+  <h3>Lịch sử chẩn đoán (lưu trên máy bạn — localStorage)</h3>
+  <p><button id="btnClearDiagHistory">Xóa lịch sử chẩn đoán</button></p>
+  <div id="apgDiagHistory"><p class="why">Chưa có lịch sử chẩn đoán nào.</p></div>
+</section>
+
+<!-- 09 -->
 <section id="libs">
-  <h2><small>08</small>Cài đặt thư viện Python</h2>
+  <h2><small>09</small>Cài đặt thư viện Python</h2>
   <p class="lead">Để chạy <code>rigclaude.py</code> / <code>rigclaude_test.py</code> trên máy của bạn (không qua trình duyệt). Python tối thiểu <b>3.9</b>. Đã kiểm chứng: venv sạch chạy đủ suite; venv chỉ-numpy vẫn chạy (2 mục P thành INFO, chậm hơn do knn brute-force).</p>
   <table>
     <tr><th>Thư viện</th><th>Bắt buộc?</th><th>Phiên bản đã kiểm chứng</th><th>Dùng để làm gì</th><th>Thiếu thì sao</th></tr>
@@ -240,24 +280,26 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
 
 <!-- 09 -->
 <section id="muse">
-  <h2><small>09</small>Gửi file cho Muse chạy hộ (cách 2)</h2>
+  <h2><small>10</small>Gửi file cho Muse chạy hộ (cách 2)</h2>
   <p class="lead">Dùng khi: file GLB to, muốn sửa + xuất FBX, hoặc chạy trong trình duyệt báo lỗi. Chỉ cần gửi file GLB vào khung chat Muse kèm 1 dòng mô tả — mẫu dưới đây (bấm copy rồi dán kèm file).</p>
-  <pre id="museMsg">Test giúp file boss1 này: chạy rigclaude_test.py đủ 5 nhóm (cấu trúc/hình học/rig/animation/hiệu năng),
+  <pre id="museMsg">Test giúp file boss1 này: chạy rigclaude_test.py đủ 9 nhóm (cấu trúc/hình học/rig/animation/hiệu năng/vết rách/tay-chân/FBX/ca tự sinh),
 rồi sửa các lỗi FAIL bằng rigclaude.py fix và tối ưu dung lượng bằng optimize, trả lại file GLB đã sửa + báo cáo.</pre>
   <p><button class="copy" data-copy-target="museMsg">Copy mẫu tin nhắn</button></p>
-  <p class="why">Muse sẽ chạy <code>rigclaude_test.py</code> (đủ 5 nhóm S/G/R/A/P) và <code>rigclaude.py fix/optimize</code> trên máy chủ, rồi trả lại file GLB đã sửa kèm báo cáo test và link tải. Cách này chạy <b>ĐẦY ĐỦ</b> mọi tính năng — kể cả xuất FBX qua Blender (lệnh <code>rigclaude.py fbx</code>) — không bị giới hạn như khi chạy Python trong trình duyệt.</p>
+  <p class="why">Muse sẽ chạy <code>rigclaude_test.py</code> (đủ 9 nhóm S/G/R/A/P/T/H/F/X) và <code>rigclaude.py fix/optimize</code> trên máy chủ, rồi trả lại file GLB đã sửa kèm báo cáo test và link tải. Cách này chạy <b>ĐẦY ĐỦ</b> mọi tính năng — kể cả xuất FBX qua Blender (lệnh <code>rigclaude.py fbx</code>) — không bị giới hạn như khi chạy Python trong trình duyệt.</p>
 </section>
 
 <!-- 10 -->
 <section id="limits">
-  <h2><small>10</small>Giới hạn đã biết — đọc trước khi tin điểm số</h2>
+  <h2><small>11</small>Giới hạn đã biết — đọc trước khi tin điểm số</h2>
   <ul class="why">
     <li><b>Test tự động không thay được mắt người</b> xem khớp tay/chân (bài học v8/v9 UniRig: đo số đạt mà mắt vẫn thấy biến dạng). Luôn xem lại ảnh/clip sau khi sửa.</li>
     <li><b>6 FAIL còn lại trên boss1 v4 không sửa được bằng script:</b> giãn/lật bề mặt ở Crouch, Sit, Death (13,69% / 5,39% ở Death) và Run do khớp xoay quá đà trên thân to bè — cần xương phụ (twist/corrective), blend shape, hoặc giảm biên độ khớp; cổ chân Kick xoay 99° (giới hạn 60°). Chạy <code>fix</code> trên v4 chỉ cải thiện biên: 89 → 90.</li>
-    <li><b>Xuất FBX KHÔNG chạy được trong Pyodide</b> (cần Blender thật) — dùng cách 2 (mục 09).</li>
+    <li><b>Xuất FBX KHÔNG chạy được trong Pyodide</b> (cần Blender thật) — dùng cách 2 (mục 10).</li>
     <li><b>Giới hạn dung lượng GLB chưa đo được:</b> chỉ biết file v4 3,4 MB chạy được trong trình duyệt; file to hơn chưa thử.</li>
     <li><b>Pyodide CDN chưa kiểm trên điện thoại thật</b> (mạng trình duyệt trong máy kiểm thử bị chặn; đã kiểm bằng bundle Pyodide local, kết quả khớp 100% CPython: 89/100, 6 FAIL, 25 WARN).</li>
-    <li>Chạy trong trình duyệt chậm ~5× CPython (v4: analyze 43 s, full suite ~5,3 phút, optimize 4,3 s, fix_weights 4,7 s).</li>
+    <li>Chạy trong trình duyệt chậm ~5× CPython (v4: analyze 43 s, full suite 5 nhóm ~5,3 phút, optimize 4,3 s, fix_weights 4,7 s). Thời gian đủ 9 nhóm (thêm T/H/F/X) chưa đo lại.</li>
+    <li>Nhóm F trong trình duyệt chỉ báo INFO "không áp dụng" — muốn kiểm FBX thật thì chạy <code>rigclaude_test.py file.glb --fbx file.fbx</code> trên máy (khi đó F có 6 mục thật, tổng 335 mục trên v4_fixed thay vì 330).</li>
+    <li>Bật/tắt từng ca X ở mục 08 chỉ lọc hiển thị/xuất báo cáo — lần chạy trong trình duyệt vẫn chạy đủ bộ test (rigclaude_test.py không có cờ chạy riêng 1 ca).</li>
     <li>Trang này không tải GLB lên đâu cả; nhưng nếu dùng cách 2 thì file GLB sẽ được gửi cho Muse qua khung chat.</li>
   </ul>
   <p class="why">Hướng dẫn đầy đủ (kiểm cấu trúc bằng Khronos glTF-Validator, kiểm FBX bằng import lại Blender, kiểm bằng mắt trên trình duyệt + điện thoại): <a href="docs/RIGCLAUDE-TEST-GUIDE.md">docs/RIGCLAUDE-TEST-GUIDE.md</a>.</p>
@@ -270,10 +312,13 @@ rồi sửa các lỗi FAIL bằng rigclaude.py fix và tối ưu dung lượng 
 /* RigPython — chay rigclaude_test.py that trong trinh duyet bang Pyodide.
    Luong chay: loadPyodide (CDN mac dinh, ?pyodideBase= de doi bundle local)
    -> loadPackage numpy/scipy/pillow/matplotlib -> fetch scripts/*.py
-   -> FS.writeFile + import -> chay tung nhom S/G/R/A/P (tien do that theo nhom). */
+   -> FS.writeFile + import -> chay tung nhom S/G/R/A/P/T/H/F/X (tien do that theo nhom).
+   Nhom X khong co buoc rieng: cac ca X.region duoc sinh trong check_tears,
+   cac ca X.bone + X.clip duoc sinh trong check_limbs; buoc X chi dem tong so muc.
+   Nhom F trong trinh duyet chi them muc F.na INFO (khong co file .fbx de doc). */
 const $ = id => document.getElementById(id);
-const GROUP_NAMES = {S:'Cấu trúc glTF', G:'Hình học', R:'Rig / skin', A:'Animation', P:'Hiệu năng'};
-const GROUP_ORDER = ['S','G','R','A','P'];
+const GROUP_NAMES = {S:'Cấu trúc glTF', G:'Hình học', R:'Rig / skin', A:'Animation', P:'Hiệu năng', T:'Vết rách/khe hở (raycast)', H:'Tay/chân', F:'FBX', X:'Auto Test Pro Gen (ca tự sinh)'};
+const GROUP_ORDER = ['S','G','R','A','P','T','H','F','X'];
 const REQUIRED15 = ['hips','spine','head','upperleg_L','lowerleg_L','foot_L','upperleg_R','lowerleg_R','foot_R','upperarm_L','lowerarm_L','hand_L','upperarm_R','lowerarm_R','hand_R'];
 const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmtInt = n => Number(n).toLocaleString('vi-VN');
@@ -350,6 +395,15 @@ def _rc_step(group):
         _ST['worst'] = worst
     elif group == 'P':
         _rt.check_perf(glb, _ST['sm'], _ST['rig'], R)
+    elif group == 'T':
+        _rt.check_tears(glb, _ST['sm'], _ST['rig'], R, _ST['roles'], _ST['seg'], _ST['dom'], 'biped')
+    elif group == 'H':
+        _rt.check_limbs(glb, _ST['sm'], _ST['rig'], R, _ST['roles'], _ST['seg'], _ST['dom'], 'biped')
+    elif group == 'F':
+        R.add('F.na', 'F', 'Kiểm FBX', 'INFO', 'không áp dụng',
+              'Trong trình duyệt không có file .fbx để đọc — nhóm F chỉ chạy khi input là .fbx hoặc truyền --fbx file.fbx trên máy')
+    elif group == 'X':
+        pass  # ca X da duoc sinh trong A (X.clip), T (X.region), H (X.bone); buoc nay chi dem muc
         for sev, name, t, kind in _ST['worst'][:3]:
             if sev < 0.1: break
             img = _rt.render_frame(glb, _ST['sm'], _ST['rig'], name, t, os.path.basename(R.path) + ' | ' + name + ' t=' + format(t, '.2f') + 's | ' + kind + ' (do = vo)')
@@ -357,7 +411,8 @@ def _rc_step(group):
     return json.dumps({'items': len(R.items), 'noskin': False})
 def _rc_result():
     R = _ST['R']
-    return json.dumps({'report': R.to_json(), 'images': R.images, 'meta': R.meta}, ensure_ascii=False)
+    rep = R.to_json(); rep['score_new'] = R.score_new(); rep['group_scores'] = R.group_scores()
+    return json.dumps({'report': rep, 'images': R.images, 'meta': R.meta}, ensure_ascii=False)
 `;
 
 async function initPyodide(){
@@ -558,7 +613,7 @@ async function runAutoTest(){
       const g = GROUP_ORDER[gi];
       if(cancelFlag){ stopped = true; break; }
       done[g] = 'run'; renderGroupSteps(done);
-      $('progText').innerHTML = '<span class="spin"></span> Đang chạy nhóm ' + g + ' — ' + GROUP_NAMES[g] + ' (' + (gi+1) + '/5)…';
+      $('progText').innerHTML = '<span class="spin"></span> Đang chạy nhóm ' + g + ' — ' + GROUP_NAMES[g] + ' (' + (gi+1) + '/' + GROUP_ORDER.length + ')…';
       await new Promise(r=>setTimeout(r, 50));
       let info;
       try{
@@ -570,7 +625,7 @@ async function runAutoTest(){
       }
       done[g] = 'ok'; done[g+'_n'] = info.items;
       $('progBar').style.width = ((gi+1)/GROUP_ORDER.length*100) + '%';
-      $('progText').textContent = 'Xong nhóm ' + g + ' (' + (gi+1) + '/5) — tổng ' + info.items + ' mục. Đã trôi ' + fmtElapsed(Date.now()-runT0) + '.';
+      $('progText').textContent = 'Xong nhóm ' + g + ' (' + (gi+1) + '/' + GROUP_ORDER.length + ') — tổng ' + info.items + ' mục. Đã trôi ' + fmtElapsed(Date.now()-runT0) + '.';
       renderGroupSteps(done);
       if(info.noskin){
         $('progText').textContent = 'File không có skin (chưa rig) — dừng ở nhóm S. Cần file GLB đã rig mới test tiếp được.';
@@ -609,7 +664,7 @@ function finishRun(rep, note, source){
   $('results').innerHTML =
     (note ? `<div class="note warn">${esc(note)}</div>` : '') +
     `<div class="grid3">
-      <div class="stat"><b>${rep.score}/100</b><span>${esc(rep.file)}</span></div>
+      <div class="stat"><b>${rep.score} cũ · ${rep.score_new != null ? rep.score_new : '—'} mới</b><span>${esc(rep.file)} — điểm cũ chỉ S/G/R/A/P, điểm mới có trọng số 9 nhóm</span></div>
       <div class="stat"><b>${s.f} FAIL · ${s.w} WARN</b><span>${s.p} PASS · ${rep.items.length} mục</span></div>
       <div class="stat"><b>${esc(rep.meta && rep.meta.tris ? fmtInt(rep.meta.tris) : '—')} tris</b><span>${esc(rep.meta ? (rep.meta.joints + ' xương · ' + rep.meta.animations + ' clip · ' + (rep.meta.size/1048576).toFixed(2) + ' MB') : '')}</span></div>
     </div>` + groupTableHtml(rep.items) + itemsTableHtml(rep.items);
@@ -621,8 +676,10 @@ function finishRun(rep, note, source){
   renderDiagnosis(rep);
   $('btnFixAll').disabled = false;
   renderCompare();
-  saveHistory({time: lastRun.time.toISOString(), file: rep.file, score: rep.score, pass: s.p, warn: s.w, fail: s.f, n: rep.items.length, source});
+  saveHistory({time: lastRun.time.toISOString(), file: rep.file, score: rep.score, score_new: rep.score_new, pass: s.p, warn: s.w, fail: s.f, n: rep.items.length, source});
   renderHistory();
+  saveDiagHistory(rep);
+  renderApg();
 }
 function groupTableHtml(items){
   const gc = groupCounts(items);
@@ -687,6 +744,16 @@ function renderDiagnosis(rep){
   const order = {FAIL:0, WARN:1};
   bad.sort((a,b)=>order[a.status]-order[b.status]);
   $('diagList').innerHTML = bad.map(it=>{
+    const dg = it.diagnosis;
+    if(dg){
+      const cmd = dg.fix && /rigclaude\.py/.test(dg.fix) ? dg.fix.split('  (')[0].split(' (')[0] : null;
+      return `<div class="diag ${it.status==='FAIL'?'fail':''}">
+      <h4><span class="st ${it.status}">${it.status}</span> ${esc(it.id)} — ${esc(it.name||'')} ${it.clip?'<span class="why">(' + esc(it.clip) + ')</span>':''} <span class="why">giá trị: ${esc(it.value)}</span> <span class="tag">${esc(dg.rule)}</span> <span class="tag">${esc(dg.priority)}</span></h4>
+      <p><b>Nguyên nhân có thể:</b> ${esc(dg.cause)}</p>
+      <p><b>Cách sửa:</b> ${esc(dg.fix)}</p>
+      ${cmd ? `<p class="cmd"><button class="copy" data-copy="${esc(cmd)}">Copy lệnh</button> <code>${esc(cmd)}</code></p>` : ''}
+    </div>`;
+    }
     const [cause, fix, cmd] = diagFor(it, rep.file);
     return `<div class="diag ${it.status==='FAIL'?'fail':''}">
       <h4><span class="st ${it.status}">${it.status}</span> ${esc(it.id)} — ${esc(it.name||'')} ${it.clip?'<span class="why">(' + esc(it.clip) + ')</span>':''} <span class="why">giá trị: ${esc(it.value)}</span></h4>
@@ -694,7 +761,7 @@ function renderDiagnosis(rep){
       <p><b>Cách sửa:</b> ${esc(fix)}</p>
       ${cmd ? `<p class="cmd"><button class="copy" data-copy="${esc(cmd)}">Copy lệnh</button> <code>${esc(cmd)}</code></p>` : ''}
     </div>`;
-  }).join('') + '<p class="why">Lệnh trên chạy trên máy của bạn (cần Python + numpy, xem mục 08) hoặc gửi file cho Muse chạy hộ (mục 09). Lệnh xuất FBX chỉ chạy trên máy chủ — xem mục 09.</p>';
+  }).join('') + '<p class="why">Lệnh trên chạy trên máy của bạn (cần Python + numpy, xem mục 09) hoặc gửi file cho Muse chạy hộ (mục 10). Lệnh xuất FBX chỉ chạy trên máy chủ — xem mục 10.</p>';
 }
 
 /* ---- Vong lap sua ---- */
@@ -715,7 +782,7 @@ $('btnFixAll').addEventListener('click', ()=>{
     `<pre id="fixBlock">${esc(lines.join('\n'))}</pre>
      <p><button class="copy" data-copy-target="fixBlock">Copy tất cả lệnh (1 lần)</button></p>
      <div class="note">Sau khi chạy lệnh: nạp lại file <code>${esc(baseOf(rep.file))}_fixed.glb</code> (hoặc bản <code>_opt.glb</code>) ở mục 02 rồi bấm "Chạy Auto Test Pro" — bảng so sánh trước/sau hiện ngay bên dưới.</div>
-     <div class="note warn"><b>Chỉ chạy trên máy chủ (không chạy được trong trình duyệt):</b> xuất FBX qua Blender — <code>${esc(fbx)}</code>. Dùng cách 2 (mục 09) để nhờ Muse chạy hộ.</div>` +
+     <div class="note warn"><b>Chỉ chạy trên máy chủ (không chạy được trong trình duyệt):</b> xuất FBX qua Blender — <code>${esc(fbx)}</code>. Dùng cách 2 (mục 10) để nhờ Muse chạy hộ.</div>` +
     (manual.length ? `<p class="why">Các lỗi phải sửa tay trong Blender (không có lệnh script): ${esc([...new Set(manual)].join(', '))} — xem cách sửa ở mục 04.</p>` : '');
 });
 function renderCompare(){
@@ -726,7 +793,8 @@ function renderCompare(){
   const ga = groupCounts(a.items), gb = groupCounts(b.items);
   const arrow = (x,y)=> y>x ? ' <span class="good">▲ tốt hơn</span>' : y<x ? ' <span class="bad">▼ tệ hơn</span>' : ' —';
   el.innerHTML = `<table><tr><th></th><th>Trước (${esc(a.file)})<br><span class="why">${esc(prevRun.time.toLocaleString('vi-VN'))}</span></th><th>Sau (${esc(b.file)})<br><span class="why">${esc(lastRun.time.toLocaleString('vi-VN'))}</span></th></tr>
-    <tr><td><b>Điểm</b></td><td class="num">${a.score}/100</td><td class="num">${b.score}/100${arrow(a.score,b.score)}</td></tr>
+    <tr><td><b>Điểm cũ (S/G/R/A/P)</b></td><td class="num">${a.score}/100</td><td class="num">${b.score}/100${arrow(a.score,b.score)}</td></tr>
+    <tr><td><b>Điểm mới (9 nhóm, có trọng số)</b></td><td class="num">${a.score_new != null ? a.score_new : '—'}/100</td><td class="num">${b.score_new != null ? b.score_new : '—'}/100${arrow(a.score_new || 0, b.score_new || 0)}</td></tr>
     <tr><td><b>FAIL / WARN / PASS</b></td><td class="num">${sa.f} / ${sa.w} / ${sa.p}</td><td class="num">${sb.f} / ${sb.w} / ${sb.p}</td></tr>
     ${GROUP_ORDER.map(g=>`<tr><td>Nhóm ${g} — ${GROUP_NAMES[g]}</td><td class="num">${ga[g].f} FAIL · ${ga[g].w} WARN</td><td class="num">${gb[g].f} FAIL · ${gb[g].w} WARN</td></tr>`).join('')}
   </table><p class="why">So sánh 2 lần test gần nhất. Muốn xem toàn bộ lịch sử: mục 07.</p>`;
@@ -753,11 +821,13 @@ $('jsonInput').addEventListener('change', async e=>{
 function showJsonRep(i){
   const rep = window._jsonReps[i];
   rep.images = rep.images || [];
-  $('jsonResults').innerHTML = `<h3>${esc(rep.file)} — ${rep.score}/100</h3>` + groupTableHtml(rep.items) + itemsTableHtml(rep.items);
+  $('jsonResults').innerHTML = `<h3>${esc(rep.file)} — điểm cũ ${rep.score}/100 · điểm mới ${rep.score_new != null ? rep.score_new : '—'}/100</h3>` + groupTableHtml(rep.items) + itemsTableHtml(rep.items);
   renderDiagnosis(rep);
   $('btnFixAll').disabled = false;
   lastRun = {rep, time: new Date(), file: rep.file, source: 'json'};
   renderCompare();
+  saveDiagHistory(rep);
+  renderApg();
 }
 
 /* ---- Lich su (localStorage) ---- */
@@ -770,8 +840,8 @@ function saveHistory(entry){
 function renderHistory(){
   const h = loadHistory();
   $('historyTable').innerHTML = h.length
-    ? '<table><tr><th>Ngày giờ</th><th>File</th><th class="num">Điểm</th><th class="num">PASS</th><th class="num">WARN</th><th class="num">FAIL</th><th>Nguồn</th></tr>' +
-      h.map(e=>`<tr><td>${esc(new Date(e.time).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td class="num">${e.score}</td><td class="num good">${e.pass}</td><td class="num warn">${e.warn}</td><td class="num ${e.fail?'bad':''}">${e.fail}</td><td class="why">${esc(e.source||'')}</td></tr>`).join('') + '</table>'
+    ? '<table><tr><th>Ngày giờ</th><th>File</th><th class="num">Điểm cũ</th><th class="num">Điểm mới</th><th class="num">PASS</th><th class="num">WARN</th><th class="num">FAIL</th><th>Nguồn</th></tr>' +
+      h.map(e=>`<tr><td>${esc(new Date(e.time).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td class="num">${e.score}</td><td class="num">${e.score_new != null ? e.score_new : '—'}</td><td class="num good">${e.pass}</td><td class="num warn">${e.warn}</td><td class="num ${e.fail?'bad':''}">${e.fail}</td><td class="why">${esc(e.source||'')}</td></tr>`).join('') + '</table>'
     : '<p class="why">Chưa có lịch sử test nào.</p>';
 }
 $('btnClearHistory').addEventListener('click', ()=>{
@@ -792,6 +862,136 @@ document.addEventListener('click', async e=>{
   const old = b.textContent; b.textContent = 'Đã copy ✓';
   setTimeout(()=>{ b.textContent = old; }, 1500);
 });
+
+
+/* ---- Auto Test Pro Gen AI (muc 08) ---- */
+const DIAG_RULES_ALL = [{"rule": "GEN_S_ANIMATION_DUPLICATE_TARGETS", "prefix": "S.ANIMATION_DUPLICATE_TARGETS", "group": "S", "cause": "Một node có 2 channel cùng path trong 1 clip (thường do xuất FBX→glTF trùng key, v2 có 924 mục). Engine chỉ lấy channel sau, animation sai.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_structure gộp channel trùng; rồi kiểm lại bằng rigclaude_test.py)", "priority": "P0 sửa trước", "threshold": "có 2 channel cùng path/node trong 1 clip là FAIL"}, {"rule": "GEN_S_NODE_SKINNED_MESH_NON_ROOT", "prefix": "S.NODE_SKINNED_MESH_NON_ROOT", "group": "S", "cause": "Node mesh skin nằm dưới node cha có transform — transform của cha bị bỏ qua khi skin, mesh lệch khỏi skeleton.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_structure đưa mesh về gốc scene)", "priority": "P0 sửa trước", "threshold": "mesh skin có node cha có transform là FAIL"}, {"rule": "GEN_S_ACCESSOR_WEIGHTS_NON_NORMALIZED", "prefix": "S.ACCESSOR_WEIGHTS_NON_NORMALIZED", "group": "S", "cause": "Tổng weight / đỉnh ≠ 1 — đỉnh phình/xẹp khi skin.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode rebuild  (chuẩn hoá lại weight)", "priority": "P0 sửa trước", "threshold": "tổng weight / đỉnh ≠ 1 là FAIL"}, {"rule": "GEN_S_ACCESSOR_JOINTS_INDEX", "prefix": "S.ACCESSOR_JOINTS_INDEX", "group": "S", "cause": "Chỉ số xương trong JOINTS vượt số khớp của skin (hoặc trùng lặp) — đỉnh skin vào xương sai/không tồn tại.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode rebuild", "priority": "P0 sửa trước", "threshold": "chỉ số xương vượt số khớp là FAIL"}, {"rule": "GEN_S_tangent", "prefix": "S.tangent", "group": "S", "cause": "Normal map không kèm TANGENT — engine tự sinh, thường vô hại.", "fix": "Không cần sửa (INFO). Muốn hết cảnh báo: xuất lại từ Blender với Export Tangents bật.", "priority": "P2 sửa sau cùng", "threshold": "normal map không kèm TANGENT là WARN"}, {"rule": "GEN_S_ext", "prefix": "S.ext", "group": "S", "cause": "Extension glTF lạ, engine đích có thể không đọc được.", "fix": "Xuất lại không dùng extension đó, hoặc kiểm engine đích có hỗ trợ không.", "priority": "P2 sửa sau cùng", "threshold": "extension lạ là WARN"}, {"rule": "GEN_S", "prefix": "S.", "group": "S", "cause": "Lỗi cấu trúc glTF theo luật glTF-Validator (buffer/accessor/index/skin/animation).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_structure); nếu còn lỗi, xuất lại file từ Blender.", "priority": "P0 sửa trước", "threshold": "theo luật glTF-Validator"}, {"rule": "GEN_G_holes", "prefix": "G.holes", "group": "G", "cause": "Mesh có lỗ hở (vòng cạnh biên) — nhìn xuyên vào trong ở góc khuất.", "fix": "Đóng lỗ trong Blender (Edit Mode > Select > Select Loops > Select Boundary Loop > Fill), rồi xuất lại.", "priority": "P2 sửa sau cùng", "threshold": "có vòng cạnh biên là FAIL"}, {"rule": "GEN_G_normals", "prefix": "G.normals", "group": "G", "cause": "Normal đỉnh ngược hướng mặt — vùng đó tối/sáng sai, có thể do lật mặt.", "fix": "Blender: Edit Mode > Mesh > Normals > Recalculate Outside (Shift+N).", "priority": "P1 sửa sau đó", "threshold": "normal đỉnh ngược hướng mặt là FAIL"}, {"rule": "GEN_G_winding", "prefix": "G.winding", "group": "G", "cause": "Chiều mặt (winding) không nhất quán — một mặt bị lật, nhìn từ ngoài sẽ trong suốt.", "fix": "Blender: Recalculate Normals (Shift+N); mặt nào vẫn lật thì Flip Normals tay.", "priority": "P1 sửa sau đó", "threshold": "winding không nhất quán là FAIL"}, {"rule": "GEN_G_uv_zero", "prefix": "G.uv_zero", "group": "G", "cause": "Tam giác có UV diện tích 0 — texture bị kéo thành vệt ở vùng đó.", "fix": "Blender UV Editor: unwrap lại vùng đó (Smart UV Project hoặc Unwrap), tránh đảo UV chồng lên 1 điểm.", "priority": "P1 sửa sau đó", "threshold": "tam giác UV diện tích 0 là FAIL"}, {"rule": "GEN_G_texel", "prefix": "G.texel", "group": "G", "cause": "Mật độ texel không đều — vùng nét gấp 10 lần vùng khác, nhìn chỗ mờ chỗ nét.", "fix": "Blender UV Editor: cân lại tỉ lệ các đảo UV (Average Islands Scale), rồi Pack Islands.", "priority": "P2 sửa sau cùng", "threshold": "mật độ texel lệch >10× là WARN"}, {"rule": "GEN_G_scale", "prefix": "G.scale", "group": "G", "cause": "Chiều cao ngoài 0,3–10 m — thường sai đơn vị (cm/inch) khi xuất.", "fix": "Xuất lại với đơn vị mét (Blender Scene Unit = Metric, Scale 1.0).", "priority": "P1 sửa sau đó", "threshold": "chiều cao ngoài 0,3–10 m là WARN/FAIL"}, {"rule": "GEN_G_origin", "prefix": "G.origin", "group": "G", "cause": "Gốc toạ độ không ở dưới chân/giữa thân — nhân vật lơ lửng hoặc lệch khi đặt xuống đất.", "fix": "Blender: đặt gốc về (0,0,0) dưới chân (Object > Set Origin > Origin to 3D Cursor ở mặt đất).", "priority": "P1 sửa sau đó", "threshold": "gốc không ở dưới chân/giữa thân là WARN"}, {"rule": "GEN_G_facing", "prefix": "G.facing", "group": "G", "cause": "Nhân vật quay lưng (+Z sai) — retarget/animation sẽ đi giật lùi.", "fix": "Xoay root 180° quanh Y trong Blender rồi Apply Rotation, xuất lại.", "priority": "P1 sửa sau đó", "threshold": "hướng nhìn +Z sai là WARN"}, {"rule": "GEN_G", "prefix": "G.", "group": "G", "cause": "Lỗi hình học (tam giác suy biến/trùng, non-manifold, đỉnh lơ lửng, UV).", "fix": "Blender: Mesh > Clean Up > Merge By Distance + Delete Loose + Degenerate Dissolve, rồi xuất lại.", "priority": "P1 sửa sau đó", "threshold": "tam giác suy biến/trùng, non-manifold, đỉnh lơ lửng là FAIL"}, {"rule": "GEN_R_humanoid", "prefix": "R.humanoid", "group": "R", "cause": "Thiếu xương humanoid bắt buộc — không retarget được clip Mixamo/Unity.", "fix": "Rig lại cho đủ 15 xương humanoid (Hips/Spine/Head/2 tay/2 chân) rồi chạy rigclaude.py fix.", "priority": "P0 sửa trước", "threshold": "thiếu xương humanoid bắt buộc là FAIL"}, {"rule": "GEN_R_seam", "prefix": "R.seam", "group": "R", "cause": "Đỉnh trùng vị trí nhưng lệch weight — khe rách mở ra khi khớp gập (v2: 8409/10459 đỉnh lệch tới 99,6%).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode weld  (weld đỉnh trùng + đồng bộ weight)", "priority": "P0 sửa trước", "threshold": ">0 đỉnh lệch weight là FAIL ngay"}, {"rule": "GEN_R_misassigned", "prefix": "R.misassigned", "group": "R", "cause": "Đỉnh gán vào xương ở xa (vd. đùi gán vào Hips) — kéo giãn như cao su khi chuyển động.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode rebuild --smooth 6  (tính lại weight theo khoảng cách xương)", "priority": "P0 sửa trước", "threshold": "WARN 10% / FAIL 25% đỉnh gán nhầm xa"}, {"rule": "GEN_R_islands", "prefix": "R.islands", "group": "R", "cause": "Mảnh rời skin khác xương với thân bên cạnh — mảnh đó bay ra/bị bỏ lại khi thân chuyển động.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode rebuild  (gán lại mảnh rời theo xương thân gần nhất)", "priority": "P0 sửa trước", "threshold": ">0 mảnh rời skin sai là FAIL ngay"}, {"rule": "GEN_R_unweighted", "prefix": "R.unweighted", "group": "R", "cause": "Đỉnh không có weight — đỉnh đó đứng yên trong khi mesh chuyển động, gây rách.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode rebuild", "priority": "P0 sửa trước", "threshold": ">0 đỉnh không weight là FAIL ngay"}, {"rule": "GEN_R_bindpose", "prefix": "R.bindpose", "group": "R", "cause": "Tư thế nghỉ lệch bind pose — mesh nghỉ đã bị biến dạng sẵn.", "fix": "Blender: Pose Mode > Pose > Clear Transform, rồi Apply Pose as Rest Pose; xuất lại.", "priority": "P1 sửa sau đó", "threshold": "tư thế nghỉ lệch bind pose là WARN/FAIL"}, {"rule": "GEN_R_symmetry", "prefix": "R.symmetry", "group": "R", "cause": "Khớp trái/phải lệch nhau — animation đối xứng sẽ lệch 1 bên.", "fix": "Blender: symmetrize armature (Armature > Symmetrize) rồi xuất lại.", "priority": "P2 sửa sau cùng", "threshold": "khớp trái/phải lệch là WARN"}, {"rule": "GEN_R", "prefix": "R.", "group": "R", "cause": "Lỗi rig/skin (số xương, xương dài 0, scale khớp, xương thừa).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode rebuild", "priority": "P1 sửa sau đó", "threshold": "số xương, xương dài 0, scale khớp là WARN/FAIL"}, {"rule": "GEN_A_gap", "prefix": "A.gap", "group": "A", "cause": "Khe seam mở lớn khi chạy clip — weight ở biên seam lệch (xem thêm R.seam).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode weld --smooth 6", "priority": "P0 sửa trước", "threshold": "WARN 0,05% / FAIL 0,5% chiều cao"}, {"rule": "GEN_A_strain", "prefix": "A.strain", "group": "A", "cause": "Diện tích giãn >2×/co <½ — khớp xoay quá đà so với giới hạn LBS (ống trụ weight lý tưởng gập 90° đã có 2–3%).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation kẹp biên độ khớp); nếu vẫn FAIL, giảm biên độ clip gốc hoặc thêm xương twist/corrective.", "priority": "P1 sửa sau đó", "threshold": "WARN 3% / FAIL 8% diện tích giãn"}, {"rule": "GEN_A_flip", "prefix": "A.flip", "group": "A", "cause": "Tam giác bị lật (gập xuyên/kẹo xoắn) — khớp gập quá sâu hoặc xoắn trục.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation kẹp hinge + collide); nếu vẫn FAIL, thêm xương twist ở cẳng tay/cẳng chân.", "priority": "P1 sửa sau đó", "threshold": "WARN 1% / FAIL 3% diện tích lật"}, {"rule": "GEN_A_ground", "prefix": "A.ground", "group": "A", "cause": "Mesh xuyên xuống đất trong clip — root motion hoặc key Y của Hips thấp quá.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation --no-plant bỏ qua thì thử lại với ground: mặc định đã bật ground)", "priority": "P1 sửa sau đó", "threshold": "WARN 2% / FAIL 5% frame xuyên đất"}, {"rule": "GEN_A_slide", "prefix": "A.slide", "group": "A", "cause": "Bàn chân trượt khi đang chạm đất — clip tại chỗ nhưng chân không được plant.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation plant chân: IK giữ bàn chân khi chạm đất)", "priority": "P1 sửa sau đó", "threshold": "WARN 3% / FAIL 8% trượt chân"}, {"rule": "GEN_A_hyper", "prefix": "A.hyper", "group": "A", "cause": "Gối/khuỷu gập ngược chiều — hinge bị kẹp sai hướng hoặc key animation đảo chiều.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation hinge: kẹp góc gập về đúng chiều)", "priority": "P0 sửa trước", "threshold": "WARN 10 do / FAIL 25 do gập ngược"}, {"rule": "GEN_A_offaxis", "prefix": "A.offaxis", "group": "A", "cause": "Gối/khuỷu bị bẻ ngang khỏi mặt phẳng bản lề — khớp bản lề xoay cả 3 trục.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation hinge); kiểm lại trục gập của xương đó trong Blender.", "priority": "P1 sửa sau đó", "threshold": "WARN 35 do / FAIL 60 do bẻ ngang"}, {"rule": "GEN_A_penetration", "prefix": "A.penetration", "group": "A", "cause": "Tay/chân xuyên vào thân — không có va chạm (collision) khi retarget.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation collide: đẩy chi ra khỏi thân)", "priority": "P1 sửa sau đó", "threshold": "WARN 3% / FAIL 10% tay xuyên thân"}, {"rule": "GEN_A_pop", "prefix": "A.pop", "group": "A", "cause": "Giật: vận tốc góc đổi đột ngột trong 1 frame — key thưa hoặc key lỗi.", "fix": "Blender Graph Editor: làm mượt key (Smooth Keys) quanh frame đó, hoặc chạy rigclaude.py optimize --anim-tol 0.5 để dày key lại.", "priority": "P2 sửa sau cùng", "threshold": "WARN 25 do / FAIL 60 do (do/frame @30fps)"}, {"rule": "GEN_A_bonelen", "prefix": "A.bonelen", "group": "A", "cause": "Xương co/giãn chiều dài trong clip — scale key hoặc retarget sai tỉ lệ xương.", "fix": "Xoá scale key của xương đó trong clip gốc (Blender Graph Editor > Scale), xuất lại.", "priority": "P1 sửa sau đó", "threshold": "WARN 2% / FAIL 10% xương co/giãn"}, {"rule": "GEN_A_rom", "prefix": "A.rom", "group": "A", "cause": "Khớp xoay vượt giới hạn hợp lý theo vai trò xương — nguyên nhân chính gây giãn/lật bề mặt.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation kẹp ROM); nếu clip gốc cố tình xoay quá, giảm biên độ key đó.", "priority": "P1 sửa sau đó", "threshold": "WARN 1,0x / FAIL 1,3x giới hạn biên độ khớp"}, {"rule": "GEN_A_qflip", "prefix": "A.qflip", "group": "A", "cause": "Quaternion đổi dấu giữa 2 key — engine tự viết có thể nội suy xoay 360°.", "fix": "Blender Graph Editor: chọn key rotation > Key > Discontinuity (Euler) Filter, hoặc để engine tự đi đường ngắn (Unity/three.js đã tự xử).", "priority": "P2 sửa sau cùng", "threshold": "đổi dấu quaternion giữa 2 key là WARN"}, {"rule": "GEN_A_loop", "prefix": "A.loop", "group": "A", "cause": "Loop không khép: tư thế/vận tốc đầu ≠ cuối — nối clip sẽ khựng.", "fix": "Blender: copy pose frame đầu sang frame cuối (Pose > Copy/Paste Pose), hoặc cắt clip về đúng 1 chu kỳ.", "priority": "P2 sửa sau cùng", "threshold": "WARN 0,5% / FAIL 2% loop tư thế"}, {"rule": "GEN_A_drift", "prefix": "A.drift", "group": "A", "cause": "Hông trôi trong loop tại chỗ — root motion chưa tách khỏi clip tại chỗ.", "fix": "Blender: tách root motion (Hips XZ về 0 ở mọi frame) hoặc đánh dấu clip là root-motion trong engine.", "priority": "P2 sửa sau cùng", "threshold": "WARN 2% / FAIL 10% trôi gốc"}, {"rule": "GEN_A", "prefix": "A.", "group": "A", "cause": "Lỗi animation (xem chi tiết từng mục).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb", "priority": "P1 sửa sau đó", "threshold": "theo bảng ngưỡng mục 04"}, {"rule": "GEN_P_size", "prefix": "P.size", "group": "P", "cause": "File quá nặng cho giới hạn 100 MB của 3dlabtools / tải chậm trên điện thoại.", "fix": "python3 rigclaude.py optimize {f} {f}_opt.glb --tex 1024 --jpeg-q 85", "priority": "P2 sửa sau cùng", "threshold": "WARN 20 MB / FAIL 100 MB"}, {"rule": "GEN_P_tris", "prefix": "P.tris", "group": "P", "cause": "Quá nhiều tam giác — nặng GPU, nhất là trên điện thoại.", "fix": "Blender: Decimate (Collapse 0.5) cho bản mobile, giữ bản PC riêng.", "priority": "P2 sửa sau cùng", "threshold": "WARN 100k / FAIL 1M tam giác"}, {"rule": "GEN_P_drawcalls", "prefix": "P.drawcalls", "group": "P", "cause": "Nhiều primitive/material — mỗi cái là 1 draw call.", "fix": "Gộp material/primitive trùng trong Blender (Join + 1 material) rồi xuất lại.", "priority": "P2 sửa sau cùng", "threshold": "nhiều primitive/material là WARN"}, {"rule": "GEN_P_texmem", "prefix": "P.texmem", "group": "P", "cause": "Texture chiếm nhiều bộ nhớ GPU (RGBA + mipmap).", "fix": "python3 rigclaude.py optimize {f} {f}_opt.glb --tex 1024 --jpeg-q 85", "priority": "P2 sửa sau cùng", "threshold": "texture chiếm nhiều bộ nhớ GPU là WARN"}, {"rule": "GEN_P_npot", "prefix": "P.npot", "group": "P", "cause": "Texture không phải luỹ thừa 2 — một số GPU mobile không mip-map được, chậm hơn.", "fix": "python3 rigclaude.py optimize {f} {f}_opt.glb --tex 1024  (resize về 1024/512)", "priority": "P2 sửa sau cùng", "threshold": "texture không phải lũy thừa 2 là WARN"}, {"rule": "GEN_P", "prefix": "P.", "group": "P", "cause": "Vượt ngân sách hiệu năng.", "fix": "python3 rigclaude.py optimize {f} {f}_opt.glb --tex 1024 --jpeg-q 85", "priority": "P2 sửa sau cùng", "threshold": "vượt ngân sách hiệu năng"}, {"rule": "GEN_T_seam_armpit", "prefix": "T.seam_armpit", "group": "T", "cause": "Khe nách: tay và thân skin khác xương / không có gusset (miếng vá nách) — raycast xuyên qua khe khi tay giơ.", "fix": "Vá gusset: thêm tam giác nối nách–thân, weight chia đều UpperArm/Chest (xem BOSS_ARMPIT); rồi python3 rigclaude.py fix {f} {f}_fixed.glb --mode weld", "priority": "P0 sửa trước", "threshold": "WARN 5 / FAIL 10 tia xuyên khe nách (mỗi bên 20 tia)"}, {"rule": "GEN_T_seam_legs", "prefix": "T.seam_legs", "group": "T", "cause": "Khe giữa 2 chân hở — raycast mặt trước xuyên qua (khe thật, chưa có tấm che).", "fix": "Thêm tấm che (apron) phủ khe háng, weight Hips; hoặc khép chân lại trong tư thế nghỉ. Xem BOSS_LEGGAP.", "priority": "P0 sửa trước", "threshold": "WARN 14 / FAIL 18 tia xuyên khe chân (21 tia)"}, {"rule": "GEN_T_apron_cover", "prefix": "T.apron_cover", "group": "T", "cause": "Tấm che không phủ kín khe chân — tấm quá hẹp/ngắn hoặc lệch vị trí.", "fix": "Blender: kéo rộng tấm che (x ±0,09 m, phủ z 0,35→0,05 m như tấm v2), weight Hips, xuất lại.", "priority": "P0 sửa trước", "threshold": "WARN 0,80 / FAIL 0,50 tỉ lệ tia khe chân bị tấm che chặn"}, {"rule": "GEN_T_apron_texel", "prefix": "T.apron_texel", "group": "T", "cause": "UV tấm che quá nhỏ so với texture — tấm bị mờ (v4_opt: 41×41 texel cho tấm 0,18×0,30 m).", "fix": "Blender UV Editor: phóng to đảo UV của tấm che lên ≥100×100 texel (hoặc python3 rigclaude.py optimize {f} {f}_opt.glb --tex 2048 để tăng texture). Xem BOSS_APRON_BLUR.", "priority": "P1 sửa sau đó", "threshold": "WARN 100 / FAIL 50 texel (cạnh texel tấm che)"}, {"rule": "GEN_T", "prefix": "T.", "group": "T", "cause": "Vết rách/khe hở đo bằng raycast.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb --mode weld", "priority": "P1 sửa sau đó", "threshold": "raycast 20 tia/vung; vuot nguong la WARN/FAIL"}, {"rule": "GEN_H_wrist_twist", "prefix": "H.wrist_twist", "group": "H", "cause": "Cổ tay xoắn quá mức so với tư thế nghỉ — key rotation của Hand bị xoắn trục.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation kẹp twist cổ tay); kiểm key Hand trong clip đó.", "priority": "P1 sửa sau đó", "threshold": "WARN 25 do / FAIL 45 do xoắn cổ tay"}, {"rule": "GEN_H_elbow", "prefix": "H.elbow", "group": "H", "cause": "Khuỷu gập ngược / gập sai hướng — xem A.hyper.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation hinge)", "priority": "P0 sửa trước", "threshold": "WARN 10° / FAIL 25° khuỷu gập ngược"}, {"rule": "GEN_H_knee", "prefix": "H.knee", "group": "H", "cause": "Gối gập ngược / gập sai hướng — xem A.hyper.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation hinge)", "priority": "P0 sửa trước", "threshold": "WARN 10° / FAIL 25° gối gập ngược"}, {"rule": "GEN_H_hand_body", "prefix": "H.hand_body", "group": "H", "cause": "Bàn tay xuyên thân — capsule tay và thân chồng nhau, không có collision.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation collide)", "priority": "P1 sửa sau đó", "threshold": "WARN 0,01 / FAIL 0,03 ti le tay xuyên thân"}, {"rule": "GEN_H_palm_rest", "prefix": "H.palm_rest", "group": "H", "cause": "Lòng bàn tay lúc nghỉ không hướng vào đùi — bind pose của Hand sai hướng.", "fix": "Blender: Pose Mode xoay Hand cho lòng bàn tay hướng vào đùi, Apply Pose as Rest Pose, xuất lại.", "priority": "P2 sửa sau cùng", "threshold": "WARN 35 do / FAIL 60 do lòng bàn tay lúc nghỉ"}, {"rule": "GEN_H_ankle_walk", "prefix": "H.ankle_walk", "group": "H", "cause": "Mắt cá Walk không chạm đất — chân lơ lửng (min quá cao) hoặc cắm xuống đất (min quá thấp).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation plant + ground: giữ bàn chân chạm đất khi Walk). Xem BOSS_ANKLE_WALK.", "priority": "P0 sửa trước", "threshold": "mắt cá Walk ngoài 0,02–0,09 m là WARN (quá cao), >0,15 m là FAIL"}, {"rule": "GEN_H", "prefix": "H.", "group": "H", "cause": "Lỗi tay/chân (xoắn/gập/xuyên/hướng bàn tay/mắt cá).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb", "priority": "P1 sửa sau đó", "threshold": "xoắn/gập/xuyên/hướng bàn tay/mắt cá vượt ngưỡng"}, {"rule": "GEN_F_magic", "prefix": "F.magic", "group": "F", "cause": "File không phải FBX binary (magic sai) — có thể là FBX ASCII hoặc file khác.", "fix": "Xuất lại FBX binary từ Blender (FBX 7.4 binary), không dùng FBX ASCII.", "priority": "P0 sửa trước", "threshold": "magic không phải FBX binary là FAIL"}, {"rule": "GEN_F_bones", "prefix": "F.bones", "group": "F", "cause": "Quá ít xương LimbNode — rig thiếu xương hoặc xuất FBX mất skeleton.", "fix": "Xuất lại FBX kèm Armature (Blender FBX Export > Armature bật, Add Leaf Bones tắt nếu không cần).", "priority": "P0 sửa trước", "threshold": "quá ít xương LimbNode là FAIL"}, {"rule": "GEN_F_actions", "prefix": "F.actions", "group": "F", "cause": "FBX không có AnimationStack — không có clip nào trong file.", "fix": "Xuất lại FBX với Bake Animation bật (NLA Strips / All Actions).", "priority": "P1 sửa sau đó", "threshold": "không có AnimationStack là FAIL"}, {"rule": "GEN_F_weights", "prefix": "F.weights", "group": "F", "cause": "Cluster skin không có weight — mesh chưa skin hoặc weight bị mất khi xuất.", "fix": "Blender: kiểm Weight Paint > 0 rồi xuất lại FBX với Skinning bật.", "priority": "P0 sửa trước", "threshold": "cluster skin không có weight là FAIL"}, {"rule": "GEN_F_names", "prefix": "F.names", "group": "F", "cause": "Tên xương chứa '/' / khoảng trắng / ký tự không-ASCII — GLTFExporter/Unity bỏ animation của xương đó.", "fix": "Blender Outliner: đổi tên xương chỉ dùng [A-Za-z0-9_.-] (bỏ /, khoảng trắng, dấu tiếng Việt), xuất lại.", "priority": "P0 sửa trước", "threshold": "tên xương chứa '/' / khoảng trắng / ký tự không-ASCII là FAIL"}, {"rule": "GEN_F", "prefix": "F.", "group": "F", "cause": "Lỗi file FBX.", "fix": "Xuất lại FBX binary 7400 từ Blender với Armature + Skinning + Bake Animation.", "priority": "P1 sửa sau đó", "threshold": "lỗi file FBX"}, {"rule": "GEN_X_bone", "prefix": "X.bone", "group": "X", "cause": "Xương này xoay vượt giới hạn vai trò của nó trong ít nhất 1 clip — khớp xoay quá đà, gây giãn/lật vùng skin của nó.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation kẹp ROM của xương này); kiểm key của xương trong clip có giá trị lớn nhất.", "priority": "P1 sửa sau đó", "threshold": "góc xoay xương / giới hạn ROM WARN 1,0× / FAIL 1,3×"}, {"rule": "GEN_X_clip", "prefix": "X.clip", "group": "X", "cause": "Clip này có 1 chỉ số tự sinh vượt ngưỡng (xoắn cổ tay / gập ngược / tay xuyên thân / mắt cá / co giãn xương).", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation: hinge + collide + plant + ground)", "priority": "P1 sửa sau đó", "threshold": "5 ca/clip: xoắn cổ tay 25/45°, gập ngược 10/25°, tay xuyên thân 0,01/0,03, mắt cá 0,02–0,09 m, co/giãn xương 2/10%"}, {"rule": "GEN_X_region", "prefix": "X.region", "group": "X", "cause": "Vùng mesh này (nách/khe chân/tấm che) còn khe hở đo bằng raycast.", "fix": "Vá gusset/tấm che cho vùng đó rồi python3 rigclaude.py fix {f} {f}_fixed.glb --mode weld", "priority": "P0 sửa trước", "threshold": "khe nách WARN 5/FAIL 10 tia; khe chân WARN 5/FAIL 6 tia (mỗi mức y)"}, {"rule": "GEN_X", "prefix": "X.", "group": "X", "cause": "Ca test tự sinh (APG) vượt ngưỡng.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb", "priority": "P1 sửa sau đó", "threshold": "ca tự sinh vượt ngưỡng của nhóm gốc (T/H/A)"}, {"rule": "BOSS_ARMPIT", "prefix": "T.seam_armpit", "group": "T", "cause": "Rách nách boss1: nách không có gusset, weight UpperArm/Chest không chia đều nên tay giơ là hở khe.", "fix": "Vá gusset nách (thêm tam giác nối nách–thân, weight UpperArm/Chest 50/50) rồi python3 rigclaude.py fix {f} {f}_fixed.glb --mode weld", "priority": "P0 sửa trước", "threshold": "số tia xuyên khe nách lúc nghỉ ≥ 6/20 (v2 gốc: Punch 15/20, Slash 15/20; sau vá gusset: Punch 12/6, Slash 5/8)", "cond": "số tia xuyên khe nách lúc nghỉ ≥ 6/20 (v2 gốc: Punch 15/20, Slash 15/20; sau vá gusset: Punch 12/6, Slash 5/8)"}, {"rule": "BOSS_LEGGAP", "prefix": "T.seam_legs", "group": "T", "cause": "Khe chân boss1 hở: 2 chân tách nhau, không có tấm che phủ khe háng.", "fix": "Thêm tấm che apron (x ±0,09 m, z 0,35→0,05 m, weight Hips) như tấm v2, rồi kiểm lại T.apron_cover", "priority": "P0 sửa trước", "threshold": "số tia xuyên khe chân ≥ 14/21 (3 mức y=0,12/0,16/0,20 m)", "cond": "số tia xuyên khe chân ≥ 14/21 (3 mức y=0,12/0,16/0,20 m)"}, {"rule": "BOSS_APRON_BLUR", "prefix": "T.apron_texel", "group": "T", "cause": "Mờ apron boss1: đảo UV của tấm che chỉ chiếm 0,16% texture 1024² nên texture bị kéo mờ.", "fix": "Blender UV Editor: phóng to đảo UV tấm che lên ≥100×100 texel, hoặc python3 rigclaude.py optimize {f} {f}_opt.glb --tex 2048", "priority": "P1 sửa sau đó", "threshold": "cạnh texel tấm che < 100×100 (v4_opt chỉ 41×41 texel cho tấm 0,18×0,30 m trên texture 1024²)", "cond": "cạnh texel tấm che < 100×100 (v4_opt chỉ 41×41 texel cho tấm 0,18×0,30 m trên texture 1024²)"}, {"rule": "BOSS_ATTACK_HAND", "prefix": "H.wrist_twist", "group": "H", "cause": "Tay Attack biến dạng boss1: key Hand trong Attack_Punch/Attack_Slash xoắn trục quá mức, cổ tay vặn khi đấm/chém.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation kẹp twist cổ tay); kiểm key Hand.L/Hand.R trong clip Attack đó", "priority": "P1 sửa sau đó", "threshold": "xoắn cổ tay trong clip Attack_* ≥ 25° (WARN) / ≥ 45° (FAIL)", "cond": "xoắn cổ tay trong clip Attack_* ≥ 25° (WARN) / ≥ 45° (FAIL)"}, {"rule": "BOSS_ANKLE_WALK", "prefix": "H.ankle_walk", "group": "H", "cause": "Mắt cá Walk không chạm đất boss1: bàn chân lơ lửng hoặc cắm đất, plant/ground của clip Walk chưa đúng.", "fix": "python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation plant + ground cho clip Walk)", "priority": "P0 sửa trước", "threshold": "mắt cá thấp nhất lúc Walk ngoài khoảng 0,02–0,09 m (chuẩn v2: 0,055 m cả 2 chân)", "cond": "mắt cá thấp nhất lúc Walk ngoài khoảng 0,02–0,09 m (chuẩn v2: 0,055 m cả 2 chân)"}];
+const CMDS_GEN = {
+  analyze: f=>'python3 rigclaude.py analyze ' + f + ' --json report.json',
+  fix: f=>'python3 rigclaude.py fix ' + f + ' ' + f.replace(/\.glb$/i,'') + '_fixed.glb',
+  optimize: f=>'python3 rigclaude.py optimize ' + f + ' ' + f.replace(/\.glb$/i,'') + '_opt.glb --tex 1024 --jpeg-q 85',
+  fbx: f=>'python3 rigclaude.py fbx ' + f + ' ' + f.replace(/\.glb$/i,'') + '.fbx --blender "C:\\Program Files\\Blender Foundation\\Blender 4.5\\blender.exe"',
+  all: f=>'python3 rigclaude.py all ' + f + ' out/ --no-fbx',
+  diff: f=>'python3 rigclaude.py diff ' + f + ' boss1_rigged_v4_opt.glb',
+  clean: f=>'python3 rigclaude.py clean ' + f + ' ' + f.replace(/\.glb$/i,'') + '_clean.glb',
+  split: f=>'python3 rigclaude.py split ' + f + ' split_out/',
+  merge: f=>'python3 rigclaude.py merge ' + f.replace(/\.glb$/i,'') + '_Idle.glb ' + f.replace(/\.glb$/i,'') + '_Run.glb ' + f.replace(/\.glb$/i,'') + '_merged.glb',
+  rename: f=>'python3 rigclaude.py rename --map mixamo ' + f + ' ' + f.replace(/\.glb$/i,'') + '_mixamo.glb',
+  rescale: f=>'python3 rigclaude.py rescale --height 1.8 ' + f + ' ' + f.replace(/\.glb$/i,'') + '_180.glb',
+  recenter: f=>'python3 rigclaude.py recenter ' + f + ' ' + f.replace(/\.glb$/i,'') + '_centered.glb',
+  mirror: f=>'python3 rigclaude.py mirror ' + f + ' ' + f.replace(/\.glb$/i,'') + '_mirrored.glb',
+  lod: f=>'python3 rigclaude.py lod ' + f + ' lod_out/',
+  'validate-fbx': f=>'python3 rigclaude.py validate-fbx ' + f.replace(/\.glb$/i,'') + '.fbx',
+  thumb: f=>'python3 rigclaude.py thumb ' + f + ' thumbs/',
+  report: f=>'python3 rigclaude.py report ' + f + ' --json report.json --html report.html'
+};
+function genCmd(){
+  const c = $('cmdPick').value, f = ($('cmdFile').value || 'boss1_rigged_v4_fixed.glb').trim();
+  $('cmdOut').textContent = (CMDS_GEN[c] || CMDS_GEN.analyze)(f);
+}
+const _btnGen = $('btnGenCmd'); if(_btnGen) _btnGen.addEventListener('click', genCmd);
+const _cmdPick = $('cmdPick'); if(_cmdPick) _cmdPick.addEventListener('change', genCmd);
+const _cmdFile = $('cmdFile'); if(_cmdFile) _cmdFile.addEventListener('input', genCmd);
+
+const APG_ENABLED_KEY = 'rigpython_apg_enabled_v1';
+const DIAG_HIST_KEY = 'rigpython_diag_history_v1';
+function apgEnabledMap(){ try{ return JSON.parse(localStorage.getItem(APG_ENABLED_KEY) || '{}'); }catch(e){ return {}; } }
+function apgIsEnabled(id){ const m = apgEnabledMap(); return m[id] !== false; }
+function apgSetEnabled(id, on){
+  const m = apgEnabledMap(); if(on) delete m[id]; else m[id] = false;
+  try{ localStorage.setItem(APG_ENABLED_KEY, JSON.stringify(m)); }catch(e){}
+}
+function apgRep(){ return lastRun ? lastRun.rep : (window._jsonReps ? window._jsonReps[0] : null); }
+function renderApg(){
+  renderApgCases(); renderApgRules(); renderDiagHistory();
+}
+function renderApgCases(){
+  const el = $('apgCases'); if(!el) return;
+  const rep = apgRep();
+  if(!rep){ el.innerHTML = '<p class="why">Chưa có report — chạy Auto Test Pro (mục 03) hoặc nạp report JSON (mục 06) để hiện danh sách ca X thật của file.</p>'; return; }
+  const filt = $('apgXFilter') ? $('apgXFilter').value : '';
+  const xs = rep.items.filter(i=>i.group==='X' && (!filt || i.status===filt));
+  const nx = rep.items.filter(i=>i.group==='X').length;
+  const nd = rep.items.filter(i=>i.group==='X' && i.diagnosis).length;
+  const st = $('apgStatX'); if(st) st.textContent = nx + ' ca X';
+  const sd = $('apgStatDiag'); if(sd){ const bad = rep.items.filter(i=>i.status==='FAIL'||i.status==='WARN'); const dg = bad.filter(i=>i.diagnosis).length; sd.textContent = dg + '/' + bad.length; }
+  $('apgXCount').textContent = 'Hiện ' + xs.length + ' / ' + nx + ' ca X của ' + rep.file + ' (điểm mới ' + (rep.score_new != null ? rep.score_new : '—') + '/100).';
+  el.innerHTML = xs.length ? '<div style="overflow:auto"><table><tr><th>Bật</th><th>Trạng thái</th><th>Ca test</th><th>Clip</th><th class="num">Giá trị</th><th>Luật chẩn đoán</th></tr>' +
+    xs.map(i=>`<tr><td><input type="checkbox" data-apgx="${esc(i.id)}" ${apgIsEnabled(i.id)?'checked':''}></td><td><span class="st ${i.status}">${i.status}</span></td><td><b>${esc(i.id)}</b><br><span class="why">${esc(i.name||'')}</span></td><td>${esc(i.clip||'—')}</td><td class="num">${esc(i.value)}</td><td class="why">${i.diagnosis ? esc(i.diagnosis.rule) + ' · ' + esc(i.diagnosis.priority) : '—'}</td></tr>`).join('') + '</table></div>'
+    : '<p class="why">Không có ca X nào khớp bộ lọc.</p>';
+  el.querySelectorAll('[data-apgx]').forEach(cb=>cb.addEventListener('change', ()=>{ apgSetEnabled(cb.dataset.apgx, cb.checked); }));
+}
+function renderApgRules(){
+  const el = $('apgRules'); if(!el) return;
+  const g = $('apgRuleGroup') ? $('apgRuleGroup').value : '';
+  const p = $('apgRulePri') ? $('apgRulePri').value : '';
+  const file = apgRep() ? apgRep().file : 'boss1.glb';
+  const rows = DIAG_RULES_ALL.filter(r=>(!g || r.group===g) && (!p || r.priority.indexOf(p)===0));
+  $('apgRuleCount').textContent = 'Hiện ' + rows.length + ' / ' + DIAG_RULES_ALL.length + ' luật.';
+  el.innerHTML = '<tr><th>Luật</th><th>Nhóm</th><th>Ưu tiên</th><th>Ngưỡng / điều kiện</th><th>Nguyên nhân</th><th>Lệnh sửa</th></tr>' +
+    rows.map(r=>`<tr><td><code>${esc(r.rule)}</code></td><td>${esc(r.group)}</td><td>${esc(r.priority)}</td><td class="why">${esc(r.threshold||'')}</td><td class="why">${esc(r.cause)}</td><td><code>${esc(r.fix.replaceAll('{f}', file))}</code></td></tr>`).join('');
+}
+function saveDiagHistory(rep){
+  const bad = rep.items.filter(i=>i.status==='FAIL'||i.status==='WARN');
+  const dg = bad.filter(i=>i.diagnosis);
+  const rules = [...new Set(dg.map(i=>i.diagnosis.rule))];
+  let hist = [];
+  try{ hist = JSON.parse(localStorage.getItem(DIAG_HIST_KEY) || '[]'); }catch(e){}
+  hist.unshift({time: new Date().toISOString(), file: rep.file, score: rep.score, score_new: rep.score_new,
+    fail: bad.filter(i=>i.status==='FAIL').length, warn: bad.filter(i=>i.status==='WARN').length,
+    diag: dg.length + '/' + bad.length, rules});
+  try{ localStorage.setItem(DIAG_HIST_KEY, JSON.stringify(hist.slice(0, 30))); }catch(e){}
+}
+function renderDiagHistory(){
+  const el = $('apgDiagHistory'); if(!el) return;
+  let hist = [];
+  try{ hist = JSON.parse(localStorage.getItem(DIAG_HIST_KEY) || '[]'); }catch(e){}
+  el.innerHTML = hist.length
+    ? '<table><tr><th>Ngày giờ</th><th>File</th><th class="num">Điểm cũ</th><th class="num">Điểm mới</th><th class="num">FAIL</th><th class="num">WARN</th><th>Chẩn đoán phủ</th><th>Luật đã kích hoạt</th></tr>' +
+      hist.map(e=>`<tr><td>${esc(new Date(e.time).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td class="num">${e.score}</td><td class="num">${e.score_new != null ? e.score_new : '—'}</td><td class="num ${e.fail?'bad':''}">${e.fail}</td><td class="num warn">${e.warn}</td><td class="num">${esc(e.diag)}</td><td class="why">${esc((e.rules||[]).join(', '))}</td></tr>`).join('') + '</table>'
+    : '<p class="why">Chưa có lịch sử chẩn đoán nào.</p>';
+}
+function downloadFile(name, text, mime){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: mime || 'application/octet-stream'}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportDiag(kind){
+  const rep = apgRep();
+  if(!rep){ alert('Chưa có report — chạy Auto Test Pro (mục 03) hoặc nạp report JSON (mục 06) đã.'); return; }
+  const enabled = apgEnabledMap();
+  const items = rep.items.filter(i=>!(i.group==='X' && enabled[i.id]===false));
+  const base = (rep.file || 'report').replace(/\.glb$/i, '');
+  if(kind === 'json'){
+    downloadFile(base + '_diagnosis.json', JSON.stringify({file: rep.file, score: rep.score, score_new: rep.score_new,
+      group_scores: rep.group_scores, diagnosis_rules: rep.diagnosis_rules, diagnosis_coverage: rep.diagnosis_coverage,
+      rules: DIAG_RULES_ALL, items}, null, 2), 'application/json');
+  } else {
+    const bad = items.filter(i=>i.status==='FAIL'||i.status==='WARN');
+    const row = i=>`<tr><td>${i.status}</td><td><b>${esc(i.id)}</b><br>${esc(i.name||'')}</td><td>${esc(i.clip||'—')}</td><td>${esc(i.value)}</td><td>${i.diagnosis ? esc(i.diagnosis.rule) + ' · ' + esc(i.diagnosis.priority) + '<br>' + esc(i.diagnosis.cause) + '<br><code>' + esc(i.diagnosis.fix) + '</code>' : esc(i.detail||'')}</td></tr>`;
+    const html = '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo chẩn đoán — ' + esc(rep.file) + '</title>'
+      + '<style>body{font:14px/1.6 system-ui,sans-serif;max-width:960px;margin:20px auto;padding:0 16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:6px;text-align:left;vertical-align:top}code{font-size:12px}</style></head><body>'
+      + '<h1>Báo cáo chẩn đoán — ' + esc(rep.file) + '</h1>'
+      + '<p>Điểm cũ ' + rep.score + '/100 · điểm mới ' + (rep.score_new != null ? rep.score_new : '—') + '/100 · ' + items.length + ' mục · '
+      + bad.length + ' FAIL/WARN · chẩn đoán rule-based trong trình duyệt, KHÔNG gọi API AI, KHÔNG cần key.</p>'
+      + '<h2>FAIL / WARN (' + bad.length + ')</h2><table><tr><th>Trạng thái</th><th>Kiểm tra</th><th>Clip</th><th>Giá trị</th><th>Chẩn đoán (luật · nguyên nhân · lệnh sửa)</th></tr>' + bad.map(row).join('') + '</table>'
+      + '<h2>Toàn bộ ' + items.length + ' mục</h2><table><tr><th>Trạng thái</th><th>Kiểm tra</th><th>Clip</th><th>Giá trị</th><th>Chi tiết</th></tr>' + items.map(row).join('') + '</table>'
+      + '<h2>72 luật chẩn đoán</h2><table><tr><th>Luật</th><th>Nhóm</th><th>Ưu tiên</th><th>Ngưỡng / điều kiện</th><th>Nguyên nhân</th><th>Lệnh sửa</th></tr>'
+      + DIAG_RULES_ALL.map(r=>`<tr><td><code>${esc(r.rule)}</code></td><td>${esc(r.group)}</td><td>${esc(r.priority)}</td><td>${esc(r.threshold||'')}</td><td>${esc(r.cause)}</td><td><code>${esc(r.fix.replaceAll('{f}', rep.file))}</code></td></tr>`).join('') + '</table></body></html>';
+    downloadFile(base + '_diagnosis.html', html, 'text/html');
+  }
+}
+const _btnRunAllX = $('btnRunAllX'); if(_btnRunAllX) _btnRunAllX.addEventListener('click', ()=>{ document.getElementById('test').scrollIntoView(); runAutoTest(); });
+const _btnExpJ = $('btnExportDiagJson'); if(_btnExpJ) _btnExpJ.addEventListener('click', ()=>exportDiag('json'));
+const _btnExpH = $('btnExportDiagHtml'); if(_btnExpH) _btnExpH.addEventListener('click', ()=>exportDiag('html'));
+const _apgXF = $('apgXFilter'); if(_apgXF) _apgXF.addEventListener('change', renderApgCases);
+const _apgRG = $('apgRuleGroup'); if(_apgRG) _apgRG.addEventListener('change', renderApgRules);
+const _apgRP = $('apgRulePri'); if(_apgRP) _apgRP.addEventListener('change', renderApgRules);
+const _btnApgAll = $('btnApgAll'); if(_btnApgAll) _btnApgAll.addEventListener('click', ()=>{ try{ localStorage.removeItem(APG_ENABLED_KEY); }catch(e){} renderApgCases(); });
+const _btnApgNone = $('btnApgNone'); if(_btnApgNone) _btnApgNone.addEventListener('click', ()=>{ const rep = apgRep(); if(!rep) return; const m = {}; rep.items.filter(i=>i.group==='X').forEach(i=>m[i.id]=false); try{ localStorage.setItem(APG_ENABLED_KEY, JSON.stringify(m)); }catch(e){} renderApgCases(); });
+const _btnClearDiag = $('btnClearDiagHistory'); if(_btnClearDiag) _btnClearDiag.addEventListener('click', ()=>{ try{ localStorage.removeItem(DIAG_HIST_KEY); }catch(e){} renderDiagHistory(); });
+renderApgRules(); renderDiagHistory();
 
 /* ---- Khoi dong ---- */
 renderPySteps(); renderPyFiles(); renderGroupSteps({}); renderHistory();
