@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlenderWeb Studio Pro v5 — PixiJS Studio Pro Blender</title>
+<style>
+  :root { --orange: #ea7600; --dark: #1a1a1a; --panel: #232323; --text: #e8e8e8; --muted: #a8a8a8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--dark); color: var(--text); line-height: 1.6; }
+  a { color: var(--orange); text-decoration: none; }
+  header { background: #111; border-bottom: 3px solid var(--orange); position: sticky; top: 0; z-index: 10; }
+  .nav { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 18px; padding: 12px 16px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: #fff; }
+  .logo-mark { width: 38px; height: 38px; border-radius: 50%; background: var(--orange); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .nav a.navlink { color: #ddd; font-weight: 600; font-size: 15px; }
+  .nav a.navlink:hover { color: var(--orange); }
+  .nav .spacer { flex: 1; }
+  .btn { display: inline-block; background: var(--orange); color: #fff; font-weight: 700; padding: 12px 26px; border-radius: 6px; font-size: 17px; }
+  .btn:hover { background: #ff8c1a; }
+  .btn.ghost { background: transparent; border: 2px solid var(--orange); color: var(--orange); }
+  .hero { max-width: 1100px; margin: 0 auto; padding: 64px 16px 48px; text-align: center; }
+  .hero h1 { font-size: 44px; line-height: 1.15; margin-bottom: 14px; }
+  .hero h1 span { color: var(--orange); }
+  .hero p { color: var(--muted); font-size: 18px; max-width: 760px; margin: 0 auto 26px; }
+  .hero .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .hero .badges { margin-top: 26px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .badge { background: var(--panel); border: 1px solid #333; border-radius: 20px; padding: 6px 14px; font-size: 13px; color: #ccc; }
+  section { max-width: 1100px; margin: 0 auto; padding: 40px 16px; }
+  h2 { font-size: 28px; margin-bottom: 8px; border-left: 5px solid var(--orange); padding-left: 12px; }
+  .sub { color: var(--muted); margin-bottom: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid #333; border-radius: 10px; padding: 20px; }
+  .card .icon { font-size: 30px; margin-bottom: 8px; }
+  .card h3 { font-size: 18px; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #333; text-align: left; }
+  th { background: #2c2c2c; color: #fff; }
+  td:first-child { font-weight: 700; }
+  .yes { color: #34d399; font-weight: 700; }
+  .steps { counter-reset: s; display: grid; gap: 12px; }
+  .step { background: var(--panel); border: 1px solid #333; border-radius: 10px; padding: 16px 18px; }
+  .step b { color: var(--orange); }
+  footer { background: #111; border-top: 3px solid var(--orange); padding: 28px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+  footer a { color: #ddd; margin: 0 8px; }
+  @media (max-width: 640px) { .hero h1 { font-size: 30px; } }
+</style>
+</head>
+<body>
+<header>
+  <nav class="nav">
+    <div class="logo"><span class="logo-mark">🌀</span> BlenderWeb <span style="color:var(--orange)">Studio Pro v5</span></div>
+    <a class="navlink" href="#features">Features</a>
+    <a class="navlink" href="#motion">Motion Library</a>
+    <a class="navlink" href="#python">Blender Python</a>
+    <a class="navlink" href="#compare">So sánh</a>
+    <a class="navlink" href="#community">Community</a>
+    <span class="spacer"></span>
+    <a class="btn" href="studio.html" style="padding:8px 18px;font-size:15px">▶ Mở Studio Pro</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <h1>PixiJS Studio Pro <span>Blender</span><br> Rig · Animation · Mocap Video</h1>
+  <p>Engine 3D + 2D chạy ngay trong trình duyệt điện thoại: Auto-Rig Pro AI, 49 clip chuyển động có mô tả đầy đủ, trích pose 3D từ video thật bằng MediaPipe, retarget Mixamo / CMU / UniRig, và 4 script Python chạy thật trên Blender 5.1.</p>
+  <div class="cta">
+    <a class="btn" href="studio.html">▶ Mở Studio Pro v5</a>
+    <a class="btn ghost" href="#python">Xem script Blender Python</a>
+  </div>
+  <div class="badges">
+    <span class="badge">🎬 49 clip procedural</span>
+    <span class="badge">📹 Mocap video MediaPipe 33 điểm</span>
+    <span class="badge">🦴 Rig 22 xương + IK 2-bone</span>
+    <span class="badge">🐍 4 script Blender 5.1</span>
+    <span class="badge">📱 Chạy tốt trên điện thoại</span>
+    <span class="badge">🆓 Miễn phí — chạy trên GitHub Pages</span>
+  </div>
+</div>
+
+<section id="features">
+  <h2>Tính năng</h2>
+  <p class="sub">Mọi tính năng đều chạy trực tiếp trên web — không cần cài đặt, không cần localhost.</p>
+  <div class="grid">
+    <div class="card"><div class="icon">🤖</div><h3>Auto-Rig Pro AI</h3><p>Phát hiện landmark thông minh, tạo skeleton 22 xương, skin tự động, xem weight paint heatmap theo thời gian thực.</p></div>
+    <div class="card"><div class="icon">🦴</div><h3>Rigging &amp; IK</h3><p>Two-bone IK giải tích cho chân và tay, pole target chống xoay gối/khuỷu, điều khiển trực tiếp bằng gizmo 3D.</p></div>
+    <div class="card"><div class="icon">🎞️</div><h3>Animation</h3><p>Dope Sheet, Graph Editor (F-Curve Bezier/Linear/Bounce/Constant), Auto-Key, NLA layers với blend weight thật, facial rig 12 slider.</p></div>
+    <div class="card"><div class="icon">📹</div><h3>Mocap Video</h3><p>Upload video .mp4/.webm/.mov, MediaPipe trích pose 33 điểm từng frame, đo presence, góc khuỷu/gối, travel tay/chân, xuất BVH + FBX JSON.</p></div>
+    <div class="card"><div class="icon">🐍</div><h3>Blender Python 5.1</h3><p>4 script .py chạy thật: auto-rig 35 xương, BVH → FBX retarget, import mocap video, sửa khuỷu/gối bị xoắn.</p></div>
+    <div class="card"><div class="icon">🔄</div><h3>Retarget</h3><p>Map xương theo tên cho Mixamo 65, CMU 31, UniRig 34, ARP 22 — đo travel trước/sau và cảnh báo limb-dead.</p></div>
+    <div class="card"><div class="icon">🎨</div><h3>Shading &amp; Render</h3><p>PBR material, toon shading, PixiJS 2D overlay (HUD, slash VFX, spirit companion), chụp ảnh viewport PNG, turntable 8 góc.</p></div>
+    <div class="card"><div class="icon">📱</div><h3>Mobile-first</h3><p>Nút Play/Pause/Prev/Next to, joystick ảo chạm để xoay camera, toàn bộ UI dùng được trên điện thoại Android.</p></div>
+  </div>
+</section>
+
+<section id="motion">
+  <h2>Motion Library — 49 clip</h2>
+  <p class="sub">9 clip gốc (Idle, Combat, Walk, Run, Attack, Jump, Cast, Wave, Custom) + 40 clip mới. Mỗi clip có mô tả chuyển động dài bằng tiếng Việt: tư thế bắt đầu, từng giai đoạn tay/chân/thân/đầu, nhịp thở và cách kết thúc.</p>
+  <div class="grid">
+    <div class="card"><div class="icon">⚔️</div><h3>Chiến đấu</h3><p>Combo 1–3, Sword Thrust / Slash / Spin, Staff Spin, Kick, Punch, Block, Shoot Bow, Throw.</p></div>
+    <div class="card"><div class="icon">🧘</div><h3>Đời sống</h3><p>Sit, Meditate, Crouch, Sleep, Kneel, Bow, Wave, Salute, Dance, Laugh, Cry.</p></div>
+    <div class="card"><div class="icon">✨</div><h3>Phép thuật</h3><p>Cast Fire, Cast Ice, Cast Lightning — tay giơ cao, năng lượng tụ rồi phóng ra.</p></div>
+    <div class="card"><div class="icon">🏃</div><h3>Di chuyển</h3><p>Walk, Run, Jump, Roll/Dodge, Backflip, Climb, Swim, Fly, Sneak, Turn 180, Push, Pull, Pick Up.</p></div>
+    <div class="card"><div class="icon">🏆</div><h3>Cảm xúc</h3><p>Victory, Defeat, Hurt, Death, Taunt — từ ăn mừng đến ngã xuống.</p></div>
+    <div class="card"><div class="icon">📹</div><h3>VideoMocap</h3><p>Clip trích thật từ video của bạn (MediaPipe) — xuất hiện trong thư viện sau khi trích pose xong.</p></div>
+  </div>
+</section>
+
+<section id="python">
+  <h2>Blender Python — từ web ra FBX thật</h2>
+  <p class="sub">Web chỉ làm được tới JSON/BVH — file .fbx thật phải do Blender xuất. 4 script trong tab “Blender Python” của Studio (và thư mục <code>scripts/</code>) làm đúng việc đó:</p>
+  <div class="steps">
+    <div class="step"><b>1. auto_rig_pro_blender51.py</b> — tạo armature 35 xương cho nhân vật cao 1.8 m, skin heatmap (Automatic Weights), IK chân/tay. Chạy: <code>blender --background --python auto_rig_pro_blender51.py -- --mesh nhanvat.fbx</code></div>
+    <div class="step"><b>2. bvh_to_fbx_mocap.py</b> — import BVH (CMU/mocap) → retarget theo tên xương → xuất FBX animation. Chạy: <code>blender --background --python bvh_to_fbx_mocap.py -- --bvh in.bvh --rig arp_rig_35.blend --out out.fbx</code></div>
+    <div class="step"><b>3. video_mocap_import_blender51.py</b> — nhận BVH do Studio Pro xuất từ video → import + retarget → FBX. Chạy: <code>blender --background --python video_mocap_import_blender51.py -- --bvh VideoMocap.bvh --rig arp_rig_35.blend --out VideoMocap.fbx</code></div>
+    <div class="step"><b>4. fix_elbow_knee.py</b> — sửa khuỷu/gối bị xoắn sau retarget: đo góc hinge 10 khớp, rebuild trục hinge, clamp về giới hạn sinh lý. Chạy: <code>blender --background --python fix_elbow_knee.py -- --blend file.blend --out fixed.blend</code></div>
+  </div>
+</section>
+
+<section id="compare">
+  <h2>So sánh nhanh</h2>
+  <p class="sub">Studio Pro v5 đặt cạnh Blender desktop và các tool mocap video phổ biến.</p>
+  <table>
+    <tr><th>Tính năng</th><th>Studio Pro v5 (web)</th><th>Blender 5.1 desktop</th><th>Tool mocap video khác</th></tr>
+    <tr><td>Chạy trên điện thoại</td><td class="yes">✔ Có (GitHub Pages)</td><td>✗ Không</td><td>Thường không</td></tr>
+    <tr><td>Auto-rig AI trên web</td><td class="yes">✔ 22 xương + skin</td><td>Cần add-on</td><td>✗ Không</td></tr>
+    <tr><td>Trích pose từ video</td><td class="yes">✔ MediaPipe 33 điểm</td><td>Cần add-on ngoài</td><td>✔ Có</td></tr>
+    <tr><td>Xuất FBX thật</td><td>Qua script Python kèm theo</td><td class="yes">✔ Có sẵn</td><td>Thường trả phí</td></tr>
+    <tr><td>Motion Library 49 clip</td><td class="yes">✔ Kèm mô tả tiếng Việt</td><td>Không có sẵn</td><td>✗ Không</td></tr>
+    <tr><td>Retarget Mixamo/CMU/UniRig</td><td class="yes">✔ Map theo tên + đo travel</td><td class="yes">✔ Có (thủ công)</td><td>Một phần</td></tr>
+    <tr><td>Chi phí</td><td class="yes">Miễn phí</td><td class="yes">Miễn phí</td><td>Thường trả phí</td></tr>
+  </table>
+</section>
+
+<section id="community">
+  <h2>Community &amp; Download</h2>
+  <p class="sub">Studio Pro v5 là một file HTML duy nhất (<code>studio.html</code>) + 4 script Python trong <code>scripts/</code>. Tải cả thư mục về, mở <code>index.html</code> để xem trang giới thiệu, mở <code>studio.html</code> để làm việc.</p>
+  <div class="cta" style="display:flex;gap:12px;flex-wrap:wrap">
+    <a class="btn" href="studio.html">▶ Mở Studio Pro v5</a>
+    <a class="btn ghost" href="scripts/auto_rig_pro_blender51.py">🐍 auto_rig_pro_blender51.py</a>
+    <a class="btn ghost" href="scripts/bvh_to_fbx_mocap.py">🐍 bvh_to_fbx_mocap.py</a>
+    <a class="btn ghost" href="scripts/video_mocap_import_blender51.py">🐍 video_mocap_import_blender51.py</a>
+    <a class="btn ghost" href="scripts/fix_elbow_knee.py">🐍 fix_elbow_knee.py</a>
+  </div>
+  <p style="margin-top:18px;color:var(--muted);font-size:14px">Lưu ý: repo GitHub <code>nguyenvu16592bb/Blender</code> hiện chỉ có README. Để đưa Studio lên mạng cho điện thoại mở được: push thư mục này lên repo, bật GitHub Pages (Settings → Pages → Branch main, thư mục /), rồi mở <code>https://nguyenvu16592bb.github.io/Blender/</code> trên điện thoại. Không push file .glb/.fbx nặng lên GitHub — chỉ push file text (.html/.py/.md).</p>
+</section>
+
+<footer>
+  <div><a href="#features">Features</a> · <a href="#motion">Motion Library</a> · <a href="#python">Blender Python</a> · <a href="#compare">So sánh</a> · <a href="studio.html">Mở Studio</a></div>
+  <p style="margin-top:10px">BlenderWeb Studio Pro v5 — PixiJS 2D + Three.js r128. Trang này lấy cảm hứng bố cục từ blender.org, không dùng ảnh hay logo của Blender Foundation. Blender là thương hiệu của Blender Foundation.</p>
+</footer>
+</body>
+</html>
