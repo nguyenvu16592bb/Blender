@@ -319,6 +319,7 @@
             <!-- WORKSPACE SWITCHER TABS (AUTHENTIC BLENDER TOP TABS) -->
             <nav id="workspace-tabs" class="flex items-center space-x-0.5 text-[11px]">
                 <button data-ws="layout" onclick="switchWorkspace('layout')" class="ws-tab px-2.5 py-0.5 rounded-t bg-blender-card text-white font-medium border-t border-x border-blender-border">Layout</button>
+                <button data-ws="animplayer" onclick="switchWorkspace('animplayer')" class="ws-tab px-2.5 py-0.5 rounded-t text-cyan-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium"><i class="fa-solid fa-film text-[9px] text-cyan-400"></i><span>Hoạt ảnh</span></button>
                 <button data-ws="autorig" onclick="switchWorkspace('autorig')" class="ws-tab px-2.5 py-0.5 rounded-t text-purple-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium">
                     <i class="fa-solid fa-wand-magic-sparkles text-[9px] text-purple-400"></i>
                     <span>Auto-Rig Pro AI</span>
@@ -640,6 +641,7 @@
                     <button onclick="switchPropTab('python')" id="ptab-python" class="prop-tab w-6 h-6 rounded text-yellow-400 hover:bg-blender-hover flex items-center justify-center" title="Blender Python — script .py chay that tren Blender 5.1"><i class="fa-brands fa-python text-[10px]"></i></button>
                     <button onclick="switchPropTab('motion')" id="ptab-motion" class="prop-tab w-6 h-6 rounded text-blender-orange hover:bg-blender-hover flex items-center justify-center" title="Motion Library — 102 clip procedural + mo ta"><i class="fa-solid fa-film text-[10px]"></i></button>
                     <button onclick="switchPropTab('animtable')" id="ptab-animtable" class="prop-tab w-6 h-6 rounded text-amber-400 hover:bg-blender-hover flex items-center justify-center" title="Animation Table — bang clip GLB/FBX/mocap + State Machine + timeline scrub"><i class="fa-solid fa-table-list text-[10px]"></i></button>
+                    <button onclick="switchPropTab('animplayer')" id="ptab-animplayer" class="prop-tab w-6 h-6 rounded text-cyan-300 hover:bg-blender-hover flex items-center justify-center" title="Hoạt ảnh — trình phát animation kiểu 3DLabTools + thanh phát cố định ở đáy màn hình"><i class="fa-solid fa-film text-[11px]"></i></button>
                     <button onclick="switchPropTab('nla')" id="ptab-nla" class="prop-tab w-6 h-6 rounded text-cyan-400 hover:bg-blender-hover flex items-center justify-center" title="NLA &amp; Layers — track, blend weight, facial rig"><i class="fa-solid fa-layer-group text-[10px]"></i></button>
                     <button onclick="switchPropTab('retarget')" id="ptab-retarget" class="prop-tab w-6 h-6 rounded text-violet-400 hover:bg-blender-hover flex items-center justify-center" title="Retarget — map xuong Mixamo / CMU / UniRig / ARP"><i class="fa-solid fa-arrows-rotate text-[10px]"></i></button>
                     <button onclick="switchPropTab('render')" id="ptab-render" class="prop-tab w-6 h-6 rounded text-rose-400 hover:bg-blender-hover flex items-center justify-center" title="Render — chup anh viewport, turntable 8 goc"><i class="fa-solid fa-camera text-[10px]"></i></button>
@@ -1224,7 +1226,87 @@
                         </div>
                     </div>
 
-                    <!-- TAB V5-4: NLA & LAYERS + FACIAL RIG -->
+                                        <!-- TAB V5.6: HOAT ANH — TRANG HOAT ANH DAY DU + THANH PHAT CO DINH -->
+                    <div id="prop-panel-animplayer" class="prop-panel v52-scroll hidden space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-blender-border pb-1">
+                            <span class="font-semibold text-cyan-400"><i class="fa-solid fa-film"></i> Hoạt ảnh — Trình phát Animation</span>
+                            <span class="text-[9px] bg-cyan-950 text-cyan-300 px-1.5 rounded font-mono">v5.6 · 3DLabTools-style</span>
+                        </div>
+                        <p class="text-[9px] text-blender-muted leading-relaxed">Trang Hoạt ảnh đầy đủ + thanh phát <b class="text-white">luôn hiển thị ở đáy màn hình</b> (giống panel HOẠT ẢNH của 3DLabTools trong ảnh user gửi: tên clip + bộ đếm + thời gian + timeline + Phát lại/Dừng/Tạm dừng + THỜI LƯỢNG + SỐ TRACK + Tốc độ 0.1x–3x). Mọi nút ở đây điều khiển <b class="text-white">cơ chế phát clip thật của studio</b> (loadPresetAnimation / v53PlayRowKey / v53BlendToClip / v53ScrubTo / mixer THREE.AnimationMixer cho clip GLB/FBX) — không có phát giả bằng setTimeout. Clip procedural (thư viện) chạy bằng evaluator theo frame; clip GLB/FBX chạy bằng mixer thật, chỉ phát được khi model của nó đang load.</p>
+                        <div class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed" id="v56-panel-stats">Đang tính thống kê...</div>
+                        <div class="flex flex-wrap gap-1">
+                            <input type="text" id="v56-search" placeholder="Tìm clip: kiếm, chạy, boss..." oninput="v56Filter.q=this.value; v56RenderGrid()" class="flex-1 min-w-[110px] bg-blender-input border border-blender-border rounded px-2 py-1 text-[11px] text-white placeholder:text-blender-muted">
+                            <select id="v56-filter-group" onchange="v56Filter.group=this.value; v56RenderGrid()" class="bg-blender-input border border-blender-border rounded px-1 py-1 text-[11px] text-white">
+                                <option value="all">Tất cả nhóm</option>
+                                <option value="Idle">Idle</option>
+                                <option value="Di chuyen">Di chuyển</option>
+                                <option value="Chien dau">Chiến đấu</option>
+                                <option value="Vo thuat">Võ thuật</option>
+                                <option value="Phep thuat">Phép thuật</option>
+                                <option value="Cam xuc">Cảm xúc</option>
+                                <option value="Hanh dong">Hành động</option>
+                                <option value="Archetype">Archetype</option>
+                                <option value="Mocap">Mocap</option>
+                                <option value="Import">Import</option>
+                            </select>
+                            <select id="v56-sort" onchange="v56Filter.sort=this.value; v56RenderGrid()" class="bg-blender-input border border-blender-border rounded px-1 py-1 text-[11px] text-white">
+                                <option value="name">Sắp xếp: Tên A-Z</option>
+                                <option value="dur_desc">Thời lượng: dài trước</option>
+                                <option value="dur_asc">Thời lượng: ngắn trước</option>
+                                <option value="group">Theo nhóm</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px]"><span class="font-semibold">Danh sách clip — bấm để phát ngay</span><span id="v56-grid-count" class="font-mono text-cyan-300">—</span></div>
+                        <div id="v56-grid" class="grid grid-cols-1 gap-1 max-h-96 overflow-y-auto v52-scroll pr-0.5"></div>
+                        <div class="border-t border-blender-border pt-2 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <div class="font-semibold text-[11px] text-cyan-300">Hàng đợi phát (playlist)</div>
+                                <label class="text-[10px] flex items-center gap-1"><input type="checkbox" id="v56-queue-loop" onchange="v56Queue.loop=this.checked"> Lặp hàng đợi</label>
+                            </div>
+                            <p class="text-[9px] text-blender-muted leading-relaxed">Bấm <b class="text-white">+ Hàng đợi</b> ở từng clip để thêm vào đây. Phát nối tiếp từng clip theo thứ tự; chuyển clip dùng blend mềm (xem mục Blend bên dưới) nên không giật như cắt cứng — đo thật ở boss1: cắt cứng Idle→Walk lệch 70,7 mm, Walk→Slash lệch 74,6 mm.</p>
+                            <div id="v56-queue-list" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] space-y-1">Hàng đợi trống — thêm clip từ lưới bên trên.</div>
+                            <div class="flex flex-wrap gap-1 items-center">
+                                <button onclick="v56PlayQueue()" class="px-2 py-1 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-[10px] font-semibold">▶ Phát hàng đợi</button>
+                                <button onclick="v56QueueStop()" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">■ Dừng hàng đợi</button>
+                                <button onclick="v56QueueClear()" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Xóa hàng đợi</button>
+                                <label class="text-[10px] flex items-center gap-1 ml-1">Blend <input id="v56-blend-ms" type="number" value="300" min="0" max="1000" step="50" title="Thời gian blend khi chuyển clip (ms) — 0 = cắt cứng" class="w-16 bg-blender-input border border-blender-border rounded px-1 py-0.5 text-white text-center" onchange="v56BlendMs=Math.max(0,parseInt(this.value)||0)"> ms</label>
+                            </div>
+                        </div>
+                        <div class="border-t border-blender-border pt-2 space-y-1.5">
+                            <div class="font-semibold text-[11px] text-cyan-300">Xem từng frame &amp; đánh dấu</div>
+                            <div class="flex flex-wrap gap-1 items-center">
+                                <button onclick="v56StepFrame(-1)" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">|◀ Frame trước</button>
+                                <button onclick="v56StepFrame(1)" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Frame sau ▶|</button>
+                                <button onclick="v56AddBookmark()" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">🔖 Đánh dấu frame hiện tại</button>
+                                <button onclick="v56PreviewRest()" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">👤 Xem tư thế nghỉ</button>
+                                <button onclick="v56RestorePreview()" id="v56-restore-btn" class="px-2 py-1 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-[10px] font-semibold hidden">↩ Quay lại frame đã xem</button>
+                            </div>
+                            <div id="v56-bookmarks" class="flex flex-wrap gap-1 text-[10px]">Chưa có đánh dấu nào — bấm 🔖 ở frame muốn nhớ (lưu theo từng clip, còn lại sau khi tải lại trang).</div>
+                            <p class="text-[9px] text-blender-muted leading-relaxed">“Xem tư thế nghỉ”: tạm phát Idle ở frame 0 để đối chiếu, bấm “Quay lại frame đã xem” để trở về đúng clip + frame + trạng thái phát/dừng lúc trước.</p>
+                        </div>
+                        <div class="border-t border-blender-border pt-2 space-y-1.5">
+                            <div class="font-semibold text-[11px] text-cyan-300">Hiển thị &amp; xuất</div>
+                            <div class="flex flex-wrap gap-1 items-center">
+                                <label class="text-[10px] flex items-center gap-1 px-2 py-1 bg-blender-input border border-blender-border rounded"><input type="checkbox" id="v56-show-bones" checked onchange="v56ToggleSkeleton()"> Hiện xương (skeleton)</label>
+                                <label class="text-[10px] flex items-center gap-1 px-2 py-1 bg-blender-input border border-blender-border rounded"><input type="checkbox" id="v56-show-ik" checked onchange="toggleOverlay('ik')"> Hiện IK target</label>
+                                <button onclick="v56Fullscreen()" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">⛶ Toàn màn hình viewport</button>
+                                <button onclick="v56ExportCurrentJSON()" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">⬇ Xuất clip đang phát ra JSON</button>
+                            </div>
+                            <p class="text-[9px] text-blender-muted leading-relaxed">Xuất JSON dùng lại hàm v53ExportClipJSON (clip import: xuất AnimationClip gốc; clip procedural: xuất keyframe đã sample theo từng frame). Xuất batch nhiều clip + thêm vào NLA: dùng panel Animation Table.</p>
+                        </div>
+                        <div class="border-t border-blender-border pt-2 space-y-1.5">
+                            <div class="font-semibold text-[11px] text-cyan-300">Liên kết nhanh</div>
+                            <div class="flex flex-wrap gap-1">
+                                <button onclick="switchWorkspace('animtable')" class="px-2 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-semibold">Animation Table (bảng lớn)</button>
+                                <button onclick="switchWorkspace('nla')" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">NLA &amp; Layers</button>
+                                <button onclick="switchWorkspace('motion')" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Motion Library (mô tả dài)</button>
+                                <button onclick="switchWorkspace('animation')" class="px-2 py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Graph Editor (F-Curves)</button>
+                            </div>
+                            <p class="text-[9px] text-blender-muted leading-relaxed">State Machine (Idle/Walk/Run/Jump/Attack) nằm trong panel Animation Table — trang này không tạo lại, chỉ liên kết tới. Clip procedural dùng chung endFrame toàn cục (mặc định 60 frame @30fps = 2,0 s); clip GLB/FBX dùng đúng thời lượng gốc của file. Tốc độ thanh đáy cho phép tới 3x (thanh cũ trong Animation Table tối đa 2x).</p>
+                        </div>
+                    </div>
+
+<!-- TAB V5-4: NLA & LAYERS + FACIAL RIG -->
                     <div id="prop-panel-nla" class="prop-panel v52-scroll hidden space-y-2.5">
                         <div class="flex items-center justify-between border-b border-blender-border pb-1">
                             <span class="font-semibold text-cyan-400">NLA &amp; Animation Layers</span>
@@ -2719,6 +2801,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                         <p><b>v5.1 — 2026-12-01:</b> hoc tu 2 file user upload (export_fbx.html + mcpClaude.html): Export Pro (preset Unity/Unreal/Mixamo/Blender/Godot, 3 mode GLB full/rig_only/anim_only bang GLTFExporter that + AnimationClip bake that, preflight dem tris that, lich su xuat), 3 archetype moi (soi phi nuoc dai, rong vo canh, drone quet radar — solver that tren viewport), Claude Pro Chat local (quy tac tu khoa, KHONG goi API Claude, KHONG can key), Text-to-Motion, nut Push bpy → Blender MCP co fetch that (timeout 2s) va bao that neu khong thay MCP, 2 script Python moi (glb_to_fbx_blender51.py — duong FBX that; archetype_rigs_blender51.py). GIOI HAN THAT: ham exportFBX ASCII cua file export_fbx.html goc CHI ghi header + LimbNode (khong Geometry/Skin/AnimationCurve) nen KHONG import duoc vao Blender/Mixamo — studio KHONG copy ham do; FBX that chi co duoc qua script Blender. Nut MCP cua file mcpClaude.html goc chi doi text gia vo ket noi — studio goi fetch that va bao that khi that bai.</p>
                         <p><b>v5.2 — 2026-12-01:</b> Mocap mo rong (target Human/Soi/Rong/Drone, Mocap → IK 4 chain, Mocap → Object JSON/BVH); panel FBX Moi Cach (GLB that + BVH → FBX + FBX ASCII 7.4 day du co geometry/skin/animation — chua kiem bang Blender that, chi kiem cau truc — + FBX qua MCP + batch nhieu clip); panel Blender MCP that (ahujasid/mcp-for-blender, 12 tool, Command Builder); ARP AI+ (ngon tay 30, mat, twist, IK/FK, stretchy, mirror, symmetrize, corrective); Claude API that (nhap key, chi luu localStorage); tat ca panel cuon duoc + nut thu gon sidebar; 9 script Python (them bvh_to_fbx_blender51.py + fbx_ascii_check_blender51.py).</p>
                         <p><b>v5.5 — 2026-12-01:</b> panel Muse CLI moi (panel 22): Muse Code CLI 1.4.25 (build 1.4.25-R9361.1) DA CAI THAT tren VM Linux x86_64 — launcher v4 (33.806 B, sha256 ffb95b82…53079f), binary muse-bin-1.4.25-R9361.1 (468.724.056 B, sha256 c1b728fb…8f94a) tai tu lookaside.facebook.com; MCP Blender DA DANG KY (muse mcp add blender -- .venv/bin/python -m blender_mcp, muse mcp list hien enabled=true, stdio smoke test du 12 tool). Panel co bang trang thai kiem chung, huong dan cai Linux/macOS/Windows + cap nhat (MUSE_NO_AUTO_UPDATE=1 khi api.meta.ai bi chan), bang lenh ghi ro DA KIEM CHUNG / THEO TAI LIEU, device login + phan biet Meta Model API key vs Claude API key, troubleshooting (403 proxy, policy_denied, "muse is available to Meta employees"), 3 prompt mau dai (rig / retarget + sua khop / xuat FBX 7300), may sinh lenh mcp add theo venv cua nguoi dung, nut copy moi lenh. GIOI HAN THAT: trang tinh khong chay duoc CLI trong trinh duyet; lenh THEO TAI LIEU chua chay that; device login chua chay that (can trinh duyet nguoi dung); panel chua test tren trinh duyet/dien thoai that.</p>
+                        <p><b>v5.6 — 2026-12-01:</b> trang Hoạt ảnh mới (panel 23) + thanh Hoạt ảnh cố định ở đáy màn hình theo đúng panel HOẠT ẢNH của 3DLabTools (dropdown clip, bộ đếm x/102, thời gian hiện tại/tổng, timeline scrub thật, Phát lại/Dừng/Tạm dừng, THỜI LƯỢNG, SỐ TRACK đếm thật, Tốc độ 0.1x–3x + nút 0.5x/1x/2x, Lặp, Xương, toàn màn hình). Tab Hoạt ảnh đặt ngay sau tab Layout để dễ nhìn nhất; mặc định mở trang vẫn là panel Object như cũ (không đổi flow). Trang Hoạt ảnh: lưới clip tìm kiếm/lọc/sắp xếp (tái dùng v53AllClipRows), hàng đợi phát nối tiếp có blend mềm mặc định 300 ms (đo thật ở boss1: cắt cứng Idle→Walk lệch 70,7 mm), xem từng frame, đánh dấu frame (localStorage), xem tư thế nghỉ so sánh, xuất clip ra JSON (tái dùng v53ExportClipJSON), liên kết Animation Table/NLA/Motion Library/Graph Editor. Toàn bộ nút tái dùng cơ chế phát thật (loadPresetAnimation, v53PlayRowKey, v53BlendToClip, v53ScrubTo, mixer THREE.AnimationMixer) — không phát giả. GIỚI HẠN THẬT: chưa test trên trình duyệt/điện thoại thật; blend từ clip import sang clip procedural lấy pose gốc từ rig procedural; clip procedural dùng chung endFrame toàn cục (mặc định 60f = 2,0 s).</p>
                         <p><b>Import GLB nen meshopt (v5.2b):</b> file gltfpack (VD file Drive 1davB937: 40.245.564 B, extensionsRequired KHR_mesh_quantization + EXT_meshopt_compression, BIN chunk chi co buffer 0) duoc giai nen tu dong truoc khi dua cho GLTFLoader bang MeshoptDecoder tu CDN jsdelivr (meshoptimizer@0.25, file tu chua wasm base64); dequantize normal BYTE sang float32, tinh lai min/max POSITION, bo extensionsRequired. Neu CDN khong tai duoc hoac decode loi thi bao loi that. Muc "Import chan doan" trong panel Mocap Video ghi lai moi lan import: ten file, byte, extensionsRequired, so mesh/skin/anim/tris do duoc, loi (neu co).</p>
                         <h4>7. Loi thuong gap &amp; cach xu ly</h4>
                         <p><b>Trich pose bao loi CDN:</b> kiem tra mang, thu lai; neu van loi thi tai video ve may khac co mang roi trich. <b>Presence thap (&lt; 0.7):</b> quay lai video du sang hon, nen don gian, nguoi lot het trong khung. <b>Clip mocap tay/chan khong nhu y:</b> xem travel — neu ~0 m thi la limb-dead that tu video (nguoi trong video dung yen tay/chan), khong phai loi Studio. <b>Retarget xong tay bi xoan:</b> chay <code>fix_elbow_knee.py</code>, kiem tra lai bang anh chup viewport. <b>Studio nang/cham tren dien thoai:</b> tat overlay PixiJS (nut Pixi), giam do phan giai render, dong cac tab khac.</p>
@@ -2952,7 +3035,45 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
         </div>
     </footer>
 
-    <!-- Hidden File Input for GLB / GLTF / FBX -->
+        <!-- ==================== V5.6 DOCKED ANIMATION BAR (giong panel HOAT ANH 3DLabTools) ==================== -->
+    <style>
+        body { padding-bottom: 78px; }
+        @media (max-width: 640px) { body { padding-bottom: 124px; } }
+    </style>
+    <div id="v56-animbar" class="fixed bottom-0 left-0 right-0 z-[60] bg-[#14171e]/95 backdrop-blur border-t border-cyan-500/40 shadow-[0_-4px_24px_rgba(0,0,0,0.55)]">
+        <div class="px-2 pt-1.5 pb-1.5 space-y-1.5">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-[11px] text-white whitespace-nowrap shrink-0"><i class="fa-solid fa-film text-cyan-400"></i> HOẠT ẢNH <span id="v56-bar-total" class="text-cyan-300">102</span></span>
+                <select id="v56-bar-clip" onchange="v56BarSelectChanged()" class="flex-1 min-w-[120px] bg-blender-input border border-blender-border rounded px-1.5 py-1 text-[11px] text-white font-semibold" title="Chọn clip để phát"></select>
+                <span id="v56-bar-count" class="font-mono text-[10px] text-blender-muted whitespace-nowrap shrink-0">1/102</span>
+                <span id="v56-bar-time" class="font-mono text-[10px] text-white whitespace-nowrap shrink-0">0:00.0 / 0:02.0</span>
+                <input type="range" id="v56-bar-scrub" min="0" max="60" value="0" step="1" oninput="v56ScrubTo(parseInt(this.value))" class="flex-1 accent-cyan-500 min-w-[100px]" title="Kéo để xem từng frame (scrub thật)">
+                <button onclick="v56Replay()" class="px-2 py-1 bg-blender-card hover:bg-blender-hover border border-blender-border rounded text-[10px] text-white font-semibold whitespace-nowrap shrink-0" title="Phát lại từ đầu">↺ Phát lại</button>
+                <button onclick="v56TogglePlay()" id="v56-bar-play" class="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 rounded text-[10px] text-white font-semibold whitespace-nowrap shrink-0" title="Phát / Tạm dừng"><i class="fa-solid fa-pause" id="v56-bar-play-icon"></i> <span id="v56-bar-play-label">Tạm dừng</span></button>
+                <button onclick="v56Stop()" class="px-2 py-1 bg-blender-card hover:bg-blender-hover border border-blender-border rounded text-[10px] text-white font-semibold whitespace-nowrap shrink-0" title="Dừng và về frame 0">■ Dừng</button>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="bg-blender-card border border-blender-border rounded px-2 py-1 text-[10px] whitespace-nowrap">THỜI LƯỢNG <b id="v56-bar-dur" class="text-white font-mono">0:02.0</b></span>
+                <span class="bg-blender-card border border-blender-border rounded px-2 py-1 text-[10px] whitespace-nowrap">SỐ TRACK <b id="v56-bar-tracks" class="text-white font-mono">—</b></span>
+                <span class="bg-blender-card border border-blender-border rounded px-2 py-1 text-[10px] whitespace-nowrap">FRAME <b id="v56-bar-frame" class="text-white font-mono">0/60f</b></span>
+                <label class="flex items-center gap-1 text-[10px] whitespace-nowrap">Tốc độ
+                    <input type="range" id="v56-bar-speed" min="0.1" max="3" step="0.1" value="1" oninput="v56SetSpeed(parseFloat(this.value))" class="w-24 accent-cyan-500" title="Tốc độ phát 0.1x–3x">
+                    <b id="v56-bar-speed-label" class="text-white font-mono">1.0x</b>
+                </label>
+                <button onclick="v56SpeedPreset(0.5)" class="px-2 py-1 bg-blender-card hover:bg-blender-hover border border-blender-border rounded text-[10px] text-white">0.5x</button>
+                <button onclick="v56SpeedPreset(1)" class="px-2 py-1 bg-cyan-600 hover:bg-cyan-500 rounded text-[10px] text-white font-semibold">1x</button>
+                <button onclick="v56SpeedPreset(2)" class="px-2 py-1 bg-blender-card hover:bg-blender-hover border border-blender-border rounded text-[10px] text-white">2x</button>
+                <label class="text-[10px] flex items-center gap-1 whitespace-nowrap"><input type="checkbox" id="v56-bar-loop" checked onchange="v56SetLoop(this.checked)"> Lặp</label>
+                <label class="text-[10px] flex items-center gap-1 whitespace-nowrap"><input type="checkbox" id="v56-bar-bones2" checked onchange="v56ToggleSkeleton()"> Xương</label>
+                <button onclick="v56StepFrame(-1)" class="px-2 py-1 bg-blender-card hover:bg-blender-hover border border-blender-border rounded text-[10px] text-white" title="Lùi 1 frame">|◀</button>
+                <button onclick="v56StepFrame(1)" class="px-2 py-1 bg-blender-card hover:bg-blender-hover border border-blender-border rounded text-[10px] text-white" title="Tiến 1 frame">▶|</button>
+                <button onclick="v56Fullscreen()" class="px-2 py-1 bg-blender-card hover:bg-blender-hover border border-blender-border rounded text-[10px] text-white" title="Toàn màn hình viewport">⛶</button>
+                <span id="v56-bar-state" class="font-mono text-[10px] text-cyan-300 truncate"></span>
+            </div>
+        </div>
+    </div>
+
+<!-- Hidden File Input for GLB / GLTF / FBX -->
     <input type="file" id="model-file-input" accept=".glb,.gltf,.fbx" class="hidden" onchange="handleModelFileUpload(event)">
 
     <!-- ==================== 5. MODAL: EXPORT RUNTIME CODE ==================== -->
@@ -4833,6 +4954,8 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 switchPropTab('arpplus');
             } else if (ws === 'animtable') {
                 switchPropTab('animtable');
+            } else if (ws === 'animplayer') {
+                switchPropTab('animplayer');
             } else {
                 switchTimelineMode('dopesheet');
             }
@@ -10613,6 +10736,15 @@ function v52Init() {
             t('panel Muse CLI co checksum binary that', (function () { const el = document.getElementById('prop-panel-musecli'); return !!el && el.textContent.indexOf('c1b728fb9732503c5e1869e3ad2f2c9bdb5b2638fb4cf398d6e2c46aa6d8f94a') >= 0; })());
             t('panel Muse CLI khong co placeholder TODO', (function () { const el = document.getElementById('prop-panel-musecli'); return !!el && el.textContent.indexOf('TODO') < 0; })());
             t('panel Muse CLI ghi ro trang tinh khong chay duoc CLI', (function () { const el = document.getElementById('prop-panel-musecli'); return !!el && el.textContent.indexOf('KHONG the chay CLI trong trinh duyet') >= 0; })());
+            t('panel Hoat anh ton tai', !!document.getElementById('prop-panel-animplayer'));
+            t('thanh Hoat anh co dinh ton tai', !!document.getElementById('v56-animbar'));
+            t('workspace tab Hoat anh nam ngay sau Layout', (function () { const tabs = Array.from(document.querySelectorAll('#workspace-tabs .ws-tab')).map(function (b) { return b.dataset.ws; }); return tabs[1] === 'animplayer'; })());
+            t('icon tab Hoat anh ton tai', !!document.getElementById('ptab-animplayer'));
+            t('ham v56 phat/dung/scrub/toc do ton tai', typeof v56PlayKey === 'function' && typeof v56TogglePlay === 'function' && typeof v56ScrubTo === 'function' && typeof v56SetSpeed === 'function' && typeof v56Stop === 'function' && typeof v56Replay === 'function' && typeof v56PlayQueue === 'function');
+            t('thanh bar co du 102 clip trong dropdown', (function () { const sel = document.getElementById('v56-bar-clip'); return !!sel && sel.querySelectorAll('option').length >= 102; })());
+            t('thanh bar toc do toi da 3x', (function () { const el = document.getElementById('v56-bar-speed'); return !!el && el.max === '3'; })());
+            t('panel Hoat anh khong co placeholder TODO', (function () { const el = document.getElementById('prop-panel-animplayer'); return !!el && el.textContent.indexOf('TODO') < 0; })());
+            t('thanh bar khong co placeholder TODO', (function () { const el = document.getElementById('v56-animbar'); return !!el && el.textContent.indexOf('TODO') < 0; })());
             t('workspace tab Connect MCP / Claude Python ton tai', !!document.querySelector('[data-ws="mcpconnect"]') && !!document.querySelector('[data-ws="claudepy"]'));
             t('8 tac vu Claude Python', typeof V54_CP_TASKS !== 'undefined' && V54_CP_TASKS.length === 8 && V54_CP_TASKS.every(x => x.prompt && x.prompt.length > 200));
             t('7 template Claude Python trong PY_SCRIPTS', ['claude_python_rig', 'claude_python_retarget', 'claude_python_bake', 'claude_python_fbx_export', 'claude_python_fix_joints', 'claude_python_make_clip', 'claude_python_optimize'].every(k => typeof PY_SCRIPTS[k] === 'string' && PY_SCRIPTS[k].indexOf('import bpy') >= 0));
@@ -11937,6 +12069,499 @@ function v55ResetVenv() {
     if (input) input.value = '/home/hatch/workspace/mcp-for-blender-trial/.venv/bin/python';
     v55BuildMcpAdd();
 }
+
+// v5.6 HOAT ANH — docked animation bar + Animation workspace (panel 23)
+// Tai dung co che phat clip THAT cua studio (khong phat gia):
+//   loadPresetAnimation / v53PlayRowKey / v53BlendToClip (chuyen clip mem) /
+//   v53ScrubTo / v53TogglePlay / v53SetLoop / jumpToFrame / stepFrame /
+//   toggleOverlay / v53AllClipRows / v53ClipDuration / v53ClipFrames / v53ExportClipJSON.
+// Clip procedural (thu vien) chay bang evaluator theo frame; clip GLB/FBX chay
+// bang THREE.AnimationMixer that, chi phat duoc khi model cua no dang load.
+const v56Filter = { q: '', group: 'all', sort: 'name' };
+const v56Queue = { active: false, items: [], idx: 0, elapsed: 0, lastT: 0, loop: false };
+let v56BlendMs = 300;
+let v56Bookmarks = {};
+try { v56Bookmarks = JSON.parse(localStorage.getItem('v56_bookmarks') || '{}') || {}; } catch (e) { v56Bookmarks = {}; }
+let v56Preview = null; // {key, frame, playing} — xem truoc tu the nghi
+let v56LastBarSig = '';
+let v56LastBarKey = '';
+let v56WrappedReg = false;
+let v56WrappedDel = false;
+let v56WrappedMocap = false;
+
+function v56FmtTime(sec) {
+    sec = Math.max(0, sec || 0);
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+}
+function v56AllKeys() {
+    let keys = [];
+    if (typeof MOTION_DESCRIPTIONS !== 'undefined') keys = keys.concat(Object.keys(MOTION_DESCRIPTIONS));
+    if (typeof v53ImportedClips !== 'undefined') keys = keys.concat(Object.keys(v53ImportedClips));
+    if (typeof v53MocapClips !== 'undefined') keys = keys.concat(Object.keys(v53MocapClips));
+    if (typeof mocapState !== 'undefined' && mocapState.frames && mocapState.frames.length && keys.indexOf('videomocap') < 0) keys.push('videomocap');
+    return keys;
+}
+function v56CurrentKey() {
+    try {
+        if (typeof activeImportedAction !== 'undefined' && activeImportedAction && typeof importedActions !== 'undefined') {
+            for (const k in importedActions) { if (importedActions[k] === activeImportedAction) return k; }
+        }
+    } catch (e) {}
+    return (typeof state !== 'undefined' && state.activePreset) || 'idle';
+}
+function v56ClipName(key) {
+    if (!key) return '';
+    if (typeof v53ImportedClips !== 'undefined' && v53ImportedClips[key]) return v53ImportedClips[key].name + ' [' + v53ImportedClips[key].format.toUpperCase() + ']';
+    if (typeof v53MocapClips !== 'undefined' && v53MocapClips[key]) return v53MocapClips[key].name || key;
+    if (typeof MOTION_DESCRIPTIONS !== 'undefined' && MOTION_DESCRIPTIONS[key]) return MOTION_DESCRIPTIONS[key].title;
+    if (key === 'videomocap') return 'VideoMocap';
+    return key;
+}
+function v56TrackText(key) {
+    if (!key) return '—';
+    if (typeof v53ImportedClips !== 'undefined' && v53ImportedClips[key]) return v53ImportedClips[key].tracks + ' track';
+    if (typeof v53MocapClips !== 'undefined' && v53MocapClips[key]) return v53MocapClips[key].frames.length + 'f mocap';
+    if (key === 'videomocap') return ((typeof mocapState !== 'undefined' && mocapState.frames) ? mocapState.frames.length : 0) + 'f mocap';
+    if (typeof bones !== 'undefined') { const n = Object.keys(bones).length; if (n) return n + ' xương · tham số'; }
+    return 'tham số';
+}
+function v56PopulateBarClip() {
+    const sel = document.getElementById('v56-bar-clip');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '';
+    const groups = ['Idle', 'Di chuyen', 'Chien dau', 'Vo thuat', 'Phep thuat', 'Cam xuc', 'Hanh dong', 'Archetype'];
+    groups.forEach(function (g) {
+        if (typeof MOTION_DESCRIPTIONS === 'undefined' || typeof v53GroupOf !== 'function') return;
+        const keys = Object.keys(MOTION_DESCRIPTIONS).filter(function (k) { return v53GroupOf(k) === g; });
+        if (!keys.length) return;
+        const og = document.createElement('optgroup');
+        og.label = g + ' — ' + keys.length + ' clip';
+        keys.forEach(function (k) { const o = document.createElement('option'); o.value = k; o.textContent = MOTION_DESCRIPTIONS[k].title; og.appendChild(o); });
+        sel.appendChild(og);
+    });
+    if (typeof v53ImportedClips !== 'undefined') {
+        const impKeys = Object.keys(v53ImportedClips);
+        if (impKeys.length) {
+            const og = document.createElement('optgroup');
+            og.label = 'Import GLB/FBX — ' + impKeys.length + ' clip';
+            impKeys.forEach(function (k) { const o = document.createElement('option'); o.value = k; o.textContent = v53ImportedClips[k].name + ' [' + v53ImportedClips[k].format.toUpperCase() + ']'; og.appendChild(o); });
+            sel.appendChild(og);
+        }
+    }
+    if (typeof v53MocapClips !== 'undefined') {
+        const mocKeys = Object.keys(v53MocapClips);
+        const hasLive = (typeof mocapState !== 'undefined' && mocapState.frames && mocapState.frames.length);
+        if (mocKeys.length || hasLive) {
+            const og = document.createElement('optgroup');
+            og.label = 'Mocap';
+            mocKeys.forEach(function (k) { const o = document.createElement('option'); o.value = k; o.textContent = v53MocapClips[k].name || k; og.appendChild(o); });
+            if (hasLive && !v53MocapClips['videomocap']) { const o = document.createElement('option'); o.value = 'videomocap'; o.textContent = 'VideoMocap (' + mocapState.frames.length + 'f)'; og.appendChild(o); }
+            sel.appendChild(og);
+        }
+    }
+    const keep = cur && sel.querySelector('option[value="' + cur + '"]');
+    sel.value = keep ? cur : (v56CurrentKey() || 'idle');
+    const total = document.getElementById('v56-bar-total');
+    if (total) total.innerText = v56AllKeys().length;
+}
+function v56SyncPlayIcon() {
+    const ic = document.getElementById('play-icon');
+    if (ic) ic.className = state.isPlaying ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]';
+    const ic5 = document.getElementById('v5-play-icon');
+    if (ic5) ic5.className = state.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+    const bic = document.getElementById('v56-bar-play-icon');
+    if (bic) bic.className = state.isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+    const bl = document.getElementById('v56-bar-play-label');
+    if (bl) bl.innerText = state.isPlaying ? 'Tạm dừng' : 'Phát';
+}
+function v56RefreshBar(force) {
+    const bar = document.getElementById('v56-animbar');
+    if (!bar) return;
+    const key = v56CurrentKey();
+    const total = v53CurrentClipFrames();
+    const dur = v53ClipDuration(key || 'idle');
+    const cur = state.currentFrame;
+    const sig = [key, total, cur, state.isPlaying ? '1' : '0', state.playbackSpeed, v56Queue.active ? ('q' + v56Queue.idx) : ''].join('|');
+    if (!force && sig === v56LastBarSig) return;
+    const keyChanged = (key !== v56LastBarKey);
+    v56LastBarSig = sig;
+    v56LastBarKey = key;
+    const sel = document.getElementById('v56-bar-clip');
+    if (sel && key && sel.value !== key && sel.querySelector('option[value="' + key + '"]')) sel.value = key;
+    const keys = v56AllKeys();
+    const idx = key ? keys.indexOf(key) : -1;
+    const countEl = document.getElementById('v56-bar-count');
+    if (countEl) countEl.innerText = (idx >= 0 ? (idx + 1) : '—') + '/' + keys.length;
+    const totalEl = document.getElementById('v56-bar-total');
+    if (totalEl) totalEl.innerText = keys.length;
+    const tEl = document.getElementById('v56-bar-time');
+    if (tEl) tEl.innerText = v56FmtTime(cur / state.fps) + ' / ' + v56FmtTime(dur);
+    const durEl = document.getElementById('v56-bar-dur');
+    if (durEl) durEl.innerText = v56FmtTime(dur);
+    const trEl = document.getElementById('v56-bar-tracks');
+    if (trEl) trEl.innerText = key ? v56TrackText(key) : '—';
+    const frEl = document.getElementById('v56-bar-frame');
+    if (frEl) frEl.innerText = cur + '/' + total + 'f';
+    const sc = document.getElementById('v56-bar-scrub');
+    if (sc) { sc.max = total; if (document.activeElement !== sc) sc.value = Math.min(cur, total); }
+    const sp = document.getElementById('v56-bar-speed');
+    if (sp && document.activeElement !== sp) sp.value = state.playbackSpeed;
+    const spl = document.getElementById('v56-bar-speed-label');
+    if (spl) spl.innerText = state.playbackSpeed.toFixed(1) + 'x';
+    const lp = document.getElementById('v56-bar-loop');
+    if (lp) lp.checked = !!v53Loop;
+    const st = document.getElementById('v56-bar-state');
+    if (st) st.innerText = (v56Queue.active ? ('Hàng đợi ' + (v56Queue.idx + 1) + '/' + v56Queue.items.length + ' · ') : '') + (state.isPlaying ? '▶ Đang phát: ' + (key || '') : '⏸ Tạm dừng: ' + (key || ''));
+    v56SyncPlayIcon();
+    if (keyChanged) { v56RenderBookmarks(); v56RenderGrid(); }
+}
+function v56PlayKey(key) {
+    if (!key) return;
+    if (v56BlendMs > 0 && ((typeof MOTION_DESCRIPTIONS !== 'undefined' && MOTION_DESCRIPTIONS[key]) || (typeof v53ImportedClips !== 'undefined' && v53ImportedClips[key]))) {
+        v53BlendToClip(key, v56BlendMs);
+    } else {
+        v53PlayRowKey(key);
+    }
+    const sel = document.getElementById('v56-bar-clip');
+    if (sel && sel.querySelector('option[value="' + key + '"]')) sel.value = key;
+    v56RefreshBar(true);
+}
+function v56BarSelectChanged() {
+    const sel = document.getElementById('v56-bar-clip');
+    if (sel && sel.value) v56PlayKey(sel.value);
+}
+function v56TogglePlay() {
+    v53TogglePlay();
+    v56SyncPlayIcon();
+    v56RefreshBar(true);
+}
+function v56Stop() {
+    state.isPlaying = false;
+    if (typeof activeImportedAction !== 'undefined' && activeImportedAction) {
+        activeImportedAction.stop();
+        activeImportedAction.reset().play();
+        activeImportedAction.paused = true;
+        activeImportedAction.time = 0;
+        if (typeof importedMixer !== 'undefined' && importedMixer) importedMixer.update(0);
+        state.currentFrame = 0;
+    } else {
+        jumpToFrame(0);
+    }
+    v56SyncPlayIcon();
+    if (typeof v53UpdateScrubUI === 'function') v53UpdateScrubUI();
+    v56RefreshBar(true);
+}
+function v56Replay() {
+    if (typeof activeImportedAction !== 'undefined' && activeImportedAction) {
+        activeImportedAction.reset().play();
+        activeImportedAction.paused = false;
+        state.isPlaying = true;
+    } else {
+        state.isPlaying = true;
+        jumpToFrame(0);
+    }
+    v56SyncPlayIcon();
+    if (typeof v53UpdateScrubUI === 'function') v53UpdateScrubUI();
+    v56RefreshBar(true);
+}
+function v56ScrubTo(f) {
+    v53ScrubTo(f);
+    v56RefreshBar(true);
+}
+function v56SetSpeed(v) {
+    v = Math.max(0.1, Math.min(3, parseFloat(v) || 1));
+    state.playbackSpeed = v;
+    const sp = document.getElementById('v56-bar-speed');
+    if (sp && document.activeElement !== sp) sp.value = v;
+    const spl = document.getElementById('v56-bar-speed-label');
+    if (spl) spl.innerText = v.toFixed(1) + 'x';
+    const s53 = document.getElementById('v53-speed');
+    if (s53) s53.value = Math.min(v, 2);
+    const l53 = document.getElementById('v53-speed-label');
+    if (l53) l53.innerText = v.toFixed(1) + 'x';
+}
+function v56SpeedPreset(v) {
+    const sp = document.getElementById('v56-bar-speed');
+    if (sp) sp.value = v;
+    v56SetSpeed(v);
+}
+function v56SetLoop(b) {
+    if (typeof v53SetLoop === 'function') v53SetLoop(!!b);
+    const a = document.getElementById('v56-bar-loop');
+    if (a) a.checked = !!b;
+    const c = document.getElementById('v53-loop');
+    if (c) c.checked = !!b;
+}
+function v56ToggleSkeleton() {
+    if (typeof toggleOverlay === 'function') toggleOverlay('bones');
+    const on = !!(typeof state !== 'undefined' && state.overlays && state.overlays.bones);
+    const a = document.getElementById('v56-show-bones');
+    if (a) a.checked = on;
+    const b = document.getElementById('v56-bar-bones2');
+    if (b) b.checked = on;
+}
+function v56StepFrame(d) {
+    stepFrame(d);
+    v56RefreshBar(true);
+}
+function v56Fullscreen() {
+    const vp = document.getElementById('viewport-container');
+    if (!vp) { showToast('Khong tim thay viewport.'); return; }
+    try {
+        const p = vp.requestFullscreen ? vp.requestFullscreen() : (vp.webkitRequestFullscreen ? vp.webkitRequestFullscreen() : null);
+        if (p && p.catch) p.catch(function () { showToast('Trinh duyet chan toan man hinh.'); });
+    } catch (e) { showToast('Khong mo duoc toan man hinh.'); }
+}
+function v56PreviewRest() {
+    if (v56Preview) { showToast('Dang xem tu the nghi — bam Quay lai frame da xem de tro ve.'); return; }
+    const key = v56CurrentKey();
+    v56Preview = { key: key, frame: state.currentFrame, playing: state.isPlaying };
+    v53PlayRowKey('idle');
+    v53ScrubTo(0);
+    const rb = document.getElementById('v56-restore-btn');
+    if (rb) rb.classList.remove('hidden');
+    showToast('Dang xem tu the nghi (Idle frame 0). Bam Quay lai de tro ve clip cu.');
+    v56RefreshBar(true);
+}
+function v56RestorePreview() {
+    if (!v56Preview) return;
+    const p = v56Preview;
+    v56Preview = null;
+    const rb = document.getElementById('v56-restore-btn');
+    if (rb) rb.classList.add('hidden');
+    if (p.key) v53PlayRowKey(p.key);
+    v53ScrubTo(Math.max(0, Math.min(v53CurrentClipFrames(), p.frame)));
+    if (p.playing && !state.isPlaying) v53TogglePlay();
+    v56RefreshBar(true);
+}
+function v56SaveBookmarks() {
+    try { localStorage.setItem('v56_bookmarks', JSON.stringify(v56Bookmarks)); } catch (e) {}
+}
+function v56AddBookmark() {
+    const key = v56CurrentKey();
+    if (!key) return;
+    const f = state.currentFrame;
+    if (!v56Bookmarks[key]) v56Bookmarks[key] = [];
+    if (v56Bookmarks[key].indexOf(f) < 0) v56Bookmarks[key].push(f);
+    v56Bookmarks[key].sort(function (a, b) { return a - b; });
+    v56SaveBookmarks();
+    v56RenderBookmarks();
+    showToast('Da danh dau frame ' + f + ' cua clip ' + key);
+}
+function v56RemoveBookmark(key, f) {
+    if (!v56Bookmarks[key]) return;
+    v56Bookmarks[key] = v56Bookmarks[key].filter(function (x) { return x !== f; });
+    if (!v56Bookmarks[key].length) delete v56Bookmarks[key];
+    v56SaveBookmarks();
+    v56RenderBookmarks();
+}
+function v56RenderBookmarks() {
+    const box = document.getElementById('v56-bookmarks');
+    if (!box) return;
+    const key = v56CurrentKey();
+    const list = (key && v56Bookmarks[key]) || [];
+    if (!list.length) {
+        box.innerHTML = 'Chưa có đánh dấu nào cho clip này — bấm 🔖 ở frame muốn nhớ (lưu theo từng clip, còn lại sau khi tải lại trang).';
+        return;
+    }
+    box.innerHTML = '';
+    list.forEach(function (f) {
+        const wrap = document.createElement('span');
+        wrap.className = 'inline-flex items-center gap-0.5 bg-blender-card border border-blender-border rounded px-1 py-0.5';
+        const b = document.createElement('button');
+        b.className = 'font-mono text-cyan-300 hover:text-white';
+        b.textContent = 'f' + f;
+        b.title = 'Nhảy tới frame ' + f + ' (clip ' + key + ')';
+        b.onclick = function () { v56ScrubTo(f); };
+        const x = document.createElement('button');
+        x.className = 'text-red-300 hover:text-red-200 px-0.5';
+        x.textContent = '×';
+        x.title = 'Xóa đánh dấu f' + f;
+        x.onclick = function () { v56RemoveBookmark(key, f); };
+        wrap.appendChild(b);
+        wrap.appendChild(x);
+        box.appendChild(wrap);
+    });
+}
+function v56RenderGrid() {
+    const grid = document.getElementById('v56-grid');
+    if (!grid) return;
+    const statsEl = document.getElementById('v56-panel-stats');
+    const countEl = document.getElementById('v56-grid-count');
+    const all = (typeof v53AllClipRows === 'function') ? v53AllClipRows() : [];
+    const totalDur = all.reduce(function (a, r) { return a + r.duration; }, 0);
+    const bySrc = {};
+    all.forEach(function (r) { bySrc[r.source] = (bySrc[r.source] || 0) + 1; });
+    if (statsEl) statsEl.innerHTML = 'Tổng clip: <b class="text-white">' + all.length + '</b> · Tổng thời lượng: <b class="text-white">' + totalDur.toFixed(1) + ' s</b> · Built-in: <b class="text-white">' + (bySrc['built-in'] || 0) + '</b> · Mocap: <b class="text-white">' + (bySrc['mocap'] || 0) + '</b> · GLB: <b class="text-white">' + (bySrc['glb'] || 0) + '</b> · FBX: <b class="text-white">' + (bySrc['fbx'] || 0) + '</b><br><span class="text-blender-muted">Số liệu đếm thật từ thư viện lúc render (giống Animation Table).</span>';
+    const q = (v56Filter.q || '').toLowerCase();
+    let rows = all.filter(function (r) {
+        if (v56Filter.group !== 'all' && r.group !== v56Filter.group) return false;
+        if (q && !(r.name.toLowerCase().includes(q) || r.key.includes(q) || r.group.toLowerCase().includes(q))) return false;
+        return true;
+    });
+    if (v56Filter.sort === 'name') rows.sort(function (a, b) { return a.name.localeCompare(b.name, 'vi'); });
+    else if (v56Filter.sort === 'dur_desc') rows.sort(function (a, b) { return b.duration - a.duration; });
+    else if (v56Filter.sort === 'dur_asc') rows.sort(function (a, b) { return a.duration - b.duration; });
+    else if (v56Filter.sort === 'group') rows.sort(function (a, b) { return (a.group + a.name).localeCompare(b.group + b.name, 'vi'); });
+    if (countEl) countEl.innerText = rows.length + ' / ' + all.length + ' clip';
+    grid.innerHTML = '';
+    rows.forEach(function (r) {
+        const card = document.createElement('div');
+        card.className = 'flex items-start gap-2 bg-blender-card border rounded p-2 ' + (r.playing ? 'border-cyan-400' : 'border-blender-border');
+        const desc = (typeof MOTION_DESCRIPTIONS !== 'undefined' && MOTION_DESCRIPTIONS[r.key]) ? MOTION_DESCRIPTIONS[r.key].desc : '';
+        const short = desc ? desc.slice(0, 140) + (desc.length > 140 ? '…' : '') : ((r.source === 'glb' || r.source === 'fbx') ? 'Clip import từ file ' + r.source.toUpperCase() + ' — thời lượng và track đếm thật từ file.' : '');
+        card.innerHTML = '<div class="flex-1 min-w-0">' +
+            '<div class="text-[11px] font-semibold text-white truncate">' + (r.playing ? '▶ ' : '') + r.name + '</div>' +
+            '<div class="text-[9px] text-blender-muted font-mono">' + r.key + ' · ' + r.group + ' · ' + r.source + ' · ' + r.duration.toFixed(1) + 's · ' + r.frames + 'f · ' + r.bones + '</div>' +
+            (short ? '<div class="text-[9px] text-blender-muted leading-snug mt-0.5">' + short + '</div>' : '') +
+            '</div>' +
+            '<div class="flex flex-col gap-1 shrink-0">' +
+            '<button onclick="v56PlayKey(\'' + r.key + '\')" class="px-2 py-0.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-[10px] font-semibold">▶ Phát</button>' +
+            '<button onclick="v56QueueAdd(\'' + r.key + '\')" class="px-2 py-0.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">+ Hàng đợi</button>' +
+            '<button onclick="v53ExportClipJSON(\'' + r.key + '\')" class="px-2 py-0.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">⬇ JSON</button>' +
+            '</div>';
+        grid.appendChild(card);
+    });
+}
+function v56RenderQueue() {
+    const box = document.getElementById('v56-queue-list');
+    if (!box) return;
+    if (!v56Queue.items.length) {
+        box.innerHTML = 'Hàng đợi trống — thêm clip từ lưới bên trên.';
+        return;
+    }
+    box.innerHTML = '';
+    v56Queue.items.forEach(function (key, i) {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-1 ' + ((v56Queue.active && i === v56Queue.idx) ? 'text-cyan-300 font-semibold' : '');
+        const nm = document.createElement('span');
+        nm.className = 'flex-1 truncate';
+        nm.textContent = (i + 1) + '. ' + v56ClipName(key) + ' (' + v53ClipDuration(key).toFixed(1) + 's)';
+        row.appendChild(nm);
+        const mk = function (txt, title, fn) {
+            const b = document.createElement('button');
+            b.className = 'px-1.5 py-0.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded';
+            b.textContent = txt;
+            b.title = title;
+            b.onclick = fn;
+            return b;
+        };
+        row.appendChild(mk('↑', 'Lên trên', function () { v56QueueMove(i, -1); }));
+        row.appendChild(mk('↓', 'Xuống dưới', function () { v56QueueMove(i, 1); }));
+        row.appendChild(mk('▶', 'Phát clip này ngay', function () { v56Queue.idx = i; v56Queue.elapsed = 0; v56PlayKey(key); }));
+        row.appendChild(mk('×', 'Xóa khỏi hàng đợi', function () { v56QueueRemove(i); }));
+        box.appendChild(row);
+    });
+}
+function v56QueueAdd(key) {
+    if (!key) return;
+    v56Queue.items.push(key);
+    v56RenderQueue();
+    showToast('Da them "' + v56ClipName(key) + '" vao hang doi (' + v56Queue.items.length + ' clip).');
+}
+function v56QueueRemove(i) {
+    if (i < 0 || i >= v56Queue.items.length) return;
+    v56Queue.items.splice(i, 1);
+    if (v56Queue.active && i < v56Queue.idx) v56Queue.idx--;
+    if (v56Queue.active && v56Queue.idx >= v56Queue.items.length) v56QueueStop();
+    v56RenderQueue();
+}
+function v56QueueMove(i, d) {
+    const j = i + d;
+    if (j < 0 || j >= v56Queue.items.length) return;
+    const t = v56Queue.items[i];
+    v56Queue.items[i] = v56Queue.items[j];
+    v56Queue.items[j] = t;
+    if (v56Queue.active && (i === v56Queue.idx || j === v56Queue.idx)) v56Queue.idx = (i === v56Queue.idx) ? j : i;
+    v56RenderQueue();
+}
+function v56QueueClear() {
+    v56QueueStop();
+    v56Queue.items = [];
+    v56RenderQueue();
+}
+function v56PlayQueue() {
+    if (!v56Queue.items.length) { showToast('Hang doi trong — bam + Hang doi o tung clip truoc.'); return; }
+    if (typeof v53PlaylistStop === 'function') v53PlaylistStop();
+    v56Queue.active = true;
+    v56Queue.idx = 0;
+    v56Queue.elapsed = 0;
+    v56Queue.lastT = performance.now();
+    state.isPlaying = true;
+    v56PlayKey(v56Queue.items[0]);
+    v56RenderQueue();
+    showToast('Hang doi v5.6: dang phat ' + v56Queue.items.length + ' clip noi tiep' + (v56Queue.loop ? ' (lap lai).' : '.'));
+}
+function v56QueueStop() {
+    v56Queue.active = false;
+    v56Queue.idx = 0;
+    v56Queue.elapsed = 0;
+    v56RenderQueue();
+}
+function v56QueueTick() {
+    if (!v56Queue.active || !v56Queue.items.length) return;
+    if (!state.isPlaying) { v56Queue.lastT = performance.now(); return; }
+    const now = performance.now();
+    const dt = Math.max(0, (now - v56Queue.lastT) / 1000);
+    v56Queue.lastT = now;
+    v56Queue.elapsed += dt * state.playbackSpeed;
+    const cur = v56Queue.items[v56Queue.idx];
+    if (!cur) { v56QueueStop(); return; }
+    if (v56Queue.elapsed >= Math.max(0.5, v53ClipDuration(cur))) {
+        v56Queue.idx++;
+        if (v56Queue.idx >= v56Queue.items.length) {
+            if (v56Queue.loop) v56Queue.idx = 0;
+            else { v56QueueStop(); showToast('Hang doi v5.6 da phat xong.'); return; }
+        }
+        v56Queue.elapsed = 0;
+        v56PlayKey(v56Queue.items[v56Queue.idx]);
+    }
+}
+function v56ExportCurrentJSON() {
+    const key = v56CurrentKey();
+    if (!key) { showToast('Chua co clip nao dang chon.'); return; }
+    v53ExportClipJSON(key);
+}
+// ---- Wrapper quanh evaluator goc: hang doi v5.6 + thanh bar cap nhat theo frame that ----
+const v56OrigEvaluate = evaluateAnimationAtFrame;
+evaluateAnimationAtFrame = function (frame) {
+    v56OrigEvaluate(frame);
+    try { v56QueueTick(); } catch (e) { console.error('[v5.6 queue]', e); }
+    try { v56RefreshBar(); } catch (e) { console.error('[v5.6 bar]', e); }
+};
+function v56Init() {
+    v56PopulateBarClip();
+    v56RenderGrid();
+    v56RenderQueue();
+    v56RenderBookmarks();
+    const sp = document.getElementById('v56-bar-speed');
+    if (sp) sp.value = state.playbackSpeed;
+    const lp = document.getElementById('v56-bar-loop');
+    if (lp) lp.checked = !!v53Loop;
+    const ms = document.getElementById('v56-blend-ms');
+    if (ms) v56BlendMs = Math.max(0, parseInt(ms.value) || 300);
+    if (typeof v53RegisterImportedClips === 'function' && !v56WrappedReg) {
+        v56WrappedReg = true;
+        const origReg = v53RegisterImportedClips;
+        v53RegisterImportedClips = function () { const r = origReg.apply(null, arguments); v56PopulateBarClip(); v56RenderGrid(); return r; };
+    }
+    if (typeof v53DeleteImported === 'function' && !v56WrappedDel) {
+        v56WrappedDel = true;
+        const origDel = v53DeleteImported;
+        v53DeleteImported = function () { const r = origDel.apply(null, arguments); v56PopulateBarClip(); v56RenderGrid(); return r; };
+    }
+    if (typeof v53SaveMocapAsClip === 'function' && !v56WrappedMocap) {
+        v56WrappedMocap = true;
+        const origMoc = v53SaveMocapAsClip;
+        v53SaveMocapAsClip = function () { const r = origMoc.apply(null, arguments); v56PopulateBarClip(); v56RenderGrid(); return r; };
+    }
+    v56RefreshBar(true);
+}
+window.addEventListener('load', function () { try { v56Init(); } catch (e) { console.error('[v5.6 init]', e); } });
+
 
 
 function v54McpRenderTools() {
