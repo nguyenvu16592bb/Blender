@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-auto_rig_pro_blender51.py — Auto-Rig Pro style: tao armature 35 xuong cho nhan vat
+auto_rig_pro_blender51.py — Auto-Rig Pro style: tao armature 72 xuong cho nhan vat
 cao 1.8 m, skin heatmap (automatic weights), IK chan/tay.
+v5.2: them ngon tay (3 dot x 10 ngon = 30 xuong), mat (eye.L/R, brow.L/R), twist cang tay/chan (4 xuong) — tong 72 xuong.
 Chay trong Blender 5.1: blender --background --python auto_rig_pro_blender51.py
   -- --mesh <duong-dan-file-fbx-hoac-glb-da-import> (xem huong dan cuoi file)
 Neu khong truyen --mesh: script tao mot humanoid test (cube/capsule don gian)
@@ -42,6 +43,45 @@ BONE_DEFS = [
     ("shin.R",      (-0.11, 0.0, 0.50), (-0.11, 0.0, 0.10),  "thigh.R"),
     ("foot.R",      (-0.11, 0.0, 0.10), (-0.11, -0.12, 0.05),"shin.R"),
     ("toe.R",       (-0.11, -0.12, 0.05),(-0.11, -0.22, 0.03),"foot.R"),
+    # [v5.2] Xuong bo sung: ngon tay 30 + mat 4 + twist 4
+    ("thumb_01.L", (0.31, -0.02, 0.68), (0.31, -0.04, 0.62), "hand.L"),
+    ("thumb_02.L", (0.31, -0.04, 0.62), (0.31, -0.06, 0.57), "thumb_01.L"),
+    ("thumb_03.L", (0.31, -0.06, 0.57), (0.31, -0.08, 0.53), "thumb_02.L"),
+    ("index_01.L", (0.29, -0.02, 0.68), (0.29, -0.04, 0.62), "hand.L"),
+    ("index_02.L", (0.29, -0.04, 0.62), (0.29, -0.06, 0.57), "index_01.L"),
+    ("index_03.L", (0.29, -0.06, 0.57), (0.29, -0.08, 0.53), "index_02.L"),
+    ("middle_01.L", (0.26, -0.02, 0.68), (0.26, -0.04, 0.62), "hand.L"),
+    ("middle_02.L", (0.26, -0.04, 0.62), (0.26, -0.06, 0.57), "middle_01.L"),
+    ("middle_03.L", (0.26, -0.06, 0.57), (0.26, -0.08, 0.53), "middle_02.L"),
+    ("ring_01.L", (0.23, -0.02, 0.68), (0.23, -0.04, 0.62), "hand.L"),
+    ("ring_02.L", (0.23, -0.04, 0.62), (0.23, -0.06, 0.57), "ring_01.L"),
+    ("ring_03.L", (0.23, -0.06, 0.57), (0.23, -0.08, 0.53), "ring_02.L"),
+    ("pinky_01.L", (0.21, -0.02, 0.68), (0.21, -0.04, 0.62), "hand.L"),
+    ("pinky_02.L", (0.21, -0.04, 0.62), (0.21, -0.06, 0.57), "pinky_01.L"),
+    ("pinky_03.L", (0.21, -0.06, 0.57), (0.21, -0.08, 0.53), "pinky_02.L"),
+    ("thumb_01.R", (-0.31, -0.02, 0.68), (-0.31, -0.04, 0.62), "hand.R"),
+    ("thumb_02.R", (-0.31, -0.04, 0.62), (-0.31, -0.06, 0.57), "thumb_01.R"),
+    ("thumb_03.R", (-0.31, -0.06, 0.57), (-0.31, -0.08, 0.53), "thumb_02.R"),
+    ("index_01.R", (-0.29, -0.02, 0.68), (-0.29, -0.04, 0.62), "hand.R"),
+    ("index_02.R", (-0.29, -0.04, 0.62), (-0.29, -0.06, 0.57), "index_01.R"),
+    ("index_03.R", (-0.29, -0.06, 0.57), (-0.29, -0.08, 0.53), "index_02.R"),
+    ("middle_01.R", (-0.26, -0.02, 0.68), (-0.26, -0.04, 0.62), "hand.R"),
+    ("middle_02.R", (-0.26, -0.04, 0.62), (-0.26, -0.06, 0.57), "middle_01.R"),
+    ("middle_03.R", (-0.26, -0.06, 0.57), (-0.26, -0.08, 0.53), "middle_02.R"),
+    ("ring_01.R", (-0.23, -0.02, 0.68), (-0.23, -0.04, 0.62), "hand.R"),
+    ("ring_02.R", (-0.23, -0.04, 0.62), (-0.23, -0.06, 0.57), "ring_01.R"),
+    ("ring_03.R", (-0.23, -0.06, 0.57), (-0.23, -0.08, 0.53), "ring_02.R"),
+    ("pinky_01.R", (-0.21, -0.02, 0.68), (-0.21, -0.04, 0.62), "hand.R"),
+    ("pinky_02.R", (-0.21, -0.04, 0.62), (-0.21, -0.06, 0.57), "pinky_01.R"),
+    ("pinky_03.R", (-0.21, -0.06, 0.57), (-0.21, -0.08, 0.53), "pinky_02.R"),
+    ("eye.L", (0.06, -0.06, 1.62), (0.06, -0.08, 1.62), "head"),
+    ("brow.L", (0.06, -0.05, 1.68), (0.06, -0.07, 1.68), "head"),
+    ("eye.R", (-0.06, -0.06, 1.62), (-0.06, -0.08, 1.62), "head"),
+    ("brow.R", (-0.06, -0.05, 1.68), (-0.06, -0.07, 1.68), "head"),
+    ("forearm_twist.L", (0.255, 0.0, 0.99), (0.255, 0.0, 0.93), "forearm.L"),
+    ("shin_twist.L", (0.11, 0.0, 0.30), (0.11, 0.0, 0.24), "shin.L"),
+    ("forearm_twist.R", (-0.255, 0.0, 0.99), (-0.255, 0.0, 0.93), "forearm.R"),
+    ("shin_twist.R", (-0.11, 0.0, 0.30), (-0.11, 0.0, 0.24), "shin.R"),
     # Xuong dieu khien IK (khong skin, chi de animator keo)
     ("foot_ik.L",   (0.11, -0.05, 0.05),(0.11, -0.05, 0.15), "root"),
     ("foot_ik.R",   (-0.11, -0.05, 0.05),(-0.11, -0.05, 0.15),"root"),
@@ -62,7 +102,7 @@ DEFORM_BONES = {n for n, _, _, _ in BONE_DEFS if not (
 # ---------------------------------------------------------------------------
 # 2. Tao armature
 # ---------------------------------------------------------------------------
-def build_armature(name="ARP_Rig_35"):
+def build_armature(name="ARP_Rig_72"):
     arm_data = bpy.data.armatures.new(name)
     arm_obj = bpy.data.objects.new(name, arm_data)
     bpy.context.collection.objects.link(arm_obj)
@@ -154,7 +194,7 @@ def main():
     add_ik(arm_obj)
     skin_mesh_to_rig(mesh_obj, arm_obj)
     # Luu file .blend canh script (neu chay background)
-    out = bpy.path.abspath("//arp_rig_35.blend")
+    out = bpy.path.abspath("//arp_rig_72.blend")
     bpy.ops.wm.save_as_mainfile(filepath=out)
     print(f"[ARP] XONG: {len(BONE_DEFS)} xuong ({len(DEFORM_BONES)} deform), "
           f"4 IK chain, skin heatmap. Da luu: {out}")

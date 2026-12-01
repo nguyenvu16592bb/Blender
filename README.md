@@ -1,10 +1,26 @@
-# BlenderWeb Studio Pro v5.1 — PixiJS Studio Pro Blender
+# BlenderWeb Studio Pro v5.3 — PixiJS Studio Pro Blender
 
 Engine 3D + 2D chạy ngay trong trình duyệt (điện thoại / máy tính): Auto-Rig Pro AI,
-52 clip chuyển động (thêm sói 4 chân, rồng, drone), trích pose 3D từ video thật
+102 clip chuyển động (52 cũ + 50 mới: thêm Idle thở sâu/ngó quanh/mệt/cảnh giác, di chuyển, chiến đấu, võ thuật/wuxia, archetype), trích pose 3D từ video thật
 (MediaPipe), retarget Mixamo / CMU / UniRig / ARP, NLA layers, facial rig giả lập,
-Export Pro (GLB thật + FBX qua Blender), Claude Pro Chat local, và 7 script Python
+Export Pro (GLB thật + FBX qua Blender), Claude Pro Chat local, và 9 script Python
 chạy thật trên Blender 5.1 để ra file FBX thật.
+
+v5.2 thêm: Mocap target Human/Sói/Rồng/Drone + Mocap → IK + Mocap → Object,
+panel FBX Mọi Cách (FBX ASCII 7.4 đầy đủ — chưa kiểm bằng Blender thật),
+panel Blender MCP thật (ahujasid/mcp-for-blender, 12 tool), ARP AI+ (ngón tay
+30, mắt, twist, IK/FK), Claude API thật (nhập key, chỉ lưu localStorage),
+import GLB nén meshopt tự động giải nén (xem mục v5.2 bên dưới), mọi panel
+cuộn được + nút thu gọn sidebar trên màn hình hẹp.
+
+v5.3 thêm: **Animation Table** (bảng Dope Sheet: tìm kiếm/lọc/sắp xếp, playlist,
+xuất batch JSON, thêm vào NLA, xóa clip import/mocap, timeline scrub chung, blend
+sang clip khác), **xem animation GLB + FBX** (FBXLoader r128 — đúng bản three r128
+của studio — liệt kê + phát từng clip, báo rõ file chỉ có mesh / lỗi FBX thật),
+**mocap video dùng cho mọi animation** (lưu thành clip, blend bằng slider, retarget
+sang model GLB/FBX vừa import, gán làm Idle/Run/Attack mặc định), **State Machine**
+(Idle→Walk→Run→Jump→Attack, thêm/sửa/xóa state + transition, chạy thử bằng phím
+W/Shift+W/Space/Click + log thời gian thật). Xem mục v5.3 bên dưới.
 
 ## Cấu trúc
 
@@ -14,11 +30,13 @@ Blender/
 ├── studio.html                 # Studio Pro v5 — file chính (Three r128 + PixiJS 7.3.2)
 ├── README.md                   # File này
 └── scripts/
-    ├── auto_rig_pro_blender51.py        # Armature 35 xương (1.8 m) + skin heatmap + IK
+    ├── auto_rig_pro_blender51.py        # Armature 72 xương (1.8 m) + skin heatmap + IK + ngón tay/mắt/twist
     ├── bvh_to_fbx_mocap.py              # BVH (CMU/mocap) -> retarget -> FBX
     ├── video_mocap_import_blender51.py  # BVH do Studio xuất từ video -> FBX
     ├── fix_elbow_knee.py                # Sửa khuỷu/gối bị xoắn sau retarget
     ├── glb_to_fbx_blender51.py          # [v5.1] GLB do Studio xuất -> FBX 7.4 thật (bake_anim, --mixamo-names)
+    ├── bvh_to_fbx_blender51.py          # [v5.2] BVH -> FBX thật (import BVH, đổi tên Mixamo tùy chọn, xuất FBX bake)
+    └── fbx_ascii_check_blender51.py     # [v5.2] Kiểm file FBX ASCII đầy đủ do Studio xuất bằng Blender thật
     └── archetype_rigs_blender51.py      # [v5.1] Rig sói 26 xương / rồng 26 xương / drone 14 xương + clip bake thật
 ```
 
@@ -28,6 +46,113 @@ Video, Blender Python, NLA & Layers, Retarget, Render, thanh công cụ mobile +
 joystick ảo. v5.1 (học từ 2 file user upload `export_fbx.html` + `mcpClaude.html`):
 Export Pro, 3 archetype (sói/rồng/drone), Claude Pro Chat local, Text-to-Motion,
 2 script Python mới.
+
+## v5.3 — mới (2026-12-01, chưa push)
+
+- **Thư viện clip 52 → 102 (thêm 50 clip thật):** Idle 16 (thêm thở sâu, ngó
+  quanh, mệt, cảnh giác, ngồi bệt, cầu nguyện, run lạnh, vươn vai, đọc sách,
+  ngáp), Di chuyển 16 (thêm khập khiễng, chạy nước rút, nhảy 2 lần, đi ngồi
+  xồm, lặn xuống nước, đi lùi, nhảy xa), Chiến đấu 30 (thêm lăn né, chém 2 tay,
+  đá vòng, đấm liên hoàn, đỡ khiên, gạt đỡ, né trái/phải, đá cao, cùi chỏ,
+  phản đòn), Võ thuật 6 (thêm đá xoay lốc), Phép thuật 4, Cảm xúc 12 (thêm
+  reo mừng, nhún vai), Hành động 10 (thêm vỗ tay, bê thùng), Archetype 8
+  (thêm sói phi chậm, rồng bay lên/đáp xuống, drone bắn/lượn). Mỗi clip mới có
+  mô tả tiếng Việt ≥3 câu + params thật + 3 giai đoạn + 2 mục kiểm tra; 13
+  clip có hàm special riêng (nhảy 2 lần, lăn né, chém nặng, combo 4, đá vòng,
+  đấm liên hoàn, gạt đỡ, múa quyền/kiếm/gậy, phi thân, chưởng, nằm xuống).
+- **Animation Table (tab mới):** bảng Dope Sheet liệt kê tất cả clip — cột
+  chọn, tên, nhóm, nguồn (built-in/GLB/FBX/mocap), thời lượng (s), frames, số
+  xương/track, tốc độ, loop, trạng thái. Tìm kiếm theo tên, lọc theo
+  nhóm/nguồn, sắp xếp theo tên/thời lượng, chọn nhiều clip phát playlist nối
+  tiếp, xuất batch JSON, thêm clip đã chọn vào track NLA, xóa clip
+  import/mocap (clip built-in không xóa được — bảng báo rõ). Thống kê tổng ở
+  đầu bảng đếm thật từ thư viện lúc render. Bảng cuộn được (class v52-scroll),
+  dùng được trên màn hình 390px (cuộn ngang, hàng cao đủ bấm), có nút thu gọn.
+- **Timeline scrub chung:** thanh trượt kéo từng frame của clip đang phát,
+  hiện frame hiện tại/tổng frame, Play/Pause, slider tốc độ 0.1–2x, toggle
+  Loop, nút Blend sang clip khác (chọn clip đích + thời gian blend ms, nội suy
+  quaternion thật). Clip procedural loop theo vòng endFrame; clip GLB/FBX dùng
+  LoopRepeat/LoopOnce theo toggle.
+- **Xem animation GLB + FBX:** import file .glb/.fbx ở mục Import Model — clip
+  trong file được liệt kê trong mục "Clip từ file GLB / FBX" của Animation
+  Table (tên file nguồn, tên clip, fps, frames, số track, số xương), bấm Phát
+  để xem, Lưu để ghi nhớ thông tin, Xóa để gỡ khỏi bảng. FBX dùng **FBXLoader
+  r128** (đúng bản three r128 của studio, không trộn bản three khác). File FBX
+  chỉ có mesh (không anim) báo rõ "file này không có animation, chỉ có mesh".
+  File FBX quá mới hoặc hỏng báo lỗi thật kèm lý do, không bịa clip. Nút "Thử
+  phát clip FBX đầu tiên" phát ngay clip FBX đầu tiên nếu có.
+- **Mocap Video dùng cho mọi animation:** clip mocap trích từ video có thể
+  (a) phát trực tiếp trên mọi rig target (người/sói/rồng/drone); (b) lưu thành
+  clip trong thư viện (đặt tên, gán nhóm Idle/Run/Attack...); (c) trộn (blend)
+  với clip có sẵn bằng slider 0–100%; (d) xuất BVH/JSON/GLB như clip thường;
+  (e) retarget sang model GLB/FBX vừa import (map xương theo tên, khớp nào
+  không map được liệt kê rõ). Nút "Mocap → trạng thái": gán clip mocap vừa
+  trích làm Idle/Run/Attack mặc định của State Machine.
+- **State Machine:** bảng trạng thái mặc định Idle → Walk → Run → Jump →
+  Attack, mỗi state có clip, tốc độ, loop, thời gian chuyển (ms). Nút "Chạy
+  thử State Machine": nhân vật tự chuyển state theo phím W (đi), Shift+W
+  (chạy), Space (nhảy), Click chuột lên viewport (tấn công); đứng yên 2s tự về
+  Idle; hết clip không loop tự về Idle. Hiện state hiện tại + log chuyển state
+  (giờ thật, trigger, blend ms). Thêm/sửa/xóa state và transition (từ state →
+  tới state + trigger) bằng form ngay dưới bảng. Ghi rõ trong UI: state machine
+  lái các clip có sẵn (procedural), không phải AI nhận diện hành động.
+- **Giới hạn thật v5.3:** phát clip GLB/FBX import, State Machine và bảng
+  Animation Table **chưa được kiểm trên trình duyệt thật / điện thoại thật**
+  (máy build không có trình duyệt) — cần kiểm trên điện thoại sau khi push.
+  Clip GLB/FBX chỉ phát được khi model của nó đang load. Clip mocap lưu thành
+  clip chỉ giữ dữ liệu pose trong phiên làm việc hiện tại (không lưu vĩnh viễn
+  xuống file). Retarget mocap dùng map tên xương — model đặt tên xương kiểu lạ
+  sẽ map được ít.
+
+## v5.2 — mới (2026-12-01, chưa push)
+- **Mocap mở rộng:** chọn target Human / Sói / Rồng / Drone (bảng map landmark
+  riêng + ghi rõ khớp nào không map được); Mocap → IK (cổ tay/cổ chân làm IK
+  target thật qua solveTwoBoneIK, toggle + slider influence, đo travel + cảnh
+  báo limb-dead); Mocap → Object (root motion theo hông, turret theo tay phải,
+  xuất clip object riêng JSON/BVH).
+- **FBX Mọi Cách:** panel mới liệt kê 5 đường xuất — GLB thật + script Blender;
+  BVH → FBX (script mới `bvh_to_fbx_blender51.py`); **FBX ASCII 7.4 đầy đủ**
+  (writer mới: Geometry/Vertices/PolygonVertexIndex/Normals/UV + Skin/Cluster +
+  BindPose + AnimationStack/Curve bake từ clip đang phát + Connections) —
+  **chưa kiểm bằng Blender thật** (máy build không có Blender), chỉ kiểm cấu
+  trúc bằng validator trong Studio + script `fbx_ascii_check_blender51.py`;
+  **không gọi là "chuẩn Mixamo"**; FBX qua MCP; batch nhiều clip GLB/JSON
+  (FBX batch vẫn cần Blender).
+- **Blender MCP thật:** panel mới theo README repo `ahujasid/mcp-for-blender`
+  (cài `uvx mcp-for-blender setup`, addon nghe localhost:9876, giao thức JSON
+  qua TCP socket — không phải HTTP, web trên điện thoại không gọi trực tiếp
+  được), nút kiểm tra báo kết quả thật (timeout 2s), Command Builder cho 12
+  tool thật (sinh code bpy + lệnh JSON `{type, params}` + prompt Claude).
+- **ARP AI+:** ngón tay 30 xương, mắt (eye/brow/jaw), twist cẳng tay/chân,
+  pole target, IK/FK switch thật (nội suy trong viewport), stretchy IK,
+  mirror pose (cả archetype), symmetrize weights (heuristic), corrective
+  shape keys giả lập (shape key thật cần Blender).
+- **Claude API thật:** mục Settings trong panel Claude Chat — nhập key
+  (password, chỉ lưu localStorage trên trình duyệt của user, không ghi vào
+  file/GitHub, không đưa vào lịch sử xuất), chọn model, max_tokens, system
+  prompt chuyên rig/bpy; nút gọi `POST api.anthropic.com/v1/messages`; lỗi
+  hiện đúng mã 401/402/429/mạng-CORS; code bpy/JSON trả về có nút áp dụng vào
+  studio. Không có key mẫu trong code. Key API trả tiền theo token, khác gói
+  Claude Pro.
+- **Import GLB nén meshopt (v5.2b):** file gltfpack (VD file Drive 1davB937:
+  40.245.564 B, `extensionsRequired` = KHR_mesh_quantization +
+  EXT_meshopt_compression, BIN chunk chỉ có buffer 0) được giải nén **tự động
+  trước khi đưa cho GLTFLoader** bằng MeshoptDecoder từ CDN jsdelivr
+  (meshoptimizer@0.25, file tự chứa wasm base64); dequantize normal BYTE →
+  float32 (tôn trọng byteStride), tính lại min/max POSITION, bỏ
+  extensionsRequired. Đã kiểm bằng file gốc: decode đúng 4 bufferView,
+  POSITION/NORMAL/TEXCOORD/indices khớp từng byte với file đã sửa của parent,
+  POS min/max khớp, indices max 38710 < 38711 verts, gltf-transform validate:
+  **No errors found**. Mục "Import chẩn đoán" trong panel Mocap Video ghi lại
+  mỗi lần import: tên file, byte, extensionsRequired, số mesh/skin/anim/tris
+  đo được, lỗi (nếu có). Nếu CDN không tải được hoặc decode lỗi thì báo lỗi
+  thật, không báo thành công giả.
+- **Panel cuộn được:** mọi panel phải có class `v52-scroll`; nút thu gọn/mở
+  sidebar trên màn hình ≤768px; hàm `v52AuditPanels()` đếm trong self-test.
+- **Python:** 9 script (thêm 2 script mới ở trên); `auto_rig_pro_blender51.py`
+  lên 72 xương; nội dung trong `PY_SCRIPTS` khớp hệt file `scripts/`.
+
+
 
 ## Cách mở từ điện thoại (sau khi push lên GitHub)
 
@@ -45,11 +170,18 @@ Export Pro, 3 archetype (sói/rồng/drone), Claude Pro Chat local, Text-to-Moti
 
 | Workspace | Nội dung |
 |---|---|
-| Mocap Video | Upload video .mp4/.webm/.mov → MediaPipe PoseLandmarker trích pose 33 điểm từng frame (30 fps) → map về rig 22 xương → clip `VideoMocap`. Đo thật: số frame, presence TB, góc khuỷu/gối min–max, travel cổ tay/bàn chân (m). Xuất BVH + FBX JSON. |
-| Blender Python | 7 script `.py` thật (nội dung giống hệt file trong `scripts/`), nút Copy + Download từng script. |
+| Mocap Video | Upload video .mp4/.webm/.mov → MediaPipe PoseLandmarker trích pose 33 điểm từng frame (30 fps) → map về rig 22 xương → clip `VideoMocap`. Đo thật: số frame, presence TB, góc khuỷu/gối min–max, travel cổ tay/bàn chân (m). Xuất BVH + FBX JSON. v5.2: chọn target Human/Sói/Rồng/Drone, Mocap → IK 4 chain, Mocap → Object (JSON/BVH), mục Import chẩn đoán (ghi lại mỗi lần import + tự giải nén GLB meshopt). |
+| Blender Python | 9 script `.py` thật (nội dung giống hệt file trong `scripts/`), nút Copy + Download từng script. |
 | Export Pro | Preset Unity/Unreal/Mixamo/Blender/Godot, 3 mode GLB (full/rig_only/anim_only) bằng GLTFExporter thật + AnimationClip bake thật, preflight đếm tris thật, lịch sử xuất (localStorage), checklist Mixamo. FBX thật chỉ qua script Blender. |
-| Claude Pro Chat | Chat local rule-based (KHÔNG gọi API Claude, KHÔNG cần key): nhận từ khóa sói/rồng/drone/người → chọn archetype + clip + sinh script bpy. Text-to-Motion: từ khóa Việt/Anh → clip. Nút Push bpy → Blender MCP gọi fetch thật (timeout 2s) và báo thật khi không thấy MCP. |
-| Motion Library | 52 clip (9 cũ + 43 mới, thêm `quad_gallop` sói phi nước đại, `dragon_fly` rồng vỗ cánh, `drone_scan` drone quét radar — solver thật trên viewport), mỗi clip có mô tả chuyển động dài bằng tiếng Việt + keyframe thật bằng xoay xương (sin/cos + phase đặc biệt). |
+| FBX Mọi Cách (v5.2) | 5 đường xuất FBX ghi rõ thật/giả: GLB thật + script Blender; BVH → FBX; FBX ASCII 7.4 đầy đủ (chưa kiểm bằng Blender thật, chỉ kiểm cấu trúc); FBX qua MCP; batch nhiều clip GLB/JSON. |
+| Blender MCP (v5.2) | Cài đặt `uvx mcp-for-blender setup`, kiểm tra :9876 thật (timeout 2s), Command Builder 12 tool thật (bpy + JSON `{type, params}` + prompt Claude). Web trên điện thoại không gọi trực tiếp được MCP. |
+| ARP AI+ (v5.2) | Ngón tay 30, mắt, twist, pole, IK/FK switch, stretchy IK, mirror pose, symmetrize weights (heuristic), corrective shape keys giả lập. Xương thật trong `auto_rig_pro_blender51.py` (72 xương). |
+| Claude Pro Chat | Chat local rule-based (KHÔNG gọi API Claude, KHÔNG cần key) + mục Settings gọi Claude API thật (tùy chọn, nhập key, chỉ lưu localStorage): nhận từ khóa sói/rồng/drone/người → chọn archetype + clip + sinh script bpy. Text-to-Motion: từ khóa Việt/Anh → clip. Nút Push bpy → Blender MCP gọi fetch thật (timeout 2s) và báo thật khi không thấy MCP. |
+| Motion Library | 102 clip (52 cũ + 50 mới v5.3: 8 Idle, 7 di chuyển, 12 chiến đấu, 6 võ thuật, 4 cảm xúc/hành động, 5 archetype), mỗi clip có mô tả chuyển động dài bằng tiếng Việt + keyframe thật bằng xoay xương (sin/cos + phase đặc biệt). |
+| Animation Table (v5.3) | Bảng Dope Sheet: tìm kiếm/lọc/sắp xếp, playlist, xuất batch JSON, thêm vào NLA, xóa clip import/mocap, timeline scrub chung (frame, tốc độ 0.1–2x, loop, blend sang clip khác), thống kê tổng đếm thật. |
+| Xem animation GLB/FBX (v5.3) | Import .glb/.fbx → liệt kê + phát từng clip trong file (tên file, tên clip, fps, frames, số track, số xương). FBX dùng FBXLoader r128. File chỉ có mesh báo rõ không có animation; file lỗi báo lý do thật. |
+| State Machine (v5.3) | Bảng trạng thái Idle→Walk→Run→Jump→Attack (clip, tốc độ, loop, transition ms), thêm/sửa/xoa state + transition, chạy thử bằng phím W/Shift+W/Space/Click, log giờ thật. Lái clip procedural có sẵn, không phải AI nhận diện hành động. |
+| Mocap đa năng (v5.3) | Clip mocap: lưu thành clip trong thư viện, blend với clip có sẵn bằng slider, retarget sang model GLB/FBX vừa import (map tên xương, khớp không map được liệt kê rõ), gán làm Idle/Run/Attack mặc định. |
 | NLA & Layers | Track Base / UpperBody / Face / Additive, Add/Mute/Solo, blend weight áp dụng thật khi phát; Facial rig 12 slider (giả lập bằng head/spine — facial thật cần shape key trong Blender). |
 | Retarget | Source Mixamo 65 / CMU 31 / UniRig 34 / ARP 22, bảng map tên xương, đo travel trước–sau, cảnh báo limb-dead. |
 | Render | Chụp ảnh viewport PNG, turntable 8 góc (8 file PNG). |
@@ -59,7 +191,7 @@ Export Pro, 3 archetype (sói/rồng/drone), Claude Pro Chat local, Text-to-Moti
 1. Trong Studio: workspace **Mocap Video** → upload video → “Trích pose từng frame”
    → “Xuất BVH” được `VideoMocap.bvh`.
 2. Trên máy có Blender 5.1:
-   `blender --background --python scripts/video_mocap_import_blender51.py -- --bvh VideoMocap.bvh --rig arp_rig_35.blend --out VideoMocap.fbx`
+   `blender --background --python scripts/video_mocap_import_blender51.py -- --bvh VideoMocap.bvh --rig arp_rig_72.blend --out VideoMocap.fbx`
    (chưa có rig thì tạo bằng `auto_rig_pro_blender51.py` trước).
 3. Nếu khuỷu/gối bị xoắn sau retarget: chạy `fix_elbow_knee.py` lên file `.blend`.
 
@@ -114,5 +246,19 @@ Export Pro, 3 archetype (sói/rồng/drone), Claude Pro Chat local, Text-to-Moti
 - Claude Pro Chat trong Studio là rule-based local — KHÔNG phải Claude thật, không
   gọi API, không cần key. Nó chỉ nhận từ khóa để chọn archetype/clip có sẵn.
 - Nút Blender MCP chỉ thử kết nối tới `localhost:9876` — MCP chỉ chạy trên máy tính
-  có Blender + `uvx blender-mcp`; trên điện thoại không dùng được MCP localhost.
+  có Blender + `uvx mcp-for-blender`; trên điện thoại không dùng được MCP localhost.
   Trên điện thoại, hãy tải script `.py` rồi chạy trong Blender trên máy tính.
+
+- File “FBX ASCII 7.4 đầy đủ” do Studio v5.2 xuất **chưa được kiểm bằng Blender
+  thật** (máy build không có Blender) — chỉ kiểm cấu trúc bằng validator trong
+  Studio (`v52ValidateFbxText`: đếm Objects/Connections, mọi Connection trỏ tới
+  ID tồn tại, KeyTime/KeyValueFloat khớp nhau) + kiểm bằng file mẫu qua Node
+  (cube 8 đỉnh/12 tam giác/2 xương/3 keyframe: validator trong trình duyệt và
+  validator Python độc lập đều PASS). Muốn chắc: mở trong Blender 5.1 hoặc chạy
+  `scripts/fbx_ascii_check_blender51.py`. Không gọi là "chuẩn Mixamo".
+- Import GLB meshopt cần mạng để tải MeshoptDecoder từ CDN jsdelivr — mất mạng
+  thì decode thất bại và Studio báo lỗi thật (file không hỏng, chỉ chưa giải nén
+  được). File đã giải nén rồi thì nạp thẳng không cần decoder.
+- Key Claude API chỉ lưu trong localStorage trên trình duyệt của user — key trong
+  trình duyệt có thể bị đọc bởi extension/page khác, chỉ dùng trên máy của mình.
+  Key API trả tiền theo token, khác gói Claude Pro (gói Pro không bao gồm tiền API).

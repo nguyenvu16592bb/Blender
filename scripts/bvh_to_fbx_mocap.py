@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 bvh_to_fbx_mocap.py — Import BVH (CMU / mocap video) -> retarget sang rig dich
-(ARP 35 xuong hoac Mixamo/UniRig) -> xuat FBX animation.
+(ARP 72 xuong hoac Mixamo/UniRig) -> xuat FBX animation.
 Chay: blender --background --python bvh_to_fbx_mocap.py -- --bvh in.bvh
-       --rig arp_rig_35.blend --out out.fbx [--scale 1.0] [--fps 30]
+       --rig arp_rig_72.blend --out out.fbx [--scale 1.0] [--fps 30]
 Quy tac retarget: map theo TEN xuong (khong theo thu tu), chi copy rotation
 cua xuong co ten tuong ung; xuong dich khong co trong BVH giu nguyen.
 Dac biet: BVH CMU dung truc Y-up, Blender dung Z-up — ham import cua Blender

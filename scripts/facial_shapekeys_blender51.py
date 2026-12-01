@@ -3,7 +3,7 @@
 facial_shapekeys_blender51.py — Tao shape key khuon mat cho nhan vat da rig.
 BONUS (ngoai 4 script chinh): facial tren web Studio Pro chi la gia lap bang
 head/spine scale-rotate; facial THAT can shape key — script nay tao shape key
-that trong Blender 5.1 de dung cung rig ARP 35 xuong.
+that trong Blender 5.1 de dung cung rig ARP 72 xuong.
 Cach dung: mo file .blend co mesh + rig, chay trong Text Editor hoac:
   blender --background --python facial_shapekeys_blender51.py --
       --blend nhanvat.blend --mesh TenMesh --out nhanvat_facial.blend

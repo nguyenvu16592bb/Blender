@@ -7,7 +7,7 @@ QUY TRINH DAY DU (khong co buoc nao bi "fake"):
      "Trich pose tung frame" -> bam "Xuat BVH" -> duoc file VideoMocap.bvh.
   2. Chay script nay trong Blender 5.1 (Text Editor > Run, hoac background):
        blender --background --python video_mocap_import_blender51.py --
-           --bvh VideoMocap.bvh --rig arp_rig_35.blend --out VideoMocap.fbx
+           --bvh VideoMocap.bvh --rig arp_rig_72.blend --out VideoMocap.fbx
   3. Script import BVH, retarget theo ban map 22 xuong (giong
      bvh_to_fbx_mocap.py), xuat FBX. Mo FBX trong Blender de kiem tra that.
 Luu y that: BVH tu video chi co 22 xuong, khong co ngon tay; cac clip xuat ra
