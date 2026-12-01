@@ -1,0 +1,20 @@
+# RigClaude — requirements.txt
+# Python tối thiểu: 3.9 (numpy 1.26.4 / scipy 1.11.4 đều yêu cầu >= 3.9;
+# code không dùng cú pháp match/walrus — chỉ cần f-string, có từ 3.6).
+# Đã kiểm chứng trên máy này: Python 3.12.3, pip install trong venv sạch + chạy đủ test suite.
+#
+# BẮT BUỘC:
+numpy==1.26.4          # BAT BUOC — toan bo phep do/mang: GLB.acc, lbs, SkinMesh, fix_weights, test suite.
+                       # Khong co numpy thi `import rigclaude` crash ngay (dòng 21, khong co try/except).
+#
+# TUY CHON — thieu van chay duoc nho fallback numpy/thuan Python + in WARN (xem ban patched):
+scipy==1.11.4          # TUY CHON — cKDTree (weld_ids dong 332, knn dong 458) + dijkstra (graph_dijkstra dong 439).
+                       # Thieu -> dung luoi numpy / heapq / brute-force numpy (cham hon, ket qua tuong duong).
+Pillow==10.2.0         # TUY CHON — doc/resize/nen texture: optimize() dong 1259-1280 (thieu -> bo qua buoc texture,
+                       # co WARN) + check_perf() trong rigclaude_test.py dong 745 (thieu -> P.texmem/P.npot bao INFO).
+matplotlib==3.8.4      # TUY CHON — chi de render anh frame loi nang nhat (rigclaude_test.py render_frame dong 778-801).
+                       # Thieu -> bao cao HTML khong co anh minh hoa, co WARN; diem so khong doi.
+                       # LUU Y: KHONG pin 3.6.3 (ban apt tren may nay) — 3.6.3 khong co wheel cho Python 3.12,
+                       # build tu sdist mat ~7 phut VA tu dong nang numpy len 2.5.5 (lam scipy 1.11.4 bao
+                       # "NumPy version >=1.21.6 and <1.28.0 is required"). 3.8.4 co wheel cp312, cai nhanh,
+                       # chay du test suite trong venv sach cung numpy 1.26.4 (da kiem chung).

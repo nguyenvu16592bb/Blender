@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RigPython — Chạy test &amp; sửa GLB ngay trong trình duyệt (RigClaude)</title>
+<style>
+:root{--bg:#0f1115;--panel:#161a21;--panel2:#1c212a;--line:#2a313c;--text:#e6e8eb;--muted:#9aa3ae;
+--acc:#e8a23a;--acc2:#5fb3a1;--bad:#e2665a;--good:#6cc28a;--blue:#6a9fe0;--warn:#e8b93a;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc)}
+.layout{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+nav{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);padding:22px 14px;background:#0c0e12}
+nav .brand{font-weight:800;letter-spacing:.5px;font-size:18px;margin:0 8px 16px}
+nav .brand span{color:var(--acc)}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14px}
+nav a:hover{color:var(--text);background:var(--panel2)}
+nav a small{color:var(--acc);font-family:var(--mono);margin-right:6px}
+main{max-width:980px;padding:28px 40px 120px}
+header.hero{padding:26px 0 8px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.hero h1{font-size:32px;line-height:1.15;margin:0 0 10px}
+.hero p{color:var(--muted);max-width:760px;margin:0}
+.pill{display:inline-block;font:12px var(--mono);border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin:14px 6px 0 0;color:var(--muted)}
+section{padding:30px 0 6px;border-bottom:1px solid var(--line)}
+h2{font-size:24px;margin:0 0 6px}
+h2 small{font:13px var(--mono);color:var(--acc);display:block;margin-bottom:4px}
+h3{font-size:17px;margin:22px 0 6px;color:#f3d9ad}
+p.lead{color:var(--muted);margin-top:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{color:var(--muted);font-size:13px}
+.why{color:var(--muted);font-size:14px}
+code{font-family:var(--mono);background:#0b0d10;border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-size:13px}
+pre{position:relative;background:#0b0d10;border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font:13px/1.55 var(--mono);color:#d7dde3;white-space:pre-wrap}
+pre button.copy{position:absolute;top:8px;right:8px}
+button{font:13px system-ui;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--acc);color:#1a1205;border-color:var(--acc);font-weight:700;padding:10px 18px;font-size:14px}
+button.danger{border-color:var(--bad);color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+.bad{color:var(--bad)} .good{color:var(--good)} .warn{color:var(--warn)}
+.st{font:700 11px var(--mono);padding:1px 6px;border-radius:4px}
+.FAIL{background:#3a1a17;color:var(--bad)} .WARN{background:#3a3017;color:var(--warn)}
+.PASS{background:#17301f;color:var(--good)} .INFO{background:#172536;color:var(--blue)}
+.step{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--panel)}
+.step .dot{width:22px;height:22px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;border:1px solid var(--line)}
+.step.wait .dot{color:var(--muted)} .step.run .dot{color:#1a1205;background:var(--acc);border-color:var(--acc)}
+.step.ok .dot{color:#06280f;background:var(--good);border-color:var(--good)}
+.step.err .dot{color:#fff;background:var(--bad);border-color:var(--bad)}
+.step b{display:block;font-size:14px}
+.step .sub{color:var(--muted);font-size:13px}
+.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:99px;animation:sp 0.8s linear infinite;display:inline-block;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#progWrap{height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+#progBar{height:100%;width:0%;background:var(--acc);transition:width .3s}
+#dropZone{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--muted);margin:12px 0}
+#dropZone.over{border-color:var(--acc);color:var(--text);background:var(--panel)}
+input[type=file]{font:13px system-ui;color:var(--text)}
+.diag{border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;padding:12px 14px;margin:10px 0;background:var(--panel)}
+.diag.fail{border-left-color:var(--bad)}
+.diag h4{margin:0 0 4px;font-size:15px}
+.diag p{margin:4px 0;color:var(--muted);font-size:14px}
+.diag .cmd{margin-top:8px}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:14px}
+.note.warn{border-left-color:var(--warn)}
+img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
+.tag{display:inline-block;font:11px var(--mono);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin:2px 4px 2px 0;color:var(--muted)}
+@media (max-width:800px){.layout{grid-template-columns:1fr}nav{position:static;height:auto}.grid3,.grid2{grid-template-columns:1fr}main{padding:20px 16px 80px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav id="toc">
+  <div class="brand">Rig<span>Python</span></div>
+  <a href="#setup"><small>01</small>Nạp Pyodide + file .py</a>
+  <a href="#glb"><small>02</small>Nạp file GLB</a>
+  <a href="#test"><small>03</small>Auto Test Pro</a>
+  <a href="#diag"><small>04</small>Chẩn đoán tự động</a>
+  <a href="#fixloop"><small>05</small>Vòng lặp sửa → test lại</a>
+  <a href="#report"><small>06</small>Đọc report JSON</a>
+  <a href="#history"><small>07</small>Lịch sử vòng lặp</a>
+  <a href="#libs"><small>08</small>Cài đặt thư viện Python</a>
+  <a href="#muse"><small>09</small>Gửi file cho Muse chạy hộ</a>
+  <a href="#limits"><small>10</small>Giới hạn đã biết</a>
+  <a href="rigclaude.html">← RigClaude (lý thuyết + số liệu Boss1)</a>
+  <a href="studio.html">← Quay lại Studio</a>
+</nav>
+<main>
+<header class="hero">
+  <h1>RigPython — chạy test &amp; sửa GLB ngay trong trình duyệt</h1>
+  <p>Vòng lặp <b>test → sửa → test lại</b> liên tục cho file GLB đã rig, chạy bằng Python thật (Pyodide) trong trình duyệt. Không cần cài Python, không cần gửi file đi đâu.</p>
+  <span class="pill">Pyodide v0.26.4</span><span class="pill">Python 3.12.1</span><span class="pill">5 nhóm S/G/R/A/P</span><span class="pill">200+ mục kiểm tra</span>
+  <p class="why" style="margin-top:14px">Mở trang qua HTTP (GitHub Pages hoặc <code>python -m http.server</code>) — mở bằng <code>file://</code> sẽ không tải được file <code>scripts/*.py</code>. Trang này chỉ chạy test/sửa; lý thuyết, công thức và số liệu Boss1 đầy đủ nằm ở <a href="rigclaude.html">rigclaude.html</a>.</p>
+</header>
+
+<!-- 01 -->
+<section id="setup">
+  <h2><small>01</small>Nạp Pyodide + file .py</h2>
+  <p class="lead">Trang tự nạp khi mở. Pyodide mặc định lấy từ CDN jsDelivr; nếu mạng chặn CDN, mở trang với tham số <code>?pyodideBase=&lt;đường-dẫn-bundle-local&gt;</code> để trỏ sang bundle local.</p>
+  <h3>Pyodide + thư viện</h3>
+  <div id="pySteps"></div>
+  <h3>File Python (tự nạp từ <code>scripts/</code>)</h3>
+  <div id="pyFiles"></div>
+  <p>
+    <button id="btnRetryPy">Thử tải lại file .py</button>
+    <button id="btnRetryAll">Nạp lại toàn bộ (Pyodide + .py)</button>
+  </p>
+  <div class="note">Dự phòng — nạp file .py bằng tay (khi fetch tương đối bị chặn): chọn đúng 2 file rồi bấm "Nạp file đã chọn". Trang dùng <code>FS.writeFile + import</code> (bắt buộc: chạy <code>exec()</code> thô sẽ lỗi <code>NameError: __file__</code> ở <code>rigclaude_test.py</code>).</div>
+  <p>
+    <label class="why">rigclaude.py <input type="file" id="manualRc" accept=".py,text/x-python"></label><br>
+    <label class="why">rigclaude_test.py <input type="file" id="manualTest" accept=".py,text/x-python"></label><br>
+    <button id="btnManualPy" style="margin-top:8px">Nạp file .py đã chọn</button>
+    <span id="manualMsg" class="why"></span>
+  </p>
+</section>
+
+<!-- 02 -->
+<section id="glb">
+  <h2><small>02</small>Nạp file GLB</h2>
+  <div id="dropZone">Kéo-thả file .glb vào đây — hoặc bấm "Chọn file GLB" bên dưới<br><span style="font-size:13px">File chỉ nằm trong bộ nhớ trình duyệt của bạn, không gửi lên máy chủ nào.</span></div>
+  <p>
+    <label class="why">Chọn file GLB <input type="file" id="glbInput" accept=".glb,model/gltf-binary"></label>
+    <button id="btnSample">Dùng file mẫu boss1 v4</button>
+    <span id="glbInfo" class="why"></span>
+  </p>
+  <div class="note warn" id="sampleNote" style="display:none"></div>
+  <h3>Ca test tự sinh theo model đo được</h3>
+  <p class="why">Sau khi nạp GLB và chạy xong nhóm S, trang đọc đặc điểm thật của model (số chân, tay, đuôi/hàm, tấm che, lượng tử hoá…) rồi liệt kê ca test nào được sinh thêm và vì sao. Không có ca test mẫu bịa sẵn — chỉ hiện khi đo được.</p>
+  <div id="autoCases"><p class="why">Chưa có dữ liệu — nạp GLB rồi chạy Auto Test Pro.</p></div>
+</section>
+
+<!-- 03 -->
+<section id="test">
+  <h2><small>03</small>Auto Test Pro — chẩn đoán tự động</h2>
+  <p class="lead">Chạy toàn bộ 5 nhóm S/G/R/A/P của <code>rigclaude_test.py</code> trên file đang nạp. File boss1 v4 mất khoảng <b>5,3 phút</b> trong trình duyệt (chậm ~5× so với chạy Python trên máy) — thanh tiến độ hiện nhóm đang chạy, số mục đã xong và thời gian đã trôi; nút Hủy dừng thật sau khi nhóm đang chạy xong.</p>
+  <p>
+    <button class="primary" id="btnRun">▶ Chạy Auto Test Pro (đủ 5 nhóm)</button>
+    <button class="danger" id="btnCancel" disabled>Hủy (dừng sau nhóm đang chạy)</button>
+  </p>
+  <div id="progWrap"><div id="progBar"></div></div>
+  <p class="why" id="progText">Chưa chạy. Cần nạp Pyodide + file .py (mục 01) và file GLB (mục 02) trước.</p>
+  <p class="why" id="elapsed"></p>
+  <div id="groupSteps"></div>
+  <div id="results"></div>
+  <div id="worstImgs"></div>
+</section>
+
+<!-- 04 -->
+<section id="diag">
+  <h2><small>04</small>Chẩn đoán từng lỗi</h2>
+  <p class="lead"><b>Auto Test Pro — chẩn đoán tự động:</b> mỗi lỗi FAIL/WARN được giải thích bằng tiếng Việt (nguyên nhân có thể + lệnh Python sửa đúng lỗi đó, nút copy từng lệnh). Chẩn đoán là luật theo số đo (đúng ngưỡng ở bảng dưới), chạy hoàn toàn trong trình duyệt, <b>KHÔNG gọi API AI, KHÔNG cần key</b>.</p>
+  <div id="diagList"><p class="why">Chưa có kết quả test — chạy Auto Test Pro hoặc nạp report JSON (mục 06).</p></div>
+  <h3>Bảng ngưỡng dùng để chẩn đoán</h3>
+  <details><summary style="cursor:pointer;color:var(--acc)">Xem bảng ngưỡng (WARN / FAIL)</summary>
+  <table>
+    <tr><th>Chỉ số</th><th>WARN</th><th>FAIL</th><th>Ghi chú</th></tr>
+    <tr><td>A.gap (khe seam / chiều cao)</td><td class="num">0,05%</td><td class="num">0,5%</td><td></td></tr>
+    <tr><td>A.strain (giãn bề mặt)</td><td class="num">3%</td><td class="num">8%</td><td></td></tr>
+    <tr><td>A.flip (lật tam giác)</td><td class="num">1%</td><td class="num">3%</td><td></td></tr>
+    <tr><td>A.ground (xuyên đất)</td><td class="num">2%</td><td class="num">5%</td><td></td></tr>
+    <tr><td>A.slide (trượt chân)</td><td class="num">3%</td><td class="num">8%</td><td></td></tr>
+    <tr><td>A.hyper (gối/khuỷu gập ngược)</td><td class="num">10°</td><td class="num">25°</td><td></td></tr>
+    <tr><td>A.penetration (tay xuyên thân)</td><td class="num">3%</td><td class="num">10%</td><td></td></tr>
+    <tr><td>A.pop (giật)</td><td class="num">25°</td><td class="num">60°</td><td>độ/frame @30fps</td></tr>
+    <tr><td>A.bonelen (xương co/giãn)</td><td class="num">2%</td><td class="num">10%</td><td></td></tr>
+    <tr><td>A.loop (loop tư thế)</td><td class="num">0,5%</td><td class="num">2%</td><td></td></tr>
+    <tr><td>A.drift (trôi gốc)</td><td class="num">2%</td><td class="num">10%</td><td></td></tr>
+    <tr><td>A.offaxis (gối/khuỷu bẻ ngang)</td><td class="num">35°</td><td class="num">60°</td><td></td></tr>
+    <tr><td>A.rom (biên độ khớp)</td><td class="num">1,0×</td><td class="num">1,3×</td><td>Giới hạn: cột sống/ngực 45°, cổ 60°, đầu 70°, vai 30°, tay trên 150°, cẳng tay 145°, bàn tay 80°, đùi 120°, cẳng chân 140°, bàn chân 60°, ngón chân 45°</td></tr>
+    <tr><td>R.misassigned (gán nhầm xương xa)</td><td class="num">10%</td><td class="num">25%</td><td></td></tr>
+    <tr><td>R.seam / R.unweighted / R.islands</td><td class="num" colspan="2">&gt; 0 là FAIL ngay</td><td></td></tr>
+    <tr><td>P.size (dung lượng)</td><td class="num">20 MB</td><td class="num">100 MB</td><td>giới hạn 3dlabtools</td></tr>
+    <tr><td>P.tris (tam giác)</td><td class="num">100k</td><td class="num">1M</td><td></td></tr>
+  </table>
+  <p class="why">Điểm = (PASS + ½·WARN) / (PASS + WARN + 2·FAIL) × 100. INFO không tính điểm.</p>
+  </details>
+</section>
+
+<!-- 05 -->
+<section id="fixloop">
+  <h2><small>05</small>Vòng lặp sửa → test lại</h2>
+  <p class="lead">Dựa trên lỗi vừa tìm được, trang sinh danh sách lệnh sửa. Chạy lệnh trên máy của bạn (hoặc gửi file cho Muse chạy hộ — mục 09), rồi nạp lại file đã sửa và test lại: bảng so sánh trước/sau hiện ngay bên dưới.</p>
+  <p><button class="primary" id="btnFixAll" disabled>Sửa tất cả lỗi sửa được — sinh lệnh</button></p>
+  <div id="fixCmds"></div>
+  <h3>So sánh trước / sau</h3>
+  <div id="compareTable"><p class="why">Cần ít nhất 2 lần test trên cùng một model (lần trước + lần sau khi sửa) mới hiện bảng so sánh.</p></div>
+</section>
+
+<!-- 06 -->
+<section id="report">
+  <h2><small>06</small>Đọc report JSON</h2>
+  <p class="lead">Nạp file <code>.json</code> do <code>rigclaude_test.py --json report.json</code> xuất — trang vẽ lại bảng 5 nhóm + danh sách lỗi, khỏi đọc JSON thô. File JSON có thể chứa nhiều report (test nhiều file cùng lúc): chọn report trong danh sách.</p>
+  <p><label class="why">Chọn file report .json <input type="file" id="jsonInput" accept=".json,application/json"></label>
+  <span id="jsonInfo" class="why"></span></p>
+  <p id="jsonPick"></p>
+  <div id="jsonResults"></div>
+</section>
+
+<!-- 07 -->
+<section id="history">
+  <h2><small>07</small>Lịch sử vòng lặp</h2>
+  <p class="lead">Mỗi lần test xong được lưu trên máy bạn (localStorage): ngày giờ + tên file + PASS/WARN/FAIL — nhìn bảng là thấy lỗi giảm dần qua các vòng sửa.</p>
+  <p><button id="btnClearHistory">Xóa lịch sử</button></p>
+  <div id="historyTable"></div>
+</section>
+
+<!-- 08 -->
+<section id="libs">
+  <h2><small>08</small>Cài đặt thư viện Python</h2>
+  <p class="lead">Để chạy <code>rigclaude.py</code> / <code>rigclaude_test.py</code> trên máy của bạn (không qua trình duyệt). Python tối thiểu <b>3.9</b>. Đã kiểm chứng: venv sạch chạy đủ suite; venv chỉ-numpy vẫn chạy (2 mục P thành INFO, chậm hơn do knn brute-force).</p>
+  <table>
+    <tr><th>Thư viện</th><th>Bắt buộc?</th><th>Phiên bản đã kiểm chứng</th><th>Dùng để làm gì</th><th>Thiếu thì sao</th></tr>
+    <tr><td><code>numpy</code></td><td><b>BẮT BUỘC</b></td><td class="num">1.26.4</td><td>Mọi phép đo/mảng: đọc GLB, LBS, skin, fix_weights, bộ test</td><td>Không chạy được — <code>import rigclaude</code> lỗi ngay</td></tr>
+    <tr><td><code>scipy</code></td><td>Tùy chọn</td><td class="num">1.11.4 (máy) / 1.12.0 (Pyodide)</td><td>cKDTree (hàn đỉnh, knn) + dijkstra (khoảng cách geodesic)</td><td>Fallback lưới numpy / heapq / brute-force — chậm hơn, kết quả tương đương, có WARN</td></tr>
+    <tr><td><code>Pillow</code></td><td>Tùy chọn</td><td class="num">10.2.0</td><td>Đọc/resize/nén texture (optimize) + đo bộ nhớ texture (P.texmem)</td><td>optimize bỏ qua nén texture (file ra to hơn ~269 KB trên boss1 v4); P.texmem/P.npot báo INFO "bỏ qua" thay vì PASS giả 0 MB</td></tr>
+    <tr><td><code>matplotlib</code></td><td>Tùy chọn</td><td class="num">3.8.4 (máy) / 3.5.2 (Pyodide)</td><td>Render ảnh frame lỗi nặng nhất trong báo cáo HTML</td><td>Báo cáo HTML không có ảnh minh họa, có WARN; điểm số không đổi</td></tr>
+  </table>
+  <p>
+    <button class="copy" data-copy="pip install -r scripts/requirements.txt">Copy: pip install -r scripts/requirements.txt</button>
+    <button class="copy" data-copy="python -c &quot;import numpy, scipy, PIL, matplotlib&quot;">Copy: kiểm tra môi trường</button>
+  </p>
+  <p class="why">Tải file Python dùng trên máy:
+    <a href="scripts/rigclaude.py" download>Tải rigclaude.py</a> ·
+    <a href="scripts/rigclaude_test.py" download>Tải rigclaude_test.py</a> ·
+    <a href="scripts/requirements.txt" download>Tải requirements.txt</a> ·
+    <a href="scripts/setup_rigclaude.sh" download>Tải setup_rigclaude.sh</a>
+    (chạy <code>bash setup_rigclaude.sh</code> trong thư mục <code>scripts/</code> để tạo venv + cài + kiểm tra import một lệnh).
+  </p>
+</section>
+
+<!-- 09 -->
+<section id="muse">
+  <h2><small>09</small>Gửi file cho Muse chạy hộ (cách 2)</h2>
+  <p class="lead">Dùng khi: file GLB to, muốn sửa + xuất FBX, hoặc chạy trong trình duyệt báo lỗi. Chỉ cần gửi file GLB vào khung chat Muse kèm 1 dòng mô tả — mẫu dưới đây (bấm copy rồi dán kèm file).</p>
+  <pre id="museMsg">Test giúp file boss1 này: chạy rigclaude_test.py đủ 5 nhóm (cấu trúc/hình học/rig/animation/hiệu năng),
+rồi sửa các lỗi FAIL bằng rigclaude.py fix và tối ưu dung lượng bằng optimize, trả lại file GLB đã sửa + báo cáo.</pre>
+  <p><button class="copy" data-copy-target="museMsg">Copy mẫu tin nhắn</button></p>
+  <p class="why">Muse sẽ chạy <code>rigclaude_test.py</code> (đủ 5 nhóm S/G/R/A/P) và <code>rigclaude.py fix/optimize</code> trên máy chủ, rồi trả lại file GLB đã sửa kèm báo cáo test và link tải. Cách này chạy <b>ĐẦY ĐỦ</b> mọi tính năng — kể cả xuất FBX qua Blender (lệnh <code>rigclaude.py fbx</code>) — không bị giới hạn như khi chạy Python trong trình duyệt.</p>
+</section>
+
+<!-- 10 -->
+<section id="limits">
+  <h2><small>10</small>Giới hạn đã biết — đọc trước khi tin điểm số</h2>
+  <ul class="why">
+    <li><b>Test tự động không thay được mắt người</b> xem khớp tay/chân (bài học v8/v9 UniRig: đo số đạt mà mắt vẫn thấy biến dạng). Luôn xem lại ảnh/clip sau khi sửa.</li>
+    <li><b>6 FAIL còn lại trên boss1 v4 không sửa được bằng script:</b> giãn/lật bề mặt ở Crouch, Sit, Death (13,69% / 5,39% ở Death) và Run do khớp xoay quá đà trên thân to bè — cần xương phụ (twist/corrective), blend shape, hoặc giảm biên độ khớp; cổ chân Kick xoay 99° (giới hạn 60°). Chạy <code>fix</code> trên v4 chỉ cải thiện biên: 89 → 90.</li>
+    <li><b>Xuất FBX KHÔNG chạy được trong Pyodide</b> (cần Blender thật) — dùng cách 2 (mục 09).</li>
+    <li><b>Giới hạn dung lượng GLB chưa đo được:</b> chỉ biết file v4 3,4 MB chạy được trong trình duyệt; file to hơn chưa thử.</li>
+    <li><b>Pyodide CDN chưa kiểm trên điện thoại thật</b> (mạng trình duyệt trong máy kiểm thử bị chặn; đã kiểm bằng bundle Pyodide local, kết quả khớp 100% CPython: 89/100, 6 FAIL, 25 WARN).</li>
+    <li>Chạy trong trình duyệt chậm ~5× CPython (v4: analyze 43 s, full suite ~5,3 phút, optimize 4,3 s, fix_weights 4,7 s).</li>
+    <li>Trang này không tải GLB lên đâu cả; nhưng nếu dùng cách 2 thì file GLB sẽ được gửi cho Muse qua khung chat.</li>
+  </ul>
+  <p class="why">Hướng dẫn đầy đủ (kiểm cấu trúc bằng Khronos glTF-Validator, kiểm FBX bằng import lại Blender, kiểm bằng mắt trên trình duyệt + điện thoại): <a href="docs/RIGCLAUDE-TEST-GUIDE.md">docs/RIGCLAUDE-TEST-GUIDE.md</a>.</p>
+</section>
+</main>
+</div>
+
+<script>
+'use strict';
+/* RigPython — chay rigclaude_test.py that trong trinh duyet bang Pyodide.
+   Luong chay: loadPyodide (CDN mac dinh, ?pyodideBase= de doi bundle local)
+   -> loadPackage numpy/scipy/pillow/matplotlib -> fetch scripts/*.py
+   -> FS.writeFile + import -> chay tung nhom S/G/R/A/P (tien do that theo nhom). */
+const $ = id => document.getElementById(id);
+const GROUP_NAMES = {S:'Cấu trúc glTF', G:'Hình học', R:'Rig / skin', A:'Animation', P:'Hiệu năng'};
+const GROUP_ORDER = ['S','G','R','A','P'];
+const REQUIRED15 = ['hips','spine','head','upperleg_L','lowerleg_L','foot_L','upperleg_R','lowerleg_R','foot_R','upperarm_L','lowerarm_L','hand_L','upperarm_R','lowerarm_R','hand_R'];
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtInt = n => Number(n).toLocaleString('vi-VN');
+
+let pyodide = null, pyReady = false, pyLoading = false;
+let glbBytes = null, glbName = '', glbSize = 0;
+let lastRun = null, prevRun = null, cancelFlag = false, running = false, runT0 = 0, elapsedTimer = null;
+const params = new URLSearchParams(location.search);
+const PYODIDE_BASE = params.get('pyodideBase') || 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+const PYODIDE_VER = 'v0.26.4';
+
+function setStep(id, cls, title, sub){
+  const el = $(id); if(!el) return;
+  el.className = 'step ' + cls;
+  el.querySelector('.dot').textContent = cls==='ok'?'✓':cls==='err'?'✕':cls==='run'?'…':'';
+  el.querySelector('b').textContent = title;
+  el.querySelector('.sub').textContent = sub || '';
+}
+function renderPySteps(){
+  $('pySteps').innerHTML = ['py','numpy','scipy','pillow','matplotlib'].map(k=>{
+    const nm = {py:'Pyodide core', numpy:'numpy', scipy:'scipy', pillow:'Pillow', matplotlib:'matplotlib'}[k];
+    const ds = {py:'Python 3.12.1 trong trình duyệt', numpy:'BẮT BUỘC — mọi phép đo', scipy:'Tùy chọn — cKDTree/dijkstra (thiếu: fallback chậm hơn)', pillow:'Tùy chọn — đọc/nén texture', matplotlib:'Tùy chọn — render ảnh frame lỗi'}[k];
+    return `<div class="step wait" id="st-${k}"><span class="dot"></span><div><b>${nm}</b><div class="sub">${ds}</div></div></div>`;
+  }).join('');
+}
+function renderPyFiles(){
+  $('pyFiles').innerHTML = ['rigclaude.py','rigclaude_test.py'].map(f=>{
+    const id = f==='rigclaude.py' ? 'pf-rc' : 'pf-rt';
+    return `<div class="step wait" id="${id}"><span class="dot"></span><div><b>${f}</b><div class="sub">Chưa nạp — tự fetch từ scripts/${f}</div></div></div>`;
+  }).join('');
+}
+function loadScript(src){
+  return new Promise((res, rej)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = ()=>rej(new Error('không tải được ' + src));
+    document.head.appendChild(s);
+  });
+}
+const DRIVER_PY = `
+import rigclaude as _rc, rigclaude_test as _rt, json, os
+_ST = {}
+def _rc_start(path):
+    glb = _rc.GLB(path)
+    R = _rt.Report(path)
+    R.meta = dict(size=os.path.getsize(path), generator=glb.g.get('asset', {}).get('generator'))
+    _ST.clear(); _ST.update(glb=glb, R=R, worst=[])
+    return True
+def _rc_step(group):
+    glb = _ST['glb']; R = _ST['R']
+    if group == 'S':
+        _rt.check_structure(glb, R)
+        if not glb.g.get('skins'):
+            R.add('R.skin', 'R', 'Có skin (đã rig)', 'FAIL', 'không')
+            _ST['noskin'] = True
+            return json.dumps({'items': len(R.items), 'noskin': True})
+        if _rc.dequantize_view(glb):
+            R.add('S.quant', 'S', 'Đỉnh lượng tử hoá (KHR_mesh_quantization)', 'INFO', 'có',
+                  'Đã giải lượng tử trong bộ nhớ để đo; engine cần hỗ trợ extension này')
+        rig = _rc.Rig(glb); sm = _rc.SkinMesh(glb)
+        roles = _rt.map_roles(rig.names)
+        R.meta.update(verts=len(sm.P), tris=len(sm.F), joints=len(rig.joints), height=round(sm.height, 4),
+                      animations=len(glb.g.get('animations', [])),
+                      roles={k: rig.names[v] for k, v in roles.items()},
+                      joint_names=list(rig.names),
+                      mesh_names=[m.get('name', '') for m in glb.g.get('meshes', [])])
+        _ST.update(rig=rig, sm=sm, roles=roles)
+    elif group == 'G':
+        _rt.check_geometry(glb, _ST['sm'], _ST['rig'], R, _ST['roles'])
+    elif group == 'R':
+        seg, dom = _rt.check_rig(glb, _ST['sm'], _ST['rig'], R, _ST['roles'])
+        _ST.update(seg=seg, dom=dom)
+    elif group == 'A':
+        worst = _rt.check_animations(glb, _ST['sm'], _ST['rig'], R, _ST['roles'], _ST['seg'], _ST['dom'], fps_mesh=15)
+        _ST['worst'] = worst
+    elif group == 'P':
+        _rt.check_perf(glb, _ST['sm'], _ST['rig'], R)
+        for sev, name, t, kind in _ST['worst'][:3]:
+            if sev < 0.1: break
+            img = _rt.render_frame(glb, _ST['sm'], _ST['rig'], name, t, os.path.basename(R.path) + ' | ' + name + ' t=' + format(t, '.2f') + 's | ' + kind + ' (do = vo)')
+            if img: R.images.append(dict(clip=name, t=t, kind=kind, png=img))
+    return json.dumps({'items': len(R.items), 'noskin': False})
+def _rc_result():
+    R = _ST['R']
+    return json.dumps({'report': R.to_json(), 'images': R.images, 'meta': R.meta}, ensure_ascii=False)
+`;
+
+async function initPyodide(){
+  if(pyLoading) return; pyLoading = true; pyReady = false;
+  renderPySteps(); renderPyFiles();
+  try{
+    setStep('st-py','run','Pyodide core','Đang tải ' + PYODIDE_VER + ' từ ' + PYODIDE_BASE + ' …');
+    await loadScript(PYODIDE_BASE + 'pyodide.js');
+    const t0 = performance.now();
+    pyodide = await loadPyodide({indexURL: PYODIDE_BASE});
+    const pyver = pyodide.runPython('import sys; sys.version.split()[0]');
+    setStep('st-py','ok','Pyodide core — OK','Python ' + pyver + ' · nạp trong ' + ((performance.now()-t0)/1000).toFixed(1) + ' s · ' + PYODIDE_VER);
+    for(const pkg of ['numpy','scipy','pillow','matplotlib']){
+      const key = pkg==='pillow' ? 'pillow' : pkg;
+      setStep('st-'+key,'run',pkg,'Đang nạp package …');
+      try{
+        const a = performance.now();
+        await pyodide.loadPackage(pkg);
+        const mod = pkg==='pillow' ? 'PIL' : pkg;
+        const v = pyodide.runPython(`import ${mod}; ${mod}.__version__`);
+        setStep('st-'+key,'ok',pkg + ' ' + v + ' — OK','Nạp trong ' + ((performance.now()-a)/1000).toFixed(1) + ' s');
+      }catch(e){
+        setStep('st-'+key,'err',pkg,'LỖI: ' + (e && e.message ? e.message : e));
+      }
+    }
+    await autoLoadPyFiles();
+  }catch(e){
+    setStep('st-py','err','Pyodide core','LỖI: ' + (e && e.message ? e.message : e) + ' — Kiểm tra mạng/CDN, hoặc mở với ?pyodideBase=<bundle local>.');
+  }finally{ pyLoading = false; }
+}
+
+async function writePyFile(fname, code){
+  pyodide.FS.writeFile('/' + fname, code);
+}
+async function importPyModules(){
+  await pyodide.runPythonAsync("import sys; sys.path.insert(0, '/')");
+  await pyodide.runPythonAsync('import rigclaude');
+  await pyodide.runPythonAsync('import rigclaude_test');
+  await pyodide.runPythonAsync(DRIVER_PY);
+}
+function headerLines(code){
+  return code.split('\n').slice(0, 4).filter(l=>l.trim().startsWith('#')).slice(0,3).join(' ');
+}
+async function autoLoadPyFiles(){
+  const jobs = [
+    {file:'rigclaude.py', id:'pf-rc'},
+    {file:'rigclaude_test.py', id:'pf-rt'}
+  ];
+  const loaded = {};
+  for(const j of jobs){
+    setStep(j.id,'run',j.file,'Đang fetch scripts/' + j.file + ' …');
+    try{
+      const r = await fetch('scripts/' + j.file);
+      if(!r.ok) throw new Error('HTTP ' + r.status + ' — không thấy file scripts/' + j.file + ' cạnh trang này');
+      const code = await r.text();
+      const lm = r.headers.get('last-modified') || 'không rõ ngày (máy chủ không gửi Last-Modified)';
+      await writePyFile(j.file, code);
+      loaded[j.file] = code;
+      setStep(j.id,'ok',j.file + ' — đã nạp OK',(code.length/1024).toFixed(1) + ' KB · sửa lần cuối: ' + lm + ' · ' + headerLines(code));
+    }catch(e){
+      setStep(j.id,'err',j.file,'LỖI: ' + (e && e.message ? e.message : e) + ' — Dùng ô nạp tay bên dưới.');
+    }
+  }
+  if(loaded['rigclaude.py'] && loaded['rigclaude_test.py']){
+    try{
+      await importPyModules();
+      pyReady = true;
+      $('progText').textContent = 'Pyodide + 2 file .py đã sẵn sàng. Nạp file GLB rồi bấm "Chạy Auto Test Pro".';
+    }catch(e){
+      pyReady = false;
+      $('progText').textContent = 'LỖI import: ' + (e && e.message ? e.message : e);
+    }
+  } else {
+    $('progText').textContent = 'Chưa đủ 2 file .py — xem lỗi ở từng file bên trên, hoặc nạp tay.';
+  }
+}
+async function manualLoadPy(){
+  if(!pyodide){ $('manualMsg').textContent = 'Chưa có Pyodide — đợi mục 01 nạp xong đã.'; return; }
+  const f1 = $('manualRc').files[0], f2 = $('manualTest').files[0];
+  if(!f1 || !f2){ $('manualMsg').textContent = 'Chọn đủ cả 2 file .py đã.'; return; }
+  try{
+    $('manualMsg').textContent = 'Đang nạp …';
+    await writePyFile('rigclaude.py', await f1.text());
+    setStep('pf-rc','ok','rigclaude.py — đã nạp OK (tay)','Nạp bằng tay từ ' + f1.name);
+    await writePyFile('rigclaude_test.py', await f2.text());
+    setStep('pf-rt','ok','rigclaude_test.py — đã nạp OK (tay)','Nạp bằng tay từ ' + f2.name);
+    await importPyModules();
+    pyReady = true;
+    $('manualMsg').textContent = 'OK — import xong, sẵn sàng chạy test.';
+    $('progText').textContent = 'Pyodide + 2 file .py đã sẵn sàng (nạp tay). Nạp file GLB rồi bấm "Chạy Auto Test Pro".';
+  }catch(e){
+    $('manualMsg').textContent = 'LỖI: ' + (e && e.message ? e.message : e);
+  }
+}
+
+/* ---- GLB ---- */
+function setGlb(bytes, name){
+  glbBytes = bytes; glbName = name; glbSize = bytes.byteLength;
+  $('glbInfo').textContent = 'Đã nạp: ' + name + ' (' + (glbSize/1048576).toFixed(2) + ' MB)';
+  $('sampleNote').style.display = 'none';
+  $('autoCases').innerHTML = '<p class="why">Đã nạp GLB — ca test tự sinh sẽ hiện sau khi chạy xong nhóm S.</p>';
+}
+$('glbInput').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  setGlb(await f.arrayBuffer(), f.name);
+});
+const dz = $('dropZone');
+['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.add('over'); }));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', async e=>{
+  const f = e.dataTransfer.files[0];
+  if(f && /\.glb$/i.test(f.name)) setGlb(await f.arrayBuffer(), f.name);
+  else $('glbInfo').textContent = 'Chỉ nhận file .glb.';
+});
+$('btnSample').addEventListener('click', async ()=>{
+  try{
+    const r = await fetch('boss1_rigged_v4_fixed.glb');
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    setGlb(await r.arrayBuffer(), 'boss1_rigged_v4_fixed.glb');
+  }catch(e){
+    const n = $('sampleNote');
+    n.style.display = 'block';
+    n.innerHTML = 'Không tải được file mẫu <code>boss1_rigged_v4_fixed.glb</code> (' + esc(e.message) + ') — file GLB không đưa vào repo (chỉ đẩy text). Muốn dùng nút này: đặt file <code>boss1_rigged_v4_fixed.glb</code> cạnh trang <code>RigPython.html</code>, hoặc bấm "Chọn file GLB" để tải file từ máy bạn lên.';
+  }
+});
+
+/* ---- Ca test tu sinh (tu meta do duoc) ---- */
+function autoCasesHtml(meta){
+  if(!meta || !meta.roles) return '<p class="why">Chưa đo được đặc điểm model.</p>';
+  const roles = meta.roles;
+  const has = k => k in roles;
+  const out = [];
+  const legs = (has('upperleg_L')?1:0) + (has('upperleg_R')?1:0);
+  const arms = (has('upperarm_L')?1:0) + (has('upperarm_R')?1:0);
+  const core = REQUIRED15.filter(r=>has(r)).length;
+  if(legs === 2) out.push(['Ca test tay/chân — nhân vật 2 chân', 'Đo được upperleg L+R (' + roles['upperleg_L'] + ' / ' + roles['upperleg_R'] + '). Nhóm A chạy đủ ca: A.ground (xuyên đất), A.slide (trượt chân), A.hyper (gối gập ngược) trên từng clip.']);
+  else if(legs === 1) out.push(['Ca test chân — chỉ 1 chân đo được', 'Chỉ thấy ' + (has('upperleg_L')?'upperleg_L':'upperleg_R') + '. Kiểm tra lại tên xương chân (thiếu bên còn lại).']);
+  else out.push(['Ca test quái vật — không có chân humanoid', 'Không đo được upperleg. Model đi bằng cơ chế khác (4 chân / bò / bay) — nhóm A vẫn đo khe/giãn/lật, riêng A.ground/A.slide/A.hyper chân sẽ không áp dụng.']);
+  if(arms === 2) out.push(['Ca test tay — 2 tay', 'Đo được upperarm L+R. Nhóm A chạy A.penetration (tay xuyên thân) và A.rom (biên độ tay) trên từng clip.']);
+  if(core < 15) out.push(['Ca test quái vật — thiếu ' + (15-core) + '/15 xương humanoid', 'Thiếu: ' + REQUIRED15.filter(r=>!has(r)).join(', ') + '. Nhóm R báo R.humanoid WARN/FAIL; retarget Mixamo/Unity sẽ thiếu khớp.']);
+  else out.push(['Humanoid đủ 15/15 xương', 'Đủ xương để retarget (Mixamo/Unity/3dlabtools). Không sinh thêm ca quái vật.']);
+  const nh = ['tail','jaw'].filter(r=>has(r));
+  if(nh.length) out.push(['Ca test đuôi/hàm', 'Đo được xương non-human: ' + nh.map(r=>roles[r]).join(', ') + '. Nhóm R kiểm R.nonhuman (INFO); vùng đuôi/hàm không có xương sẽ đi cứng theo thân.']);
+  const meshes = meta.mesh_names || [];
+  const coverRe = /apron|skirt|váy|vay|cloth|cape|robe|choang|ao_choang|towel|apron/i;
+  const covers = meshes.filter(m=>coverRe.test(m));
+  if(covers.length) out.push(['Ca test tấm che', 'Đo được mesh tên tấm che: ' + covers.join(', ') + '. Nhóm G/R kiểm mảnh rời (G.islands/R.islands) + nhóm A đo giãn/lật riêng vùng che khi chạy clip.']);
+  if(meta.animations > 1) out.push(['Ma trận clip × chỉ số (' + meta.animations + ' clip)', 'Model có ' + meta.animations + ' clip — nhóm A đo 12 chỉ số trên từng clip, không gộp chung.']);
+  out.push(['Thông số đo được', fmtInt(meta.verts) + ' đỉnh · ' + fmtInt(meta.tris) + ' tam giác · ' + meta.joints + ' xương · cao ' + meta.height + ' m · ' + (meta.size/1048576).toFixed(2) + ' MB.']);
+  return out.map(([t,d])=>`<div class="card" style="margin:8px 0"><b>${esc(t)}</b><p class="why" style="margin:4px 0 0">${esc(d)}</p></div>`).join('')
+    + '<p class="why">Các ca trên do trang tự sinh từ số đo thật của file — ca nào không đo được thì không hiện.</p>';
+}
+
+/* ---- Chay test ---- */
+function scoreOf(items){
+  const p = items.filter(i=>i.status==='PASS').length;
+  const w = items.filter(i=>i.status==='WARN').length;
+  const f = items.filter(i=>i.status==='FAIL').length;
+  return {score: Math.round(100*(p+0.5*w)/Math.max(1,p+w+2*f)), p, w, f};
+}
+function groupCounts(items){
+  const out = {};
+  for(const g of GROUP_ORDER){
+    const its = items.filter(i=>i.group===g);
+    out[g] = {p: its.filter(i=>i.status==='PASS').length, w: its.filter(i=>i.status==='WARN').length,
+              f: its.filter(i=>i.status==='FAIL').length, n: its.length};
+  }
+  return out;
+}
+function fmtElapsed(ms){
+  const s = Math.floor(ms/1000);
+  return Math.floor(s/60) + ' phút ' + (s%60) + ' giây';
+}
+function renderGroupSteps(done){
+  $('groupSteps').innerHTML = GROUP_ORDER.map(g=>{
+    const st = done[g] || 'wait';
+    const dot = st==='ok'?'✓':st==='run'?'…':st==='err'?'✕':'';
+    const label = st==='ok' ? (done[g+'_n']!=null ? done[g+'_n'] + ' mục' : 'xong')
+      : st==='run' ? 'đang chạy…' : st==='err' ? 'lỗi' : 'chờ';
+    return `<div class="step ${st}"><span class="dot">${dot}</span><div><b>Nhóm ${g} — ${GROUP_NAMES[g]}</b><div class="sub">${label}</div></div></div>`;
+  }).join('');
+}
+async function runAutoTest(){
+  if(running) return;
+  if(!pyReady){ $('progText').textContent = 'Chưa sẵn sàng: Pyodide + 2 file .py ở mục 01 chưa nạp xong.'; return; }
+  if(!glbBytes){ $('progText').textContent = 'Chưa có file GLB — nạp file ở mục 02 đã.'; return; }
+  running = true; cancelFlag = false; runT0 = Date.now();
+  $('btnRun').disabled = true; $('btnCancel').disabled = false;
+  $('results').innerHTML = ''; $('worstImgs').innerHTML = ''; $('diagList').innerHTML = '<p class="why">Đang chạy test…</p>';
+  $('progBar').style.width = '0%';
+  elapsedTimer = setInterval(()=>{ $('elapsed').textContent = 'Thời gian đã trôi: ' + fmtElapsed(Date.now()-runT0) + ' (cập nhật sau mỗi nhóm — trong lúc một nhóm đang chạy, trình duyệt bận tính nên đồng hồ tạm đứng).'; }, 500);
+  const done = {};
+  try{
+    pyodide.FS.writeFile('/input.glb', new Uint8Array(glbBytes));
+    await pyodide.runPythonAsync("_rc_start('/input.glb')");
+    let stopped = false;
+    for(let gi=0; gi<GROUP_ORDER.length; gi++){
+      const g = GROUP_ORDER[gi];
+      if(cancelFlag){ stopped = true; break; }
+      done[g] = 'run'; renderGroupSteps(done);
+      $('progText').innerHTML = '<span class="spin"></span> Đang chạy nhóm ' + g + ' — ' + GROUP_NAMES[g] + ' (' + (gi+1) + '/5)…';
+      await new Promise(r=>setTimeout(r, 50));
+      let info;
+      try{
+        info = JSON.parse(await pyodide.runPythonAsync("_rc_step('" + g + "')"));
+      }catch(e){
+        done[g] = 'err'; renderGroupSteps(done);
+        $('progText').textContent = 'LỖI ở nhóm ' + g + ': ' + (e && e.message ? e.message : e);
+        stopped = true; break;
+      }
+      done[g] = 'ok'; done[g+'_n'] = info.items;
+      $('progBar').style.width = ((gi+1)/GROUP_ORDER.length*100) + '%';
+      $('progText').textContent = 'Xong nhóm ' + g + ' (' + (gi+1) + '/5) — tổng ' + info.items + ' mục. Đã trôi ' + fmtElapsed(Date.now()-runT0) + '.';
+      renderGroupSteps(done);
+      if(info.noskin){
+        $('progText').textContent = 'File không có skin (chưa rig) — dừng ở nhóm S. Cần file GLB đã rig mới test tiếp được.';
+        stopped = true; break;
+      }
+      if(cancelFlag){ stopped = true; break; }
+    }
+    const res = JSON.parse(await pyodide.runPythonAsync('_rc_result()'));
+    const rep = res.report;
+    rep.file = glbName; // hien ten file GLB that thay vi '/input.glb' (ten trong FS Pyodide)
+    rep.images = res.images || [];
+    finishRun(rep, stopped ? 'Đã hủy sau nhóm đang chạy — kết quả dưới đây chỉ gồm các nhóm đã chạy xong.' : null, 'pyodide');
+  }catch(e){
+    $('progText').textContent = 'LỖI chạy test: ' + (e && e.message ? e.message : e);
+  }finally{
+    clearInterval(elapsedTimer);
+    $('elapsed').textContent = 'Tổng thời gian: ' + fmtElapsed(Date.now()-runT0) + '.';
+    running = false; $('btnRun').disabled = false; $('btnCancel').disabled = true;
+  }
+}
+$('btnCancel').addEventListener('click', ()=>{
+  cancelFlag = true;
+  $('progText').textContent = 'Đã bấm Hủy — sẽ dừng sau khi nhóm đang chạy xong (Pyodide chạy trên luồng chính nên không ngắt được giữa nhóm).';
+});
+$('btnRun').addEventListener('click', runAutoTest);
+$('btnRetryPy').addEventListener('click', ()=>{ if(pyodide) autoLoadPyFiles(); else initPyodide(); });
+$('btnRetryAll').addEventListener('click', ()=>{ pyodide = null; pyReady = false; initPyodide(); });
+$('btnManualPy').addEventListener('click', manualLoadPy);
+
+/* ---- Hien ket qua ---- */
+function finishRun(rep, note, source){
+  const s = scoreOf(rep.items);
+  if(s.score !== rep.score) console.warn('Điểm JS tính lại khác header Python:', s.score, rep.score);
+  prevRun = lastRun;
+  lastRun = {rep, time: new Date(), file: rep.file, source};
+  $('results').innerHTML =
+    (note ? `<div class="note warn">${esc(note)}</div>` : '') +
+    `<div class="grid3">
+      <div class="stat"><b>${rep.score}/100</b><span>${esc(rep.file)}</span></div>
+      <div class="stat"><b>${s.f} FAIL · ${s.w} WARN</b><span>${s.p} PASS · ${rep.items.length} mục</span></div>
+      <div class="stat"><b>${esc(rep.meta && rep.meta.tris ? fmtInt(rep.meta.tris) : '—')} tris</b><span>${esc(rep.meta ? (rep.meta.joints + ' xương · ' + rep.meta.animations + ' clip · ' + (rep.meta.size/1048576).toFixed(2) + ' MB') : '')}</span></div>
+    </div>` + groupTableHtml(rep.items) + itemsTableHtml(rep.items);
+  if(rep.images && rep.images.length){
+    $('worstImgs').innerHTML = '<h3>Frame vỡ nặng nhất</h3><div class="grid2">' +
+      rep.images.map(im=>`<div><img class="shot" src="data:image/png;base64,${im.png}" alt="frame lỗi"><p class="why">${esc(im.clip)} @ ${Number(im.t).toFixed(2)}s · ${esc(im.kind)}</p></div>`).join('') + '</div>';
+  }
+  $('autoCases').innerHTML = autoCasesHtml(rep.meta);
+  renderDiagnosis(rep);
+  $('btnFixAll').disabled = false;
+  renderCompare();
+  saveHistory({time: lastRun.time.toISOString(), file: rep.file, score: rep.score, pass: s.p, warn: s.w, fail: s.f, n: rep.items.length, source});
+  renderHistory();
+}
+function groupTableHtml(items){
+  const gc = groupCounts(items);
+  return '<h3>Tổng kết từng nhóm</h3><table><tr><th>Nhóm</th><th class="num">PASS</th><th class="num">WARN</th><th class="num">FAIL</th><th class="num">Tổng mục</th></tr>' +
+    GROUP_ORDER.map(g=>`<tr><td><b>${g}</b> ${GROUP_NAMES[g]}</td><td class="num good">${gc[g].p}</td><td class="num warn">${gc[g].w}</td><td class="num ${gc[g].f?'bad':''}">${gc[g].f}</td><td class="num">${gc[g].n}</td></tr>`).join('') + '</table>';
+}
+function itemsTableHtml(items){
+  const order = {FAIL:0, WARN:1, INFO:2, PASS:3};
+  const bad = items.filter(i=>i.status==='FAIL'||i.status==='WARN').sort((a,b)=>order[a.status]-order[b.status]);
+  const rest = items.filter(i=>i.status!=='FAIL'&&i.status!=='WARN');
+  const row = i=>`<tr><td><span class="st ${i.status}">${i.status}</span></td><td><b>${esc(i.id)}</b><br><span class="why">${esc(i.name||'')}</span></td><td>${esc(i.clip||'—')}</td><td class="num">${esc(i.value)}</td><td class="why">${esc(i.detail||'')}</td></tr>`;
+  return '<h3>Danh sách lỗi / cảnh báo (' + bad.length + ')</h3>' +
+    (bad.length ? '<div style="overflow:auto"><table><tr><th>Trạng thái</th><th>Kiểm tra</th><th>Clip</th><th class="num">Giá trị</th><th>Chi tiết</th></tr>' + bad.map(row).join('') + '</table></div>' : '<p class="why">Không có FAIL/WARN nào.</p>') +
+    '<details><summary style="cursor:pointer;color:var(--acc)">Xem toàn bộ ' + items.length + ' mục (gồm cả PASS/INFO)</summary><div style="overflow:auto"><table><tr><th>Trạng thái</th><th>Kiểm tra</th><th>Clip</th><th class="num">Giá trị</th><th>Chi tiết</th></tr>' + rest.map(row).join('') + '</table></div></details>';
+}
+
+/* ---- Chan doan theo luat ---- */
+function baseOf(fname){ return String(fname||'file').replace(/\.glb$/i,''); }
+function cmdsFor(f){
+  const b = baseOf(f);
+  return {
+    fix: 'python rigclaude.py fix ' + f + ' ' + b + '_fixed.glb',
+    weld: 'python rigclaude.py fix ' + f + ' ' + b + '_fixed.glb --mode weld',
+    opt: 'python rigclaude.py optimize ' + f + ' ' + b + '_opt.glb',
+    all: 'python rigclaude.py all ' + f + ' out/ --no-fbx'
+  };
+}
+function diagFor(it, f){
+  const c = cmdsFor(f);
+  const id = it.id || '';
+  const M = {
+    'S.ANIMATION_DUPLICATE_TARGETS': ['Kênh animation bị khai báo 2 lần trong file.', 'Lệnh fix bỏ kênh trùng và chuẩn hoá kênh xoay. Đo trên boss1 v2: bỏ 924 kênh trùng.', c.fix],
+    'R.seam': ['Đỉnh trùng vị trí nhưng lệch weight — khi chạy animation, hai bản sao bị kéo đi hai hướng nên hở khe.', 'Hàn seam: chạy fix (rebuild hàn + tính lại weight) hoặc chỉ hàn bằng --mode weld.', c.weld],
+    'R.misassigned': ['Đỉnh bị gán vào xương ở xa (không thuộc 3 xương gần nhất) — chi bị kéo giãn như cao su.', 'Tính lại weight theo khoảng cách geodesic + Euclid: chạy fix (mặc định rebuild).', c.fix],
+    'R.islands': ['Mảnh rời (giáp/phụ kiện) skin khác xương với thân bên cạnh — sẽ bị bỏ lại khi thân chuyển động.', 'Chạy fix: mảnh rời được gán weight theo 8 đỉnh thân gần nhất, đi cứng theo thân.', c.fix],
+    'R.unweighted': ['Có đỉnh không gắn weight xương nào — đỉnh đó không đi theo rig.', 'Chạy fix để gán lại weight cho đỉnh thiếu.', c.fix],
+    'A.gap': ['Khe seam hở khi chạy clip — gốc rễ là seam lệch weight (xem R.seam).', 'Chạy fix để hàn seam + tính lại weight, rồi test lại clip này.', c.fix],
+    'A.strain': ['Bề mặt giãn/co quá ngưỡng — khớp xoay quá đà so với giới hạn của Linear Blend Skinning.', 'KHÔNG sửa được bằng script nếu pose quá đà: giảm biên độ khớp trong Blender, hoặc thêm xương phụ (twist/corrective) / blend shape. Chạy fix chỉ cải thiện biên (đo trên boss1 v4: 89 → 90).', null],
+    'A.flip': ['Tam giác bị lật (gập xuyên / kẹo xoắn) — khớp gập quá sâu hoặc xoắn.', 'Như A.strain: giảm góc gập/xoắn trong Blender, hoặc thêm xương phụ. Fix chỉ cải thiện biên.', null],
+    'A.ground': ['Thân/chân xuyên xuống đất trong clip.', 'Chạy fix: nâng thân + chặn lún đất theo từng frame.', c.fix],
+    'A.slide': ['Bàn chân trượt khi đang chạm đất.', 'Chạy fix: khoá chân bằng IK 2 xương ở các đoạn đứng tại chỗ.', c.fix],
+    'A.hyper': ['Gối/khuỷu gập ngược chiều (kiểu chân chim).', 'Chạy fix: lật gối/khuỷu về hướng gập đúng bằng IK + chọn vị trí gối.', c.fix],
+    'A.offaxis': ['Gối/khuỷu bị bẻ ngang khỏi mặt phẳng bản lề.', 'Chạy fix: IK giữ gối/khuỷu trong mặt phẳng bản lề.', c.fix],
+    'A.penetration': ['Tay/chân xuyên vào thân trong clip.', 'Chạy fix: gỡ xuyên thân (dạng vai, lặp 3 lượt).', c.fix],
+    'A.pop': ['Khớp giật: đổi vận tốc góc đột ngột giữa 2 frame.', 'Chạy fix (ghi lại key 30 fps đã làm mượt); nếu còn, làm mượt key tay trong Blender.', c.fix],
+    'A.bonelen': ['Xương bị co/giãn chiều dài trong clip (kênh scale lạ).', 'Chạy fix: khoá kênh xương co giãn.', c.fix],
+    'A.rom': ['Khớp xoay vượt giới hạn hợp lý' + (it.detail ? ' — ' + it.detail : '') + '.', 'KHÔNG sửa được bằng script: mở clip trong Blender, giảm góc xoay của khớp đó về trong giới hạn (xem bảng ngưỡng mục 04).', null],
+    'A.loop': ['Tư thế đầu/cuối clip không khớp — clip lặp sẽ giật.', 'Sửa key đầu/cuối trong Blender cho khớp nhau, hoặc cắt clip đúng chu kỳ.', null],
+    'A.drift': ['Hông trôi khỏi chỗ khi clip lặp (root motion rò).', 'Khoá root motion / cho hông về chỗ cũ ở cuối clip trong Blender.', null],
+    'A.qflip': ['Quaternion đổi dấu đột ngột giữa 2 frame.', 'Chạy fix: chuẩn hoá kênh xoay.', c.fix]
+  };
+  if(M[id]) return M[id];
+  if(id.startsWith('S.')) return ['Lỗi cấu trúc glTF (' + (it.name||id) + ').', 'Chạy fix để sửa cấu trúc (chuẩn hoá kênh, đưa mesh skin về gốc); lỗi nặng phải sửa file gốc trong Blender.', c.fix];
+  if(id.startsWith('R.')) return ['Vấn đề rig/skin (' + (it.name||id) + ').', 'Chạy fix để tính lại weight / sửa skin.', c.fix];
+  if(id.startsWith('G.')) return ['Vấn đề hình học (' + (it.name||id) + ').', 'Sửa trong Blender (đóng lỗ hở, sửa normal lật, sửa UV…); script không sửa được hình học.', null];
+  if(id.startsWith('P.')) return ['Vấn đề hiệu năng (' + (it.name||id) + ').', 'Chạy optimize để giảm keyframe, lượng tử hoá đỉnh, nén texture.', c.opt];
+  return ['Mục kiểm tra ' + id + ' (' + (it.name||'') + ').', 'Xem chi tiết trong bảng kết quả và đối chiếu bảng ngưỡng mục 04.', null];
+}
+function renderDiagnosis(rep){
+  const bad = rep.items.filter(i=>i.status==='FAIL'||i.status==='WARN');
+  if(!bad.length){ $('diagList').innerHTML = '<p class="good">Không có FAIL/WARN nào để chẩn đoán — file này sạch.</p>'; return; }
+  const order = {FAIL:0, WARN:1};
+  bad.sort((a,b)=>order[a.status]-order[b.status]);
+  $('diagList').innerHTML = bad.map(it=>{
+    const [cause, fix, cmd] = diagFor(it, rep.file);
+    return `<div class="diag ${it.status==='FAIL'?'fail':''}">
+      <h4><span class="st ${it.status}">${it.status}</span> ${esc(it.id)} — ${esc(it.name||'')} ${it.clip?'<span class="why">(' + esc(it.clip) + ')</span>':''} <span class="why">giá trị: ${esc(it.value)}</span></h4>
+      <p><b>Nguyên nhân có thể:</b> ${esc(cause)}</p>
+      <p><b>Cách sửa:</b> ${esc(fix)}</p>
+      ${cmd ? `<p class="cmd"><button class="copy" data-copy="${esc(cmd)}">Copy lệnh</button> <code>${esc(cmd)}</code></p>` : ''}
+    </div>`;
+  }).join('') + '<p class="why">Lệnh trên chạy trên máy của bạn (cần Python + numpy, xem mục 08) hoặc gửi file cho Muse chạy hộ (mục 09). Lệnh xuất FBX chỉ chạy trên máy chủ — xem mục 09.</p>';
+}
+
+/* ---- Vong lap sua ---- */
+$('btnFixAll').addEventListener('click', ()=>{
+  if(!lastRun) return;
+  const rep = lastRun.rep;
+  const c = cmdsFor(rep.file);
+  const ids = new Set(rep.items.filter(i=>i.status==='FAIL'||i.status==='WARN').map(i=>i.id));
+  const lines = [];
+  const needFix = [...ids].some(id=>id.startsWith('S.')||id.startsWith('R.')||['A.gap','A.ground','A.slide','A.hyper','A.offaxis','A.penetration','A.pop','A.bonelen','A.qflip'].includes(id));
+  const needOpt = [...ids].some(id=>id.startsWith('P.'));
+  const manual = [...ids].filter(id=>['A.strain','A.flip','A.rom','A.loop','A.drift'].includes(id) || id.startsWith('G.'));
+  if(needFix) lines.push('# 1. Sua skin + cau truc + animation', c.fix);
+  if(needOpt) lines.push('# 2. Toi uu dung luong', c.opt);
+  if(!lines.length) lines.push('# Khong co loi nao sua duoc bang script — xem muc chan doan (04).');
+  const fbx = 'python rigclaude.py fbx ' + baseOf(rep.file) + '_fixed.glb ' + baseOf(rep.file) + '.fbx --blender "C:\\Program Files\\Blender Foundation\\Blender 4.5\\blender.exe"';
+  $('fixCmds').innerHTML =
+    `<pre id="fixBlock">${esc(lines.join('\n'))}</pre>
+     <p><button class="copy" data-copy-target="fixBlock">Copy tất cả lệnh (1 lần)</button></p>
+     <div class="note">Sau khi chạy lệnh: nạp lại file <code>${esc(baseOf(rep.file))}_fixed.glb</code> (hoặc bản <code>_opt.glb</code>) ở mục 02 rồi bấm "Chạy Auto Test Pro" — bảng so sánh trước/sau hiện ngay bên dưới.</div>
+     <div class="note warn"><b>Chỉ chạy trên máy chủ (không chạy được trong trình duyệt):</b> xuất FBX qua Blender — <code>${esc(fbx)}</code>. Dùng cách 2 (mục 09) để nhờ Muse chạy hộ.</div>` +
+    (manual.length ? `<p class="why">Các lỗi phải sửa tay trong Blender (không có lệnh script): ${esc([...new Set(manual)].join(', '))} — xem cách sửa ở mục 04.</p>` : '');
+});
+function renderCompare(){
+  const el = $('compareTable');
+  if(!prevRun || !lastRun){ el.innerHTML = '<p class="why">Cần ít nhất 2 lần test trên cùng một model (lần trước + lần sau khi sửa) mới hiện bảng so sánh.</p>'; return; }
+  const a = prevRun.rep, b = lastRun.rep;
+  const sa = scoreOf(a.items), sb = scoreOf(b.items);
+  const ga = groupCounts(a.items), gb = groupCounts(b.items);
+  const arrow = (x,y)=> y>x ? ' <span class="good">▲ tốt hơn</span>' : y<x ? ' <span class="bad">▼ tệ hơn</span>' : ' —';
+  el.innerHTML = `<table><tr><th></th><th>Trước (${esc(a.file)})<br><span class="why">${esc(prevRun.time.toLocaleString('vi-VN'))}</span></th><th>Sau (${esc(b.file)})<br><span class="why">${esc(lastRun.time.toLocaleString('vi-VN'))}</span></th></tr>
+    <tr><td><b>Điểm</b></td><td class="num">${a.score}/100</td><td class="num">${b.score}/100${arrow(a.score,b.score)}</td></tr>
+    <tr><td><b>FAIL / WARN / PASS</b></td><td class="num">${sa.f} / ${sa.w} / ${sa.p}</td><td class="num">${sb.f} / ${sb.w} / ${sb.p}</td></tr>
+    ${GROUP_ORDER.map(g=>`<tr><td>Nhóm ${g} — ${GROUP_NAMES[g]}</td><td class="num">${ga[g].f} FAIL · ${ga[g].w} WARN</td><td class="num">${gb[g].f} FAIL · ${gb[g].w} WARN</td></tr>`).join('')}
+  </table><p class="why">So sánh 2 lần test gần nhất. Muốn xem toàn bộ lịch sử: mục 07.</p>`;
+}
+
+/* ---- Doc report JSON ---- */
+$('jsonInput').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    const reps = Array.isArray(data) ? data : [data];
+    if(!reps.length || !reps[0].items) throw new Error('JSON không phải report của rigclaude_test.py (--json).');
+    $('jsonInfo').textContent = 'Đã đọc ' + f.name + ' — ' + reps.length + ' report.';
+    window._jsonReps = reps;
+    if(reps.length > 1){
+      $('jsonPick').innerHTML = 'Chọn report: ' + reps.map((r,i)=>`<button data-jrep="${i}">${esc(r.file||('report '+(i+1)))} — ${r.score}/100</button>`).join(' ');
+      document.querySelectorAll('[data-jrep]').forEach(b=>b.addEventListener('click', ()=>showJsonRep(+b.dataset.jrep)));
+      showJsonRep(0);
+    } else showJsonRep(0);
+  }catch(err){
+    $('jsonInfo').textContent = 'LỖI đọc JSON: ' + err.message;
+  }
+});
+function showJsonRep(i){
+  const rep = window._jsonReps[i];
+  rep.images = rep.images || [];
+  $('jsonResults').innerHTML = `<h3>${esc(rep.file)} — ${rep.score}/100</h3>` + groupTableHtml(rep.items) + itemsTableHtml(rep.items);
+  renderDiagnosis(rep);
+  $('btnFixAll').disabled = false;
+  lastRun = {rep, time: new Date(), file: rep.file, source: 'json'};
+  renderCompare();
+}
+
+/* ---- Lich su (localStorage) ---- */
+const HIST_KEY = 'rigpython_history_v1';
+function loadHistory(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); }catch(e){ return []; } }
+function saveHistory(entry){
+  const h = loadHistory(); h.unshift(entry);
+  try{ localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 30))); }catch(e){}
+}
+function renderHistory(){
+  const h = loadHistory();
+  $('historyTable').innerHTML = h.length
+    ? '<table><tr><th>Ngày giờ</th><th>File</th><th class="num">Điểm</th><th class="num">PASS</th><th class="num">WARN</th><th class="num">FAIL</th><th>Nguồn</th></tr>' +
+      h.map(e=>`<tr><td>${esc(new Date(e.time).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td class="num">${e.score}</td><td class="num good">${e.pass}</td><td class="num warn">${e.warn}</td><td class="num ${e.fail?'bad':''}">${e.fail}</td><td class="why">${esc(e.source||'')}</td></tr>`).join('') + '</table>'
+    : '<p class="why">Chưa có lịch sử test nào.</p>';
+}
+$('btnClearHistory').addEventListener('click', ()=>{
+  localStorage.removeItem(HIST_KEY); renderHistory();
+});
+
+/* ---- Copy ---- */
+document.addEventListener('click', async e=>{
+  const b = e.target.closest('.copy'); if(!b) return;
+  let text = b.dataset.copy;
+  if(b.dataset.copyTarget){ const el = $(b.dataset.copyTarget); text = el ? el.textContent : ''; }
+  if(!text) return;
+  try{ await navigator.clipboard.writeText(text); }
+  catch(err){
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand('copy'); }catch(_){} ta.remove();
+  }
+  const old = b.textContent; b.textContent = 'Đã copy ✓';
+  setTimeout(()=>{ b.textContent = old; }, 1500);
+});
+
+/* ---- Khoi dong ---- */
+renderPySteps(); renderPyFiles(); renderGroupSteps({}); renderHistory();
+initPyodide();
+</script>
+</body>
+</html>
