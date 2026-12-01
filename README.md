@@ -1,9 +1,9 @@
-# BlenderWeb Studio Pro v5.3 — PixiJS Studio Pro Blender
+# BlenderWeb Studio Pro v5.4 — PixiJS Studio Pro Blender
 
 Engine 3D + 2D chạy ngay trong trình duyệt (điện thoại / máy tính): Auto-Rig Pro AI,
 102 clip chuyển động (52 cũ + 50 mới: thêm Idle thở sâu/ngó quanh/mệt/cảnh giác, di chuyển, chiến đấu, võ thuật/wuxia, archetype), trích pose 3D từ video thật
 (MediaPipe), retarget Mixamo / CMU / UniRig / ARP, NLA layers, facial rig giả lập,
-Export Pro (GLB thật + FBX qua Blender), Claude Pro Chat local, và 9 script Python
+Export Pro (GLB thật + FBX qua Blender), Claude Pro Chat local, và 16 script Python
 chạy thật trên Blender 5.1 để ra file FBX thật.
 
 v5.2 thêm: Mocap target Human/Sói/Rồng/Drone + Mocap → IK + Mocap → Object,
@@ -22,6 +22,13 @@ sang model GLB/FBX vừa import, gán làm Idle/Run/Attack mặc định), **Sta
 (Idle→Walk→Run→Jump→Attack, thêm/sửa/xóa state + transition, chạy thử bằng phím
 W/Shift+W/Space/Click + log thời gian thật). Xem mục v5.3 bên dưới.
 
+v5.4 thêm: **Connect MCP Blender** (panel kết nối server mcp-for-blender 2.4.0
+cổng 9876 — đã thử thật trên VM: tạo cube + rig 2 xương, lưu .blend, nhập GLB
+thật 21 xương Mixamo / 37.637 verts, chạy template Claude Python qua MCP) và
+**Claude Python** (8 tác vụ prompt dài: rig, retarget, bake, export FBX, sửa
+khớp, tạo clip, facial, tối ưu &lt;1MB — gọi Claude API thật nếu có key, không
+có key thì dùng 7 template .py có sẵn, không bịa code). Xem mục v5.4 bên dưới.
+
 ## Cấu trúc
 
 ```
@@ -36,8 +43,15 @@ Blender/
     ├── fix_elbow_knee.py                # Sửa khuỷu/gối bị xoắn sau retarget
     ├── glb_to_fbx_blender51.py          # [v5.1] GLB do Studio xuất -> FBX 7.4 thật (bake_anim, --mixamo-names)
     ├── bvh_to_fbx_blender51.py          # [v5.2] BVH -> FBX thật (import BVH, đổi tên Mixamo tùy chọn, xuất FBX bake)
-    └── fbx_ascii_check_blender51.py     # [v5.2] Kiểm file FBX ASCII đầy đủ do Studio xuất bằng Blender thật
-    └── archetype_rigs_blender51.py      # [v5.1] Rig sói 26 xương / rồng 26 xương / drone 14 xương + clip bake thật
+    ├── fbx_ascii_check_blender51.py     # [v5.2] Kiểm file FBX ASCII đầy đủ do Studio xuất bằng Blender thật
+    ├── archetype_rigs_blender51.py      # [v5.1] Rig sói 26 xương / rồng 26 xương / drone 14 xương + clip bake thật
+    ├── claude_python_rig.py             # [v5.4] Template: rig humanoid 22 xương Mixamo + IK + skin ARMATURE_AUTO
+    ├── claude_python_retarget.py        # [v5.4] Template: retarget action theo tên xương, giữ frame
+    ├── claude_python_bake.py            # [v5.4] Template: bake action thành keyframe thật (visual keying)
+    ├── claude_python_fbx_export.py      # [v5.4] Template: xuất FBX 7300 bake_anim, up Z / forward -Y
+    ├── claude_python_fix_joints.py      # [v5.4] Template: sửa khớp bản lề lệch trục về giới hạn sinh lý
+    ├── claude_python_make_clip.py       # [v5.4] Template: tạo clip procedural (wave/idle/run/attack/bow/jump)
+    └── claude_python_optimize.py        # [v5.4] Template: tối ưu mesh <1MB (Decimate + giảm texture + xuất GLB)
 ```
 
 `studio.html` được mở rộng từ file gốc v4.3 (3236 dòng): giữ nguyên toàn bộ hàm/ID
@@ -46,6 +60,80 @@ Video, Blender Python, NLA & Layers, Retarget, Render, thanh công cụ mobile +
 joystick ảo. v5.1 (học từ 2 file user upload `export_fbx.html` + `mcpClaude.html`):
 Export Pro, 3 archetype (sói/rồng/drone), Claude Pro Chat local, Text-to-Motion,
 2 script Python mới.
+
+## v5.4 — mới (2026-12-01, chưa push)
+
+- **Connect MCP Blender (panel mới):** trạng thái kết nối + ô nhập host/port
+  (mặc định localhost:9876) + chọn nơi chạy lệnh (VM Xvfb / PC user). Nút "Kiểm
+  tra kết nối" fetch thật (timeout 3s) và báo kết quả thật — chỉ biết có dịch
+  nào nghe ở cổng đó không, không xác minh được đó có phải MCP (socket JSON,
+  không phải HTTP REST) nên nói rõ, không bao thành công giả. Nút "Lấy thông
+  tin scene" (get_scene_info), "Gửi lệnh bpy" (execute_blender_code), "Tạo rig
+  nhanh" (người 22 xương / sói / rồng / drone — gửi toàn bộ script
+  auto_rig_pro / archetype_rigs qua MCP), "Import GLB vào Blender" (ghi rõ file
+  phải có trên máy chạy Blender), "Chạy script .py" (chọn 1 trong 16 script),
+  "Lưu .blend" + "Xuất FBX 7300" (bake_anim). Lịch sử lệnh MCP có cuộn + xóa +
+  tải .txt. Mục "MCP Bridge qua Muse": sinh đoạn text lệnh để dán sang chat
+  Muse (Muse chạy MCP trên VM rồi trả kết quả). Bảng tham chiếu đầy đủ 12 tool
+  thật (params + bpy + prompt mẫu + trạng thái đã thử/chưa thử từng tool).
+  Hướng dẫn 2 cách chạy đúng theo TRIAL-REPORT (A: VM Muse — Blender 5.1.2 +
+  Xvfb, không dùng `blender -b`; B: PC user — `uvx mcp-for-blender setup` +
+  Start MCP Server, cùng mạng LAN + IP PC), cách xử lý lỗi thường gặp, giao
+  thức JSON-RPC + socket giải thích rõ tại sao web không gọi trực tiếp được,
+  bảo mật (MCP không auth — chỉ mở trong LAN, không mở ra Internet), nhật ký
+  thử thật trích nguyên văn, kịch bản mẫu 1–7, checklist, bảng kết quả kiểm
+  thử để chép tay.
+- **Claude Python (panel mới):** 8 tác vụ prompt dài (rig, retarget, bake,
+  export FBX, sửa khớp, tạo clip procedural từ mô tả tiếng Việt, facial shape
+  keys, tối ưu mesh &lt;1MB) — mỗi prompt có tham số {file}, {bones}, {clip},
+  {extra} điền sẵn từ ô nhập, sửa được. Luồng: chọn tác vụ → điền tham số →
+  "Nhờ Claude sinh script" (gọi API thật `api.anthropic.com/v1/messages` bằng
+  key + model đã lưu ở Settings v5.2; lỗi hiện đúng mã 401/402/403/429/CORS)
+  → script hiện trong ô xem lại → "Kiểm tra cú pháp" (kiểm sơ bộ trong trình
+  duyệt: cân bằng ngoặc + có import bpy — ghi rõ không thay thế
+  py_compile/Blender thật) → "Chạy qua MCP" (sinh lệnh execute_blender_code)
+  hoặc "Tải file .py". Chưa có key thì báo rõ và tự động điền template có
+  sẵn — không bao giờ bịa code Claude. 7 template thật trong scripts/ (804
+  dòng Python, py_compile OK): rig, retarget, bake, fbx_export, fix_joints,
+  make_clip, optimize; tác vụ facial dùng lại facial_shapekeys_blender51.py.
+  Thư viện prompt, cheat sheet bpy (armature/pose bone/action/bake/constraint/
+  shape key), bảng tra tên xương Mixamo 21, bảng đối chiếu tác vụ → template →
+  lệnh chạy, so sánh 3 cách gọi Claude (local / API qua trình duyệt / API qua
+  Muse + Secure Vault), lịch sử Claude Python lưu localStorage (không chứa key).
+- **Kiểm thử MCP thật trên VM (v5.4, 2026-12-01 ~09:12 +07):** Blender 5.1.2
+  GUI dưới Xvfb + venv mcp-for-blender 2.4.0, cổng 9876 (log
+  `server.start() called, running=True`). Kết quả: session MCP init OK, **12
+  tool**; `get_addon_status` lỗi đã biết (`No module named
+  'blender_mcp.config'` — không ảnh hưởng tool chính); `get_scene_info`
+  trước/sau đúng; tạo **V54Cube + V54Rig 2 xương (RootBone/ChildBone)**,
+  lưu **v54-trial-output.blend 94.550 B**; nhập **nhanvat2_Rigged.glb thật:
+  1,82 s trong Blender, Armature 21 xương Mixamo đúng tên, mesh 37.637 verts /
+  50.000 polys** (lần thử trước là 14,19 s — lần này nhanh hơn do cache ấm);
+  chạy template **claude_python_make_clip.py qua MCP: 1,03 s, tạo action
+  wave_proc 60 frame @ 30 fps, 4 xương, 240 lần ghi keyframe**. Kiểm độc lập
+  bằng Blender headless mới mở lại `clip.blend` (3.330.587 B): 5 object
+  (V54Cube, V54Rig 2 xương, Armature 21 xương, tripo mesh 37.637 verts /
+  50.000 polys, Icosphere 42 verts do Blender tự tạo); action
+  `wave_proc.001`: **12 fcurve, 720 keyframe points** (4 xương × 3 trục × 60
+  frame), đường dẫn `pose.bones[...].rotation_euler`. **Lỗi thật tìm được khi
+  thử:** lần chạy template đầu tiên cho **0 xương, 0 keyframe** vì template
+  chọn armature đầu tiên trong scene (V54Rig test 2 xương) thay vì Armature
+  21 xương — đã sửa 3 template (make_clip, bake, fix_joints) sang chế độ
+  chọn armature có nhiều xương Mixamo nhất, chạy lại qua MCP thì ra đúng
+  240 keyframe. Log: `.v54-build/mcp-test-v54.log`,
+  `.v54-build/mcp-test-v54-retest.log`. Blender + Xvfb đã tắt sau khi thử.
+- **Kiểm thử tĩnh v5.4:** studio.html **12.006 dòng / 973.031 B**, 102 clip
+  giữ nguyên, 21 panel (19 cũ + 2 mới), 16 script Python trong PY_SCRIPTS
+  (khớp từng byte với file scripts/), node --check 2 block JS OK, html.parser
+  0 lỗi, py_compile 16/16 OK, hàm/ID gốc còn nguyên, grep key mẫu = 0.
+- **Giới hạn thật v5.4:** panel MCP + Claude Python **chưa kiểm trên trình
+  duyệt thật / điện thoại thật** (cần kiểm sau khi push lên GitHub Pages).
+  Tool `look` + `generate_*` + `search/import_asset` chưa thử trên VM (cần
+  GPU/API key ngoài). Repo blender-3d-plugin (SSobol77) CHƯA THỬ — cấm chạy
+  code của nó khi chưa có xác nhận rõ ràng của user sau khi biết rủi ro; yêu
+  cầu Blender 5.2.0 LTS trong khi VM đang 5.1.2. Chỉ 1 template Claude Python
+  được chạy thật qua MCP trong đợt này (make_clip); 6 template còn lại mới chỉ
+  py_compile OK, chưa chạy thật trong Blender.
 
 ## v5.3 — mới (2026-12-01, chưa push)
 
@@ -171,10 +259,12 @@ Export Pro, 3 archetype (sói/rồng/drone), Claude Pro Chat local, Text-to-Moti
 | Workspace | Nội dung |
 |---|---|
 | Mocap Video | Upload video .mp4/.webm/.mov → MediaPipe PoseLandmarker trích pose 33 điểm từng frame (30 fps) → map về rig 22 xương → clip `VideoMocap`. Đo thật: số frame, presence TB, góc khuỷu/gối min–max, travel cổ tay/bàn chân (m). Xuất BVH + FBX JSON. v5.2: chọn target Human/Sói/Rồng/Drone, Mocap → IK 4 chain, Mocap → Object (JSON/BVH), mục Import chẩn đoán (ghi lại mỗi lần import + tự giải nén GLB meshopt). |
-| Blender Python | 9 script `.py` thật (nội dung giống hệt file trong `scripts/`), nút Copy + Download từng script. |
+| Blender Python | 16 script `.py` thật (nội dung giống hệt file trong `scripts/`), nút Copy + Download từng script. |
 | Export Pro | Preset Unity/Unreal/Mixamo/Blender/Godot, 3 mode GLB (full/rig_only/anim_only) bằng GLTFExporter thật + AnimationClip bake thật, preflight đếm tris thật, lịch sử xuất (localStorage), checklist Mixamo. FBX thật chỉ qua script Blender. |
 | FBX Mọi Cách (v5.2) | 5 đường xuất FBX ghi rõ thật/giả: GLB thật + script Blender; BVH → FBX; FBX ASCII 7.4 đầy đủ (chưa kiểm bằng Blender thật, chỉ kiểm cấu trúc); FBX qua MCP; batch nhiều clip GLB/JSON. |
 | Blender MCP (v5.2) | Cài đặt `uvx mcp-for-blender setup`, kiểm tra :9876 thật (timeout 2s), Command Builder 12 tool thật (bpy + JSON `{type, params}` + prompt Claude). Web trên điện thoại không gọi trực tiếp được MCP. |
+| Connect MCP Blender (v5.4) | Panel kết nối server mcp-for-blender 2.4.0: kiểm tra host:port thật, sinh lệnh get_scene_info / execute_blender_code / tạo rig nhanh / import GLB / chạy script .py / lưu .blend / xuất FBX, log lịch sử + tải .txt, cầu nối Muse, hướng dẫn 2 cách chạy (VM Xvfb + PC), bảng tham chiếu 12 tool, kịch bản 1–7, FAQ, bảo mật. Đã thử thật trên VM (cube + rig 2 xương, nhập GLB 21 xương). |
+| Claude Python (v5.4) | 8 tác vụ prompt dài (rig, retarget, bake, FBX, sửa khớp, tạo clip, facial, tối ưu <1MB): gọi Claude API thật nếu có key (lỗi hiện đúng mã), không có key thì dùng 7 template .py thật (804 dòng, py_compile OK), kiểm cú pháp sơ bộ, chạy qua MCP, tải .py, lịch sử localStorage. |
 | ARP AI+ (v5.2) | Ngón tay 30, mắt, twist, pole, IK/FK switch, stretchy IK, mirror pose, symmetrize weights (heuristic), corrective shape keys giả lập. Xương thật trong `auto_rig_pro_blender51.py` (72 xương). |
 | Claude Pro Chat | Chat local rule-based (KHÔNG gọi API Claude, KHÔNG cần key) + mục Settings gọi Claude API thật (tùy chọn, nhập key, chỉ lưu localStorage): nhận từ khóa sói/rồng/drone/người → chọn archetype + clip + sinh script bpy. Text-to-Motion: từ khóa Việt/Anh → clip. Nút Push bpy → Blender MCP gọi fetch thật (timeout 2s) và báo thật khi không thấy MCP. |
 | Motion Library | 102 clip (52 cũ + 50 mới v5.3: 8 Idle, 7 di chuyển, 12 chiến đấu, 6 võ thuật, 4 cảm xúc/hành động, 5 archetype), mỗi clip có mô tả chuyển động dài bằng tiếng Việt + keyframe thật bằng xoay xương (sin/cos + phase đặc biệt). |

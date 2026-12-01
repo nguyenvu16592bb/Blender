@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BlenderWeb Studio Pro v5.3 — PixiJS Studio Pro Blender</title>
+<title>BlenderWeb Studio Pro v5.4 — PixiJS Studio Pro Blender</title>
 <style>
   :root { --orange: #ea7600; --dark: #1a1a1a; --panel: #232323; --text: #e8e8e8; --muted: #a8a8a8; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -50,7 +50,7 @@
 <body>
 <header>
   <nav class="nav">
-    <div class="logo"><span class="logo-mark">🌀</span> BlenderWeb <span style="color:var(--orange)">Studio Pro v5.3</span></div>
+    <div class="logo"><span class="logo-mark">🌀</span> BlenderWeb <span style="color:var(--orange)">Studio Pro v5.4</span></div>
     <a class="navlink" href="#features">Features</a>
     <a class="navlink" href="#motion">Motion Library</a>
     <a class="navlink" href="#python">Blender Python</a>
@@ -63,16 +63,16 @@
 
 <div class="hero">
   <h1>PixiJS Studio Pro <span>Blender</span><br> Rig · Animation · Mocap Video</h1>
-  <p>Engine 3D + 2D chạy ngay trong trình duyệt điện thoại: Auto-Rig Pro AI, 102 clip chuyển động (thêm Idle, chiến đấu, võ thuật/wuxia, archetype), trích pose 3D từ video thật bằng MediaPipe, retarget Mixamo / CMU / UniRig, Export Pro GLB thật + FBX qua Blender, Claude Pro Chat local + API thật (tùy chọn), FBX Mọi Cách, Blender MCP, ARP AI+, import GLB nén meshopt tự giải nén, và 9 script Python chạy thật trên Blender 5.1.</p>
+  <p>Engine 3D + 2D chạy ngay trong trình duyệt điện thoại: Auto-Rig Pro AI, 102 clip chuyển động (thêm Idle, chiến đấu, võ thuật/wuxia, archetype), trích pose 3D từ video thật bằng MediaPipe, retarget Mixamo / CMU / UniRig, Export Pro GLB thật + FBX qua Blender, Claude Pro Chat local + API thật (tùy chọn), FBX Mọi Cách, Blender MCP, ARP AI+, import GLB nén meshopt tự giải nén, Connect MCP Blender (đã thử thật trên VM), Claude Python (8 tác vụ, API thật hoặc template), và 16 script Python chạy thật trên Blender 5.1.</p>
   <div class="cta">
-    <a class="btn" href="studio.html">▶ Mở Studio Pro v5.3</a>
+    <a class="btn" href="studio.html">▶ Mở Studio Pro v5.4</a>
     <a class="btn ghost" href="#python">Xem script Blender Python</a>
   </div>
   <div class="badges">
     <span class="badge">🎬 102 clip procedural</span>
     <span class="badge">📹 Mocap video MediaPipe 33 điểm</span>
     <span class="badge">🦴 Rig 22 xương + IK 2-bone</span>
-    <span class="badge">🐍 9 script Blender 5.1</span>
+    <span class="badge">🐍 16 script Blender 5.1</span>
     <span class="badge">📦 Import GLB meshopt</span>
     <span class="badge">📱 Chạy tốt trên điện thoại</span>
     <span class="badge">🆓 Miễn phí — chạy trên GitHub Pages</span>
@@ -87,7 +87,7 @@
     <div class="card"><div class="icon">🦴</div><h3>Rigging &amp; IK</h3><p>Two-bone IK giải tích cho chân và tay, pole target chống xoay gối/khuỷu, điều khiển trực tiếp bằng gizmo 3D.</p></div>
     <div class="card"><div class="icon">🎞️</div><h3>Animation</h3><p>Dope Sheet, Graph Editor (F-Curve Bezier/Linear/Bounce/Constant), Auto-Key, NLA layers với blend weight thật, facial rig 12 slider.</p></div>
     <div class="card"><div class="icon">📹</div><h3>Mocap Video</h3><p>Upload video .mp4/.webm/.mov, MediaPipe trích pose 33 điểm từng frame, đo presence, góc khuỷu/gối, travel tay/chân, xuất BVH + FBX JSON.</p></div>
-    <div class="card"><div class="icon">🐍</div><h3>Blender Python 5.1</h3><p>9 script .py chạy thật: auto-rig 72 xương, BVH → FBX retarget, import mocap video, sửa khuỷu/gối bị xoắn, GLB → FBX thật, rig sói/rồng/drone, BVH → FBX thẳng, kiểm FBX ASCII đầy đủ.</p></div>
+    <div class="card"><div class="icon">🐍</div><h3>Blender Python 5.1</h3><p>16 script .py chạy thật: auto-rig 72 xương, BVH → FBX retarget, import mocap video, sửa khuỷu/gối bị xoắn, GLB → FBX thật, rig sói/rồng/drone, BVH → FBX thẳng, kiểm FBX ASCII đầy đủ, + 7 template Claude Python (rig, retarget, bake, FBX, sửa khớp, tạo clip, tối ưu &lt;1MB).</p></div>
     <div class="card"><div class="icon">📦</div><h3>Export Pro</h3><p>Preset Unity/Unreal/Mixamo/Blender/Godot, 3 mode GLB (full/rig_only/anim_only) bằng GLTFExporter thật, preflight đếm tris thật, lịch sử xuất. FBX thật chỉ qua script Blender — không quảng cáo FBX ASCII là Mixamo-ready.</p></div>
     <div class="card"><div class="icon">💬</div><h3>Claude Pro Chat (local)</h3><p>Chat rule-based trên máy: gõ “sói chạy”, “rồng bay”, “drone quét” để chọn archetype + clip + sinh script bpy. Không gọi API, không cần key. Text-to-Motion map từ khóa Việt/Anh sang clip. v5.2: mục Settings gọi Claude API thật (nhập key, chỉ lưu localStorage).</p></div>
     <div class="card"><div class="icon">🔄</div><h3>Retarget</h3><p>Map xương theo tên cho Mixamo 65, CMU 31, UniRig 34, ARP 22 — đo travel trước/sau và cảnh báo limb-dead.</p></div>
@@ -95,6 +95,8 @@
     <div class="card"><div class="icon">📦</div><h3>FBX Mọi Cách (v5.2)</h3><p>5 đường xuất FBX ghi rõ thật/giả: GLB thật + script Blender, BVH → FBX, FBX ASCII 7.4 đầy đủ (chưa kiểm bằng Blender thật, chỉ kiểm cấu trúc), FBX qua MCP, batch nhiều clip.</p></div>
     <div class="card"><div class="icon">📊</div><h3>Animation Table + State Machine (v5.3)</h3><p>Bảng Dope Sheet liệt kê 102 clip: tìm kiếm/lọc/sắp xếp, playlist, xuất batch, thêm vào NLA, timeline scrub + blend. Xem animation GLB + FBX (FBXLoader r128). State Machine Idle→Walk→Run→Jump→Attack, chạy thử bằng phím W/Shift+W/Space/Click. Mocap lưu thành clip, blend bằng slider, retarget sang model GLB/FBX.</p></div>
     <div class="card"><div class="icon">🔌</div><h3>Blender MCP (v5.2)</h3><p>Theo README repo ahujasid/mcp-for-blender: cài bằng <code>uvx mcp-for-blender setup</code>, kiểm tra :9876 thật, Command Builder cho 12 tool thật.</p></div>
+    <div class="card"><div class="icon">🔗</div><h3>Connect MCP Blender (v5.4)</h3><p>Panel kết nối server mcp-for-blender 2.4.0 cổng 9876: kiểm tra thật, sinh lệnh get_scene_info / bpy / tạo rig / import GLB / chạy script / lưu .blend / xuất FBX, log lịch sử, cầu nối Muse. Đã thử thật trên VM: cube + rig 2 xương, nhập GLB 21 xương Mixamo.</p></div>
+    <div class="card"><div class="icon">🐍</div><h3>Claude Python (v5.4)</h3><p>8 tác vụ prompt dài (rig, retarget, bake, FBX, sửa khớp, tạo clip, facial, tối ưu &lt;1MB): gọi Claude API thật nếu có key, không có key thì dùng 7 template .py thật — kiểm cú pháp, chạy qua MCP, tải .py.</p></div>
     <div class="card"><div class="icon">🤖</div><h3>ARP AI+ (v5.2)</h3><p>Ngón tay 30 xương, mắt, twist, pole target, IK/FK switch, stretchy IK, mirror pose, symmetrize weights, corrective shape keys.</p></div>
     <div class="card"><div class="icon">📥</div><h3>Import GLB meshopt (v5.2)</h3><p>File gltfpack nén meshopt được giải nén tự động trước khi nạp (MeshoptDecoder CDN 0.25) + dequantize normal BYTE → float32. Mục Import chẩn đoán ghi lại mỗi lần import.</p></div>
     <div class="card"><div class="icon">📱</div><h3>Mobile-first</h3><p>Nút Play/Pause/Prev/Next to, joystick ảo chạm để xoay camera, toàn bộ UI dùng được trên điện thoại Android.</p></div>
@@ -117,7 +119,7 @@
 
 <section id="python">
   <h2>Blender Python — từ web ra FBX thật</h2>
-  <p class="sub">Web chỉ làm được tới JSON/BVH — file .fbx thật phải do Blender xuất. 9 script trong tab “Blender Python” của Studio (và thư mục <code>scripts/</code>) làm đúng việc đó:</p>
+  <p class="sub">Web chỉ làm được tới JSON/BVH — file .fbx thật phải do Blender xuất. 16 script trong tab “Blender Python” của Studio (và thư mục <code>scripts/</code>) làm đúng việc đó:</p>
   <div class="steps">
     <div class="step"><b>1. auto_rig_pro_blender51.py</b> — tạo armature 72 xương cho nhân vật cao 1.8 m, skin heatmap (Automatic Weights), IK chân/tay. Chạy: <code>blender --background --python auto_rig_pro_blender51.py -- --mesh nhanvat.fbx</code></div>
     <div class="step"><b>2. bvh_to_fbx_mocap.py</b> — import BVH (CMU/mocap) → retarget theo tên xương → xuất FBX animation. Chạy: <code>blender --background --python bvh_to_fbx_mocap.py -- --bvh in.bvh --rig arp_rig_72.blend --out out.fbx</code></div>
@@ -135,7 +137,7 @@
   <h2>So sánh nhanh</h2>
   <p class="sub">Studio Pro v5 đặt cạnh Blender desktop và các tool mocap video phổ biến.</p>
   <table>
-    <tr><th>Tính năng</th><th>Studio Pro v5.3 (web)</th><th>Blender 5.1 desktop</th><th>Tool mocap video khác</th></tr>
+    <tr><th>Tính năng</th><th>Studio Pro v5.4 (web)</th><th>Blender 5.1 desktop</th><th>Tool mocap video khác</th></tr>
     <tr><td>Chạy trên điện thoại</td><td class="yes">✔ Có (GitHub Pages)</td><td>✗ Không</td><td>Thường không</td></tr>
     <tr><td>Auto-rig AI trên web</td><td class="yes">✔ 22 xương + skin</td><td>Cần add-on</td><td>✗ Không</td></tr>
     <tr><td>Trích pose từ video</td><td class="yes">✔ MediaPipe 33 điểm</td><td>Cần add-on ngoài</td><td>✔ Có</td></tr>
@@ -148,7 +150,7 @@
 
 <section id="community">
   <h2>Community &amp; Download</h2>
-  <p class="sub">Studio Pro v5.3 là một file HTML duy nhất (<code>studio.html</code>) + 9 script Python trong <code>scripts/</code>. Tải cả thư mục về, mở <code>index.html</code> để xem trang giới thiệu, mở <code>studio.html</code> để làm việc.</p>
+  <p class="sub">Studio Pro v5.4 là một file HTML duy nhất (<code>studio.html</code>) + 16 script Python trong <code>scripts/</code>. Tải cả thư mục về, mở <code>index.html</code> để xem trang giới thiệu, mở <code>studio.html</code> để làm việc.</p>
   <div class="cta" style="display:flex;gap:12px;flex-wrap:wrap">
     <a class="btn" href="studio.html">▶ Mở Studio Pro v5.2</a>
     <a class="btn ghost" href="scripts/auto_rig_pro_blender51.py">🐍 auto_rig_pro_blender51.py</a>
