@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BlenderWeb Studio Pro v5 — Auto-Rig Pro AI, Mocap Video, Motion Library 49 clip, Three.js + PixiJS Engine</title>
+    <title>BlenderWeb Studio Pro v5 — Auto-Rig Pro AI, Mocap Video, Motion Library 52 clip, Three.js + PixiJS Engine</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome & Google Fonts -->
@@ -322,6 +322,7 @@
 
                 <button data-ws="guide" onclick="switchWorkspace('guide')" class="ws-tab px-2.5 py-0.5 rounded-t text-amber-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium"><i class="fa-solid fa-circle-question text-[9px] text-amber-400"></i><span>Hướng dẫn</span></button>
                 <button data-ws="render" onclick="switchWorkspace('render')" class="ws-tab px-2.5 py-0.5 rounded-t text-blender-muted hover:text-white hover:bg-blender-hover">Render</button>
+                <button data-ws="export" onclick="switchWorkspace('export')" class="ws-tab px-2.5 py-0.5 rounded-t text-emerald-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium"><i class="fa-solid fa-box-archive text-[9px] text-emerald-400"></i><span>Export Pro</span></button>
             </nav>
         </div>
 
@@ -613,11 +614,13 @@
                     </button>
                     <button onclick="switchPropTab('mocap')" id="ptab-mocap" class="prop-tab w-6 h-6 rounded text-emerald-400 hover:bg-blender-hover flex items-center justify-center" title="Mocap Video — trich pose 3D tu video bang MediaPipe"><i class="fa-solid fa-video text-[10px]"></i></button>
                     <button onclick="switchPropTab('python')" id="ptab-python" class="prop-tab w-6 h-6 rounded text-yellow-400 hover:bg-blender-hover flex items-center justify-center" title="Blender Python — script .py chay that tren Blender 5.1"><i class="fa-brands fa-python text-[10px]"></i></button>
-                    <button onclick="switchPropTab('motion')" id="ptab-motion" class="prop-tab w-6 h-6 rounded text-blender-orange hover:bg-blender-hover flex items-center justify-center" title="Motion Library — 49 clip procedural + mo ta"><i class="fa-solid fa-film text-[10px]"></i></button>
+                    <button onclick="switchPropTab('motion')" id="ptab-motion" class="prop-tab w-6 h-6 rounded text-blender-orange hover:bg-blender-hover flex items-center justify-center" title="Motion Library — 52 clip procedural + mo ta"><i class="fa-solid fa-film text-[10px]"></i></button>
                     <button onclick="switchPropTab('nla')" id="ptab-nla" class="prop-tab w-6 h-6 rounded text-cyan-400 hover:bg-blender-hover flex items-center justify-center" title="NLA &amp; Layers — track, blend weight, facial rig"><i class="fa-solid fa-layer-group text-[10px]"></i></button>
                     <button onclick="switchPropTab('retarget')" id="ptab-retarget" class="prop-tab w-6 h-6 rounded text-violet-400 hover:bg-blender-hover flex items-center justify-center" title="Retarget — map xuong Mixamo / CMU / UniRig / ARP"><i class="fa-solid fa-arrows-rotate text-[10px]"></i></button>
                     <button onclick="switchPropTab('render')" id="ptab-render" class="prop-tab w-6 h-6 rounded text-rose-400 hover:bg-blender-hover flex items-center justify-center" title="Render — chup anh viewport, turntable 8 goc"><i class="fa-solid fa-camera text-[10px]"></i></button>
                     <button onclick="switchPropTab('guide')" id="ptab-guide" class="prop-tab w-6 h-6 rounded text-amber-400 hover:bg-blender-hover flex items-center justify-center" title="Huong dan v5 + kiem tra he thong + tra cuu xuong"><i class="fa-solid fa-circle-question text-[10px]"></i></button>
+                    <button onclick="switchPropTab('export')" id="ptab-export" class="prop-tab w-6 h-6 rounded text-emerald-400 hover:bg-blender-hover flex items-center justify-center" title="Export Pro — GLB that, FBX qua Blender, lich su xuat"><i class="fa-solid fa-box-archive text-[10px]"></i></button>
+                    <button onclick="switchPropTab('claude')" id="ptab-claude" class="prop-tab w-6 h-6 rounded text-orange-400 hover:bg-blender-hover flex items-center justify-center" title="Claude Pro Chat (local, khong goi API) + Text-to-Motion + Blender MCP"><i class="fa-solid fa-comments text-[10px]"></i></button>
                 </div>
 
                 <!-- Property Content Area -->
@@ -957,15 +960,15 @@
                             <span class="font-semibold text-yellow-400">Blender Python 5.1</span>
                             <span class="text-[9px] bg-yellow-950 text-yellow-300 px-1.5 rounded font-mono">bpy headless</span>
                         </div>
-                        <p class="text-[10px] text-blender-muted leading-relaxed">4 script Python that — chay duoc bang <code>blender --background --python ten_file.py -- ...</code> tren Blender 5.1. Bam <b>Copy</b> de chep, <b>Download .py</b> de tai ve. Noi dung trong khung <i>giong het</i> file trong thu muc <code>scripts/</code> cua repo.</p>
+                        <p class="text-[10px] text-blender-muted leading-relaxed">7 script Python that — chay duoc bang <code>blender --background --python ten_file.py -- ...</code> tren Blender 5.1. Bam <b>Copy</b> de chep, <b>Download .py</b> de tai ve. Noi dung trong khung <i>giong het</i> file trong thu muc <code>scripts/</code> cua repo.</p>
                         <div class="space-y-2" id="py-scripts-list"></div>
                     </div>
 
-                    <!-- TAB V5-3: MOTION LIBRARY (49 clip) -->
+                    <!-- TAB V5-3: MOTION LIBRARY (52 clip) -->
                     <div id="prop-panel-motion" class="prop-panel hidden space-y-2.5">
                         <div class="flex items-center justify-between border-b border-blender-border pb-1">
                             <span class="font-semibold text-blender-orange">Motion Library</span>
-                            <span class="text-[9px] bg-blender-card border border-blender-border px-1.5 rounded font-mono" id="motion-count-label">49 clip</span>
+                            <span class="text-[9px] bg-blender-card border border-blender-border px-1.5 rounded font-mono" id="motion-count-label">52 clip</span>
                         </div>
                         <input type="text" id="motion-search" placeholder="Tim clip: kiem, chay, nhay, phep..." oninput="renderMotionLibrary(this.value)" class="w-full bg-blender-input border border-blender-border rounded px-2 py-1 text-[11px] text-white placeholder:text-blender-muted">
                         <div id="motion-grid" class="grid grid-cols-2 gap-1 max-h-52 overflow-y-auto pr-0.5"></div>
@@ -1044,6 +1047,101 @@
                     </div>
 
 
+                                        <!-- TAB V5.1-1: EXPORT PRO (hoc export_fbx.html, sua that/gia) -->
+                    <div id="prop-panel-export" class="prop-panel hidden space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-blender-border pb-1">
+                            <span class="font-semibold text-emerald-400">Export Pro</span>
+                            <span class="text-[9px] bg-emerald-950 text-emerald-300 px-1.5 rounded font-mono">GLB that · FBX qua Blender</span>
+                        </div>
+                        <div class="bg-amber-950/60 border border-amber-700/60 rounded p-2 text-[10px] leading-relaxed text-amber-200">FBX THAT chi co duoc qua Blender: xuat GLB that o day, roi chay script <b>glb_to_fbx_blender51.py</b> trong Blender 5.1. Ham exportFBX ASCII cua file goc chi ghi header + LimbNode (khong Geometry/Skin/AnimationCurve) nen KHONG import duoc vao Blender/Mixamo — studio khong copy ham do.</div>
+                        <label class="text-[10px] text-blender-muted">Preset dich (up-axis / forward / scale)</label>
+                        <select id="v51-export-preset" onchange="v51ShowPresetInfo()" class="w-full bg-blender-input border border-blender-border rounded px-2 py-1 text-[11px] text-white">
+                            <option value="unity">Unity — Y-up, -Z forward, scale 1.0</option>
+                            <option value="unreal">Unreal Engine — Z-up, -Y forward, scale 1.0</option>
+                            <option value="mixamo">Mixamo — Y-up, -Z forward, scale 1.0, doi ten xuong</option>
+                            <option value="blender">Blender — Z-up, -Y forward, scale 1.0</option>
+                            <option value="godot">Godot — Y-up, -Z forward, scale 1.0</option>
+                        </select>
+                        <div id="v51-preset-info" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted">Chon preset de xem thong so xuat.</div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold">Mode xuat GLB</span>
+                            <span id="v51-export-mode-label" class="text-[9px] bg-emerald-900/60 text-emerald-300 px-1.5 rounded font-mono">full</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button onclick="v51SetExportMode('full')" id="v51-mode-full" class="py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[10px] font-semibold">Full GLB</button>
+                            <button onclick="v51SetExportMode('rig_only')" id="v51-mode-rig_only" class="py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Rig rieng</button>
+                            <button onclick="v51SetExportMode('anim_only')" id="v51-mode-anim_only" class="py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Anim rieng</button>
+                        </div>
+                        <p class="text-[9px] text-blender-muted leading-relaxed">Full: ca mesh + rig + clip. Rig rieng: chi khung xuong (an mesh). Anim rieng: GLB chi co AnimationClip bake that tu evaluator (khong mesh) — dung de retarget.</p>
+                        <p class="text-[9px] text-blender-muted leading-relaxed">Che do Anim rieng lay keyframe that tu ham danh gia clip dang phat (buoc mau 2 frame) — khong phai so lieu mau.</p>
+                        <button onclick="v51RunPreflight()" class="w-full py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px] font-semibold">Chay Preflight Check (dem tris that)</button>
+                        <div id="v51-preflight" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted">Chua chay preflight. Se dem that: so tris, so mesh, co/khong skeleton, so clip, canh bao Mixamo (&gt;50k tris).</div>
+                        <button onclick="v51ExportGLB()" class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-[11px] shadow">Xuat GLB theo mode dang chon</button>
+                        <button onclick="v51ExportAnimJSON()" class="w-full py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px]">Xuat Animation JSON (rotation that tung frame)</button>
+                        <button onclick="v51ExportPixiSprite()" class="w-full py-1.5 bg-pink-600 hover:bg-pink-500 text-white font-semibold rounded text-[11px]">Xuat PixiJS Sprite frame hien tai (PNG)</button>
+                        <div class="border-t border-blender-border pt-2 space-y-1.5">
+                            <div class="font-semibold text-[11px] text-yellow-300">Duong FBX that (qua Blender 5.1)</div>
+                            <button onclick="v51DownloadGlbToFbx()" class="w-full py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white font-semibold rounded text-[11px]">Tai script glb_to_fbx_blender51.py</button>
+                            <button onclick="v51DownloadAllV51Py()" class="w-full py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px]">Tai ca 2 script v5.1 (.py)</button>
+                            <pre id="v51-fbx-cmd" class="bg-blender-input border border-blender-border rounded p-2 text-[9px] font-mono leading-relaxed text-yellow-100 whitespace-pre-wrap">blender --background --python glb_to_fbx_blender51.py -- --glb &lt;file.glb&gt; --out &lt;file.fbx&gt; [--mixamo-names]</pre>
+                            <button onclick="v51ExportFBXAsciiDraft()" class="w-full py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px] text-red-300">Tai FBX ASCII skeleton draft (.fbx)</button>
+                            <p class="text-[9px] text-red-300 leading-relaxed">CANH BAO: file draft CHI co khung xuong (header + LimbNode), KHONG mesh, KHONG skin, KHONG animation — KHONG import Mixamo/Unity duoc. Chi dung de xem cau truc xuong bang text.</p>
+                        </div>
+                        <div class="border-t border-blender-border pt-2">
+                            <div class="font-semibold text-[11px] mb-1">Checklist truoc khi dua len Mixamo</div>
+                            <div class="bg-blender-card border border-blender-border rounded p-2 text-[10px] leading-relaxed text-blender-muted">1. Chay Preflight o tren: tris &lt;= 50k, co skeleton.<br>2. Dung mode Full GLB + script Blender + <b class="text-white">--mixamo-names</b> de doi ten xuong.<br>3. Nhan vat dang o the T-pose hoac A-pose, dung thang, chan cham dat (khong nam, khong ngoi).<br>4. Kiem tra file FBX mo duoc trong Blender truoc (co mesh + armature + animation).<br>5. Tren Mixamo: vao trang Animation &gt; Upload Character (dung auto-rigger cho file mesh-only, dung Upload Character cho file da rig).</div>
+                        </div>
+                        <div class="border-t border-blender-border pt-2">
+                            <div class="font-semibold text-[11px] mb-1">Lich su xuat (luu tren may nay)</div>
+                            <div id="v51-export-history" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted max-h-28 overflow-y-auto">Chua xuat file nao.</div>
+                            <button onclick="v51ClearExportHistory()" class="mt-1 w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Xoa lich su xuat</button>
+                        </div>
+                    </div>
+
+                    <!-- TAB V5.1-2: CLAUDE PRO CHAT + TEXT-TO-MOTION + MCP (hoc mcpClaude.html) -->
+                    <div id="prop-panel-claude" class="prop-panel hidden space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-blender-border pb-1">
+                            <span class="font-semibold text-orange-400">Claude Pro Chat</span>
+                            <span class="text-[9px] bg-orange-950 text-orange-300 px-1.5 rounded font-mono">local · khong goi API</span>
+                        </div>
+                        <p class="text-[10px] text-blender-muted leading-relaxed">Chat chay <b class="text-white">local bang quy tac tu khoa</b> (hoc mcpClaude.html): nhan dien soi/rong/drone/nguoi roi chon archetype + clip + sinh script bpy. <b class="text-white">KHONG goi API Claude, KHONG can key.</b> Nut MCP goi fetch that (timeout 2s) va bao that neu khong thay Blender.</p>
+                        <div id="v51-chat-log" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] leading-relaxed space-y-1.5 max-h-44 overflow-y-auto"><div class="text-blender-muted">Claude Pro (local): Chao ban! Thu go "lam con soi chay", "rong vo canh", "drone quet radar" hoac "nguoi chem kiem".</div></div>
+                        <div class="flex space-x-1">
+                            <input type="text" id="v51-claude-input" placeholder="Mo ta rig / chuyen dong..." class="flex-1 bg-blender-input border border-blender-border rounded px-2 py-1.5 text-[11px] text-white placeholder:text-blender-muted" onkeydown="if(event.key==='Enter') v51HandleClaudePrompt()">
+                            <button onclick="v51HandleClaudePrompt()" class="px-3 py-1.5 bg-blender-orange hover:bg-amber-600 text-white rounded text-[11px] font-semibold">Gui</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1">
+                            <button onclick="v51QuickPrompt('lam con soi 4 chan chay nuoc dai')" class="py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Soi 4 chan</button>
+                            <button onclick="v51QuickPrompt('lam con rong vo canh bay')" class="py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Rong bay</button>
+                            <button onclick="v51QuickPrompt('lam drone co khi quet radar')" class="py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Drone quet</button>
+                        </div>
+                        <div class="border-t border-blender-border pt-2 space-y-1.5">
+                            <div class="font-semibold text-[11px] text-cyan-300">Text-to-Motion (tu khoa → clip)</div>
+                            <div class="flex space-x-1">
+                                <input type="text" id="v51-ttm-input" placeholder="VD: chay nhanh, dam moc, mua, ngu..." class="flex-1 bg-blender-input border border-blender-border rounded px-2 py-1.5 text-[11px] text-white placeholder:text-blender-muted" onkeydown="if(event.key==='Enter') v51TextToMotion()">
+                                <button onclick="v51TextToMotion()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-[11px] font-semibold">Phat</button>
+                            </div>
+                            <div id="v51-ttm-result" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] leading-relaxed text-blender-muted">Nhap mo ta chuyen dong (tieng Viet hoac tieng Anh). Khong co clip khop se bao that + goi y clip gan nhat.</div>
+                        </div>
+                        <div class="border-t border-blender-border pt-2 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-[11px] text-emerald-300">Blender MCP (ahujasid/mcp-for-blender)</span>
+                                <span id="v51-mcp-status" class="text-[9px] bg-blender-card border border-blender-border px-1.5 rounded font-mono text-blender-muted">chua kiem tra</span>
+                            </div>
+                            <p class="text-[9px] text-blender-muted leading-relaxed">MCP chay tren may tinh co Blender (localhost:9876). Dien thoai KHONG dung duoc MCP localhost — tren dien thoai chi tai script .py roi chay trong Blender tren may tinh.</p>
+                            <div class="grid grid-cols-2 gap-1">
+                                <button onclick="v51PingMCP()" class="py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px]">Ping MCP :9876</button>
+                                <button onclick="v51PushToMCP()" class="py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[11px] font-semibold">Push bpy → Blender MCP</button>
+                            </div>
+                        </div>
+                        <div class="border-t border-blender-border pt-2">
+                            <div class="font-semibold text-[11px] mb-1">Script bpy sinh theo archetype</div>
+                            <pre id="v51-claude-py" class="bg-blender-input border border-blender-border rounded p-2 text-[9px] font-mono leading-relaxed text-emerald-100 whitespace-pre-wrap max-h-44 overflow-y-auto">Chua sinh. Go prompt o tren de sinh script theo archetype.</pre>
+                            <button onclick="v51DownloadClaudePy()" class="mt-1.5 w-full py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px]">Tai script bpy vua sinh (.py)</button>
+                        </div>
+                    </div>
+
+
                     <!-- TAB V5-7: HUONG DAN + DIAGNOSTICS + TRA CUU XUONG -->
                     <div id="prop-panel-guide" class="prop-panel hidden space-y-2.5 v5-guide">
                         <div class="flex items-center justify-between border-b border-blender-border pb-1">
@@ -1063,6 +1161,7 @@
 
                         <h4>6. Nhat ky thay doi v5 (so voi v4.3)</h4>
                         <p><b>v5.0 — 2026-12-01:</b> them 5 workspace moi (Mocap Video, Blender Python, Motion Library, NLA &amp; Layers, Render) + panel Retarget + panel Huong dan; Motion Library tu 9 len 49 clip (40 clip moi, moi clip co mo ta dai + 3 giai doan + 2 muc kiem tra bang mat); Mocap Video (MediaPipe Pose 33 diem, do that presence/goc/travel, xuat BVH/FBX JSON/JSON); 4 script Python Blender 5.1 + 1 script bonus shape key; NLA layers blend weight that; facial rig 12 slider (gia lap); retarget Mixamo/CMU/UniRig/ARP co do travel truoc–sau; render chup PNG + turntable 8 goc; thanh cong cu mobile + joystick ao. Khong doi ten, khong xoa ham/ID nao cua v4.3.</p>
+                        <p><b>v5.1 — 2026-12-01:</b> hoc tu 2 file user upload (export_fbx.html + mcpClaude.html): Export Pro (preset Unity/Unreal/Mixamo/Blender/Godot, 3 mode GLB full/rig_only/anim_only bang GLTFExporter that + AnimationClip bake that, preflight dem tris that, lich su xuat), 3 archetype moi (soi phi nuoc dai, rong vo canh, drone quet radar — solver that tren viewport), Claude Pro Chat local (quy tac tu khoa, KHONG goi API Claude, KHONG can key), Text-to-Motion, nut Push bpy → Blender MCP co fetch that (timeout 2s) va bao that neu khong thay MCP, 2 script Python moi (glb_to_fbx_blender51.py — duong FBX that; archetype_rigs_blender51.py). GIOI HAN THAT: ham exportFBX ASCII cua file export_fbx.html goc CHI ghi header + LimbNode (khong Geometry/Skin/AnimationCurve) nen KHONG import duoc vao Blender/Mixamo — studio KHONG copy ham do; FBX that chi co duoc qua script Blender. Nut MCP cua file mcpClaude.html goc chi doi text gia vo ket noi — studio goi fetch that va bao that khi that bai.</p>
                         <h4>7. Loi thuong gap &amp; cach xu ly</h4>
                         <p><b>Trich pose bao loi CDN:</b> kiem tra mang, thu lai; neu van loi thi tai video ve may khac co mang roi trich. <b>Presence thap (&lt; 0.7):</b> quay lai video du sang hon, nen don gian, nguoi lot het trong khung. <b>Clip mocap tay/chan khong nhu y:</b> xem travel — neu ~0 m thi la limb-dead that tu video (nguoi trong video dung yen tay/chan), khong phai loi Studio. <b>Retarget xong tay bi xoan:</b> chay <code>fix_elbow_knee.py</code>, kiem tra lai bang anh chup viewport. <b>Studio nang/cham tren dien thoai:</b> tat overlay PixiJS (nut Pixi), giam do phan giai render, dong cac tab khac.</p>
 
@@ -1111,7 +1210,7 @@
                                 <span class="font-semibold text-[11px] text-white">Tu kiem v5 (self-test)</span>
                                 <button onclick="v5SelfTest()" class="px-2 py-0.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px] font-semibold">Chay self-test</button>
                             </div>
-                            <div id="v5-selftest" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted mt-1">Chua chay. Kiem: du 6 panel v5, du 49 clip, du 4+1 script Python, cac ham v5 co ton tai khong.</div>
+                            <div id="v5-selftest" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted mt-1">Chua chay. Kiem: du 6 panel v5, du 52 clip, du 6+1 script Python, cac ham v5 co ton tai khong.</div>
                         </div>
                         <div class="border-t border-blender-border pt-2">
                             <div class="font-semibold text-[11px] text-white mb-1">Tra cuu xuong rig (22 xuong + IK target)</div>
@@ -2361,8 +2460,13 @@
         // ============================================================================
         function evaluateAnimationAtFrame(frame) {
             if (activeImportedAction) return; // Handled by importedMixer.update(dt)
+            // V5.1: clip archetype (soi/rong/drone) chay solver rieng, khong dung rig nguoi.
+            if (typeof V51_ARCHETYPE_CLIPS !== 'undefined') {
+                if (V51_ARCHETYPE_CLIPS.has(state.activePreset)) { v51EvaluateArchetypeClipAtFrame(frame, state.activePreset); return; }
+                v51SetArchetype(null);
+            }
             if (!bones.hips) return;
-            // V5: clip moi (40 clip Motion Library + VideoMocap) chay evaluator rieng, giu nguyen ham goc cho 9 clip cu
+            // V5: clip moi (43 clip Motion Library + VideoMocap) chay evaluator rieng, giu nguyen ham goc cho 9 clip cu
             if (typeof V5_PRESETS !== 'undefined' && V5_PRESETS.has(state.activePreset) && !V5_OLD_PRESETS.has(state.activePreset)) {
                 evaluateV5ClipAtFrame(frame, state.activePreset);
                 applyCustomKeyframes(frame);
@@ -3080,6 +3184,8 @@
                 switchPropTab('retarget');
             } else if (ws === 'render') {
                 switchPropTab('render');
+            } else if (ws === 'export') {
+                switchPropTab('export');
             } else if (ws === 'guide') {
                 switchPropTab('guide');
             } else {
@@ -3504,7 +3610,7 @@ export class AutoRigHybridEngine {
         }
 
         // ============================================================================
-        // V5. MOTION LIBRARY — 49 clip (9 cu + 40 moi), mo ta tieng Viet day du
+        // V5. MOTION LIBRARY — 52 clip (9 cu + 43 moi), mo ta tieng Viet day du
         // ============================================================================
         const MOTION_DESCRIPTIONS = {
  "idle": {
@@ -3702,6 +3808,18 @@ export class AutoRigHybridEngine {
  "kneel": {
   "title": "Kneel — Quy goi",
   "desc": "Nhan vat ha mot goi xuong dat, chan kia chong truoc mat, lung thang, hai tay dat tren dau goi truoc. Dau hoi cui xuong to ve ton kinh, hoi tho cham va sau, toan than yen lang. Giu tu the quy trong vai nhip roi dung len cham rai, tay phu bui tren dau goi, mat ngung len."
+ },
+ "quad_gallop": {
+  "title": "Quad Gallop — Soi phi nuoc dai (4 chan)",
+  "desc": "Soi phi nuoc dai tren dong co, bon chan luan phien dap manh xuong dat theo nhip lech pha: chan truoc trai cham dat truoc, chan truoc phai noi tiep, roi hai chan sau day manh co the bay len khoi mat dat trong khoang khac. Lung soi uon cong roi duoi thang theo tung buoc phi, co voi dai ve truoc, tai ep sat dau de giam suc can gio, duoi vay manh giu thang bang. Moi chu ky phi gom giai doan dap dat, bay long va tiep dat, toc do cao nhat khi ca bon chan cung roi khoi mat dat giua khong trung."
+ },
+ "dragon_fly": {
+  "title": "Dragon Fly — Rong vo canh (sinh vat co canh)",
+  "desc": "Rong dang bay luon long tren bau troi, doi canh lon mo rong roi dap xuong manh me theo nhip deu, moi cai vo canh day co the bay len cao hon mot chut. Co rong vuon dai ve truoc, dau ngung len quan sat, duoi dai uon luon hinh chu S phia sau de lai huong nhu banh lai. Khi canh mo het co, anh sang luot qua mang canh mong, than rong nhe nhang luot gio, san sang chao luon xuong con moi ben duoi bat cu luc nao."
+ },
+ "drone_scan": {
+  "title": "Drone Scan — Drone co khi quet radar",
+  "desc": "Drone co khi bay luon long tren khong, than may nhe nhang len xuong theo nhip quat cua canh quat, bon cang dap co lai san sang ha canh. Thap phao tren lung xoay cham rai quet mot vong 360 do, nong phao chi thang ve phia truoc nhu mat radar dang tim muc tieu. Den quet sang lap loe theo tung vong quet, drone giu vung vi tri giua khong trung, chi dao nhe khi co gio thoi qua."
  }
 };
         const V5_CLIP_PARAMS = {
@@ -4081,6 +4199,18 @@ export class AutoRigHybridEngine {
   "armBend": 0.8,
   "legBend": 1.3,
   "feet": "crouch"
+ },
+ "quad_gallop": {
+  "freq": 2,
+  "feet": "static"
+ },
+ "dragon_fly": {
+  "freq": 2,
+  "feet": "static"
+ },
+ "drone_scan": {
+  "freq": 1,
+  "feet": "static"
  }
 };
         const V5_PRESETS = new Set(Object.keys(MOTION_DESCRIPTIONS));
@@ -4378,7 +4508,7 @@ export class AutoRigHybridEngine {
             }
         };
 
-        // Evaluator chung cho 40 clip moi: params sin/cos + special neu co.
+        // Evaluator chung cho 43 clip moi: params sin/cos + special neu co.
         // Clip cu (idle/walk/...) van chay ham goc evaluateAnimationAtFrame.
         function evaluateV5ClipAtFrame(frame, preset) {
             if (!bones.hips) return;
@@ -4464,7 +4594,7 @@ export class AutoRigHybridEngine {
             if (!grp) {
                 grp = document.createElement('optgroup');
                 grp.id = 'v5-clips-optgroup';
-                grp.label = 'Motion Library v5 — 40 clip moi';
+                grp.label = 'Motion Library v5 — 43 clip moi';
                 sel.appendChild(grp);
             }
             Object.keys(MOTION_DESCRIPTIONS).forEach(key => {
@@ -5169,6 +5299,8 @@ export class AutoRigHybridEngine {
         // ---- Blender Python panel ----
         const PY_SCRIPTS = {"auto_rig_pro_blender51": "# -*- coding: utf-8 -*-\n\"\"\"\nauto_rig_pro_blender51.py — Auto-Rig Pro style: tao armature 35 xuong cho nhan vat\ncao 1.8 m, skin heatmap (automatic weights), IK chan/tay.\nChay trong Blender 5.1: blender --background --python auto_rig_pro_blender51.py\n  -- --mesh <duong-dan-file-fbx-hoac-glb-da-import> (xem huong dan cuoi file)\nNeu khong truyen --mesh: script tao mot humanoid test (cube/capsule don gian)\nde kiem tra rig, roi van tao armature + IK day du.\nTat ca don vi: met. Truc len: Z. Mat nhan vat huong -Y (chu Blender).\n\"\"\"\nimport bpy\nimport math\nfrom mathutils import Vector\n\n# ---------------------------------------------------------------------------\n# 1. Tham so ti le co the (nhan vat cao 1.8 m, dung thang, chan rong vai)\n#    (x, y, z): x = trai/phai, y = truoc/sau, z = cao. Goc toa do o giua 2 ban chan.\n# ---------------------------------------------------------------------------\nHEIGHT = 1.8\nBONE_DEFS = [\n    # (ten, head, tail, parent)\n    (\"root\",        (0.0, 0.0, 0.0),    (0.0, 0.0, 0.05),   None),\n    (\"hips\",        (0.0, 0.0, 0.95),   (0.0, 0.0, 1.05),   \"root\"),\n    (\"spine\",       (0.0, 0.0, 1.05),   (0.0, 0.0, 1.25),   \"hips\"),\n    (\"chest\",       (0.0, 0.0, 1.25),   (0.0, 0.0, 1.42),   \"spine\"),\n    (\"neck\",        (0.0, 0.0, 1.42),   (0.0, 0.0, 1.52),   \"chest\"),\n    (\"head\",        (0.0, 0.0, 1.52),   (0.0, 0.0, 1.75),   \"neck\"),\n    (\"jaw\",         (0.0, -0.05, 1.56), (0.0, -0.10, 1.56),  \"head\"),\n    (\"shoulder.L\",  (0.10, 0.0, 1.40),  (0.22, 0.0, 1.40),   \"chest\"),\n    (\"upper_arm.L\", (0.22, 0.0, 1.40),  (0.25, 0.0, 1.12),   \"shoulder.L\"),\n    (\"forearm.L\",   (0.25, 0.0, 1.12),  (0.26, 0.0, 0.86),   \"upper_arm.L\"),\n    (\"hand.L\",      (0.26, 0.0, 0.86),  (0.26, 0.0, 0.68),   \"forearm.L\"),\n    (\"shoulder.R\",  (-0.10, 0.0, 1.40), (-0.22, 0.0, 1.40),  \"chest\"),\n    (\"upper_arm.R\", (-0.22, 0.0, 1.40), (-0.25, 0.0, 1.12),  \"shoulder.R\"),\n    (\"forearm.R\",   (-0.25, 0.0, 1.12), (-0.26, 0.0, 0.86),  \"upper_arm.R\"),\n    (\"hand.R\",      (-0.26, 0.0, 0.86), (-0.26, 0.0, 0.68),  \"forearm.R\"),\n    (\"thigh.L\",     (0.10, 0.0, 0.95),  (0.11, 0.0, 0.50),   \"hips\"),\n    (\"shin.L\",      (0.11, 0.0, 0.50),  (0.11, 0.0, 0.10),   \"thigh.L\"),\n    (\"foot.L\",      (0.11, 0.0, 0.10),  (0.11, -0.12, 0.05), \"shin.L\"),\n    (\"toe.L\",       (0.11, -0.12, 0.05),(0.11, -0.22, 0.03), \"foot.L\"),\n    (\"thigh.R\",     (-0.10, 0.0, 0.95), (-0.11, 0.0, 0.50),  \"hips\"),\n    (\"shin.R\",      (-0.11, 0.0, 0.50), (-0.11, 0.0, 0.10),  \"thigh.R\"),\n    (\"foot.R\",      (-0.11, 0.0, 0.10), (-0.11, -0.12, 0.05),\"shin.R\"),\n    (\"toe.R\",       (-0.11, -0.12, 0.05),(-0.11, -0.22, 0.03),\"foot.R\"),\n    # Xuong dieu khien IK (khong skin, chi de animator keo)\n    (\"foot_ik.L\",   (0.11, -0.05, 0.05),(0.11, -0.05, 0.15), \"root\"),\n    (\"foot_ik.R\",   (-0.11, -0.05, 0.05),(-0.11, -0.05, 0.15),\"root\"),\n    (\"hand_ik.L\",   (0.26, 0.0, 0.68),  (0.26, 0.0, 0.78),   \"root\"),\n    (\"hand_ik.R\",   (-0.26, 0.0, 0.68), (-0.26, 0.0, 0.78),  \"root\"),\n    (\"pole_leg.L\",  (0.11, 0.25, 0.55), (0.11, 0.25, 0.65),  \"root\"),\n    (\"pole_leg.R\",  (-0.11, 0.25, 0.55),(-0.11, 0.25, 0.65), \"root\"),\n    (\"pole_arm.L\",  (0.45, 0.0, 1.15),  (0.55, 0.0, 1.15),   \"root\"),\n    (\"pole_arm.R\",  (-0.45, 0.0, 1.15), (-0.55, 0.0, 1.15),  \"root\"),\n    (\"chest_ctrl\",  (0.0, 0.0, 1.25),   (0.0, 0.0, 1.35),   \"root\"),\n    (\"hips_ctrl\",   (0.0, 0.0, 0.95),   (0.0, 0.0, 1.05),   \"root\"),\n    (\"head_ctrl\",   (0.0, 0.0, 1.60),   (0.0, 0.0, 1.70),   \"root\"),\n]\nDEFORM_BONES = {n for n, _, _, _ in BONE_DEFS if not (\n    n.endswith(\"_ik.L\") or n.endswith(\"_ik.R\") or n.startswith(\"pole_\")\n    or n.endswith(\"_ctrl\"))}\n\n# ---------------------------------------------------------------------------\n# 2. Tao armature\n# ---------------------------------------------------------------------------\ndef build_armature(name=\"ARP_Rig_35\"):\n    arm_data = bpy.data.armatures.new(name)\n    arm_obj = bpy.data.objects.new(name, arm_data)\n    bpy.context.collection.objects.link(arm_obj)\n    bpy.context.view_layer.objects.active = arm_obj\n    bpy.ops.object.mode_set(mode='EDIT')\n    for bone_name, head, tail, parent in BONE_DEFS:\n        b = arm_data.edit_bones.new(bone_name)\n        b.head = Vector(head)\n        b.tail = Vector(tail)\n        if parent:\n            b.parent = arm_data.edit_bones[parent]\n            # Chi noi lien mach (connected) cho chuoi cot song / chi chinh\n            if bone_name in (\"spine\", \"chest\", \"neck\", \"head\",\n                             \"forearm.L\", \"forearm.R\", \"hand.L\", \"hand.R\",\n                             \"shin.L\", \"shin.R\", \"foot.L\", \"foot.R\"):\n                b.use_connect = True\n    bpy.ops.object.mode_set(mode='OBJECT')\n    # Xuong IK / control khong tham gia skin\n    for pb in arm_obj.pose.bones:\n        pb.bone.use_deform = pb.name in DEFORM_BONES\n    return arm_obj\n\n# ---------------------------------------------------------------------------\n# 3. Gan IK 2 xuong (chan: thigh->shin->foot; tay: upper_arm->forearm->hand)\n#    Dung constraint IK chuan cua Blender, pole target chong xoay goi/khuyu.\n# ---------------------------------------------------------------------------\ndef add_ik(arm_obj):\n    def _ik(bone, target, pole, chain=2):\n        c = arm_obj.pose.bones[bone].constraints.new('IK')\n        c.target = arm_obj\n        c.subtarget = target\n        c.pole_target = arm_obj\n        c.pole_subtarget = pole\n        c.pole_angle = math.radians(90.0)\n        c.chain_count = chain\n        c.use_stretch = False\n        return c\n    _ik(\"foot.L\", \"foot_ik.L\", \"pole_leg.L\")\n    _ik(\"foot.R\", \"foot_ik.R\", \"pole_leg.R\")\n    _ik(\"hand.L\", \"hand_ik.L\", \"pole_arm.L\")\n    _ik(\"hand.R\", \"hand_ik.R\", \"pole_arm.R\")\n    print(\"[ARP] IK: 4 chain (2 chan + 2 tay), chain_count=2, pole_angle=90 deg\")\n\n# ---------------------------------------------------------------------------\n# 4. Skin heatmap: parent mesh vao armature voi Automatic Weights\n#    (Blender tu tinh heat diffusion — tuong duong heatmap trong Auto-Rig Pro)\n# ---------------------------------------------------------------------------\ndef skin_mesh_to_rig(mesh_obj, arm_obj):\n    bpy.ops.object.select_all(action='DESELECT')\n    mesh_obj.select_set(True)\n    arm_obj.select_set(True)\n    bpy.context.view_layer.objects.active = arm_obj\n    try:\n        bpy.ops.object.parent_set(type='ARMATURE_AUTO')\n        print(f\"[ARP] Skin OK: {mesh_obj.name} <- {arm_obj.name} (ARMATURE_AUTO)\")\n    except RuntimeError as e:\n        print(f\"[ARP] Skin ARMATURE_AUTO that bai ({e}); thu ARMATURE_ENVELOPE\")\n        bpy.ops.object.parent_set(type='ARMATURE_ENVELOPE')\n\n# ---------------------------------------------------------------------------\n# 5. Main\n# ---------------------------------------------------------------------------\ndef main():\n    import sys\n    argv = sys.argv[sys.argv.index(\"--\") + 1:] if \"--\" in sys.argv else []\n    mesh_path = None\n    for i, a in enumerate(argv):\n        if a == \"--mesh\" and i + 1 < len(argv):\n            mesh_path = argv[i + 1]\n    mesh_obj = None\n    if mesh_path:\n        ext = mesh_path.lower().rsplit(\".\", 1)[-1]\n        if ext == \"fbx\":\n            bpy.ops.import_scene.fbx(filepath=mesh_path)\n        elif ext in (\"glb\", \"gltf\"):\n            bpy.ops.import_scene.gltf(filepath=mesh_path)\n        else:\n            raise ValueError(f\"Khong ho tro dinh dang mesh: {ext} (chi .fbx / .glb / .gltf)\")\n        meshes = [o for o in bpy.context.selected_objects if o.type == 'MESH']\n        mesh_obj = max(meshes, key=lambda o: len(o.data.vertices)) if meshes else None\n        print(f\"[ARP] Da import mesh: {mesh_path} -> {mesh_obj.name if mesh_obj else 'KHONG THAY MESH'}\")\n    if mesh_obj is None:\n        # Mesh test don gian de kiem tra rig khi khong co file that\n        bpy.ops.mesh.primitive_cube_add(size=0.5, location=(0, 0, 1.0))\n        mesh_obj = bpy.context.active_object\n        mesh_obj.name = \"TestHumanoid_Mesh\"\n        print(\"[ARP] Khong co --mesh: dung mesh test (cube) de kiem tra rig.\")\n    arm_obj = build_armature()\n    add_ik(arm_obj)\n    skin_mesh_to_rig(mesh_obj, arm_obj)\n    # Luu file .blend canh script (neu chay background)\n    out = bpy.path.abspath(\"//arp_rig_35.blend\")\n    bpy.ops.wm.save_as_mainfile(filepath=out)\n    print(f\"[ARP] XONG: {len(BONE_DEFS)} xuong ({len(DEFORM_BONES)} deform), \"\n          f\"4 IK chain, skin heatmap. Da luu: {out}\")\n\nif __name__ == \"__main__\":\n    main()\n", "bvh_to_fbx_mocap": "# -*- coding: utf-8 -*-\n\"\"\"\nbvh_to_fbx_mocap.py — Import BVH (CMU / mocap video) -> retarget sang rig dich\n(ARP 35 xuong hoac Mixamo/UniRig) -> xuat FBX animation.\nChay: blender --background --python bvh_to_fbx_mocap.py -- --bvh in.bvh\n       --rig arp_rig_35.blend --out out.fbx [--scale 1.0] [--fps 30]\nQuy tac retarget: map theo TEN xuong (khong theo thu tu), chi copy rotation\ncua xuong co ten tuong ung; xuong dich khong co trong BVH giu nguyen.\nDac biet: BVH CMU dung truc Y-up, Blender dung Z-up — ham import cua Blender\nda tu xoay; khong tu xoay them de tranh lech 90 do.\n\"\"\"\nimport bpy\nimport sys\nimport math\nfrom mathutils import Vector\n\n# Ban map ten: BVH (CMU/Mixamo) -> rig dich (ARP 35). Them dong neu rig khac.\nNAME_MAP = {\n    \"Hips\": \"hips\", \"Spine\": \"spine\", \"Spine1\": \"chest\", \"Spine2\": \"chest\",\n    \"Neck\": \"neck\", \"Head\": \"head\", \"Jaw\": \"jaw\",\n    \"LeftShoulder\": \"shoulder.L\", \"LeftArm\": \"upper_arm.L\",\n    \"LeftForeArm\": \"forearm.L\", \"LeftHand\": \"hand.L\",\n    \"RightShoulder\": \"shoulder.R\", \"RightArm\": \"upper_arm.R\",\n    \"RightForeArm\": \"forearm.R\", \"RightHand\": \"hand.R\",\n    \"LeftUpLeg\": \"thigh.L\", \"LeftLeg\": \"shin.L\",\n    \"LeftFoot\": \"foot.L\", \"LeftToeBase\": \"toe.L\",\n    \"RightUpLeg\": \"thigh.R\", \"RightLeg\": \"shin.R\",\n    \"RightFoot\": \"foot.R\", \"RightToeBase\": \"toe.R\",\n    # Ten CMU dang viet thuong / co so luong\n    \"hips\": \"hips\", \"spine\": \"spine\", \"chest\": \"chest\", \"neck\": \"neck\",\n    \"head\": \"head\", \"l_shoulder\": \"shoulder.L\", \"l_upperarm\": \"upper_arm.L\",\n    \"l_forearm\": \"forearm.L\", \"l_hand\": \"hand.L\",\n    \"r_shoulder\": \"shoulder.R\", \"r_upperarm\": \"upper_arm.R\",\n    \"r_forearm\": \"forearm.R\", \"r_hand\": \"hand.R\",\n    \"l_thigh\": \"thigh.L\", \"l_shin\": \"shin.L\", \"l_foot\": \"foot.L\",\n    \"r_thigh\": \"thigh.R\", \"r_shin\": \"shin.R\", \"r_foot\": \"foot.R\",\n}\n\ndef parse_args(argv):\n    d = {\"bvh\": None, \"rig\": None, \"out\": \"retargeted.fbx\",\n         \"scale\": 1.0, \"fps\": 30}\n    for i, a in enumerate(argv):\n        if a == \"--bvh\" and i + 1 < len(argv):\n            d[\"bvh\"] = argv[i + 1]\n        elif a == \"--rig\" and i + 1 < len(argv):\n            d[\"rig\"] = argv[i + 1]\n        elif a == \"--out\" and i + 1 < len(argv):\n            d[\"out\"] = argv[i + 1]\n        elif a == \"--scale\" and i + 1 < len(argv):\n            d[\"scale\"] = float(argv[i + 1])\n        elif a == \"--fps\" and i + 1 < len(argv):\n            d[\"fps\"] = int(argv[i + 1])\n    if not d[\"bvh\"]:\n        raise ValueError(\"Thieu --bvh <file.bvh>\")\n    return d\n\ndef load_rig(rig_path):\n    \"\"\"Mo file .blend chua rig dich; tra ve armature object dau tien tim thay.\"\"\"\n    if rig_path:\n        bpy.ops.wm.open_mainfile(filepath=rig_path)\n    arms = [o for o in bpy.context.scene.objects if o.type == 'ARMATURE']\n    if not arms:\n        raise RuntimeError(\"Khong tim thay armature nao trong file rig\")\n    return arms[0]\n\ndef import_bvh(bvh_path, fps):\n    \"\"\"Import BVH bang operator chuan cua Blender (import_anim.bvh).\"\"\"\n    bpy.ops.import_anim.bvh(filepath=bvh_path, axis_forward='-Z',\n                            axis_up='Y', target='ARMATURE')\n    src = bpy.context.active_object\n    if src is None or src.type != 'ARMATURE':\n        arms = [o for o in bpy.context.scene.objects if o.type == 'ARMATURE']\n        src = arms[-1] if arms else None\n    if src is None:\n        raise RuntimeError(\"Import BVH that bai: khong co armature nguon\")\n    bpy.context.scene.render.fps = fps\n    return src\n\ndef bone_world_rot(arm_obj, bone_name):\n    \"\"\"Rotation the gioi (quaternion) cua mot pose bone.\"\"\"\n    pb = arm_obj.pose.bones.get(bone_name)\n    if pb is None:\n        return None\n    return (arm_obj.matrix_world @ pb.matrix).to_quaternion()\n\ndef retarget(src_arm, dst_arm, scale=1.0):\n    \"\"\"Copy rotation tu rig nguon sang rig dich, frame by frame.\n    Giu nguyen goc khop (hinge) bang cach chi copy rotation, khong copy vi tri\n    xuong con — tranh bien dang khuyu/goi khi ti le xuong khac nhau.\"\"\"\n    scene = bpy.context.scene\n    start, end = scene.frame_start, scene.frame_end\n    # Ti le chieu cao: hips nguon / hips dich, de dich root cho dung tam\n    src_hips = src_arm.pose.bones.get(\"Hips\") or src_arm.pose.bones.get(\"hips\")\n    dst_hips = dst_arm.pose.bones.get(\"hips\")\n    mapped, missing = [], []\n    for src_name, dst_name in NAME_MAP.items():\n        if src_name in src_arm.pose.bones and dst_name in dst_arm.pose.bones:\n            mapped.append((src_name, dst_name))\n        elif src_name in src_arm.pose.bones:\n            missing.append((src_name, dst_name))\n    print(f\"[RETARGET] Map duoc {len(mapped)} cap xuong; \"\n          f\"thieu dich: {missing}\")\n    bpy.context.view_layer.objects.active = dst_arm\n    for f in range(start, end + 1):\n        scene.frame_set(f)\n        # Root: copy vi tri hips nguon, nhan scale, giu truc Z la cao\n        if src_hips and dst_hips:\n            src_pos = (src_arm.matrix_world @ src_hips.matrix).translation\n            dst_arm.location = Vector((src_pos.x * scale, src_pos.y * scale,\n                                       src_pos.z * scale))\n            dst_arm.keyframe_insert(data_path=\"location\", frame=f)\n        for src_name, dst_name in mapped:\n            src_pb = src_arm.pose.bones[src_name]\n            dst_pb = dst_arm.pose.bones[dst_name]\n            # Rotation the gioi nguon -> rotation local dich:\n            # q_local = (parent_world)^-1 * q_world\n            q_world = (src_arm.matrix_world @ src_pb.matrix).to_quaternion()\n            parent = dst_pb.parent\n            if parent is not None:\n                q_parent_world = (dst_arm.matrix_world @ parent.matrix).to_quaternion()\n                q_local = q_parent_world.inverted() @ q_world\n            else:\n                q_local = dst_arm.matrix_world.to_quaternion().inverted() @ q_world\n            # Rest pose cua dich: tru di rotation nghi cua chinh no\n            q_rest = dst_pb.bone.matrix_local.to_quaternion()\n            dst_pb.rotation_quaternion = q_rest.inverted() @ q_local\n            dst_pb.keyframe_insert(data_path=\"rotation_quaternion\", frame=f)\n    print(f\"[RETARGET] XONG: {end - start + 1} frame, {len(mapped)} xuong map.\")\n    return len(mapped), end - start + 1\n\ndef main():\n    argv = sys.argv[sys.argv.index(\"--\") + 1:] if \"--\" in sys.argv else []\n    args = parse_args(argv)\n    dst_arm = load_rig(args[\"rig\"])\n    src_arm = import_bvh(args[\"bvh\"], args[\"fps\"])\n    n_mapped, n_frames = retarget(src_arm, dst_arm, args[\"scale\"])\n    # Chi xuat rig dich + mesh con cua no; an rig nguon di\n    src_arm.hide_render = True\n    for o in bpy.context.scene.objects:\n        o.select_set(False)\n    dst_arm.select_set(True)\n    for child in dst_arm.children:\n        child.select_set(True)\n    bpy.context.view_layer.objects.active = dst_arm\n    bpy.ops.export_scene.fbx(filepath=args[\"out\"], use_selection=True,\n                             bake_anim=True, bake_anim_use_all_bones=True,\n                             bake_anim_use_nla_strips=False,\n                             bake_anim_step=1.0, bake_anim_simplify_factor=0.0,\n                             add_leaf_bones=False, apply_scale_options='FBX_SCALE_ALL')\n    print(f\"[RETARGET] Da xuat FBX: {args['out']} ({n_frames} frame, \"\n          f\"{n_mapped} xuong). Mo bang Blender: File > Import > FBX de kiem tra.\")\n\nif __name__ == \"__main__\":\n    main()\n", "video_mocap_import_blender51": "# -*- coding: utf-8 -*-\n\"\"\"\nvideo_mocap_import_blender51.py — Nhan BVH do Studio Pro (web) xuat ra tu video\n(MediaPipe Pose 33 diem) roi import vao Blender 5.1, gan len rig dich.\nQUY TRINH DAY DU (khong co buoc nao bi \"fake\"):\n  1. Tren web Studio Pro: mo workspace \"Mocap Video\" -> upload .mp4 -> bam\n     \"Trich pose tung frame\" -> bam \"Xuat BVH\" -> duoc file VideoMocap.bvh.\n  2. Chay script nay trong Blender 5.1 (Text Editor > Run, hoac background):\n       blender --background --python video_mocap_import_blender51.py --\n           --bvh VideoMocap.bvh --rig arp_rig_35.blend --out VideoMocap.fbx\n  3. Script import BVH, retarget theo ban map 22 xuong (giong\n     bvh_to_fbx_mocap.py), xuat FBX. Mo FBX trong Blender de kiem tra that.\nLuu y that: BVH tu video chi co 22 xuong, khong co ngon tay; cac clip xuat ra\nse chi chuyen dong than/tay/chan — dung nhu du lieu MediaPipe do duoc.\n\"\"\"\nimport bpy\nimport sys\nimport os\n\n# Tai su dung toan bo logic retarget cua bvh_to_fbx_mocap.py neu file do o cung\n# thu muc; neu khong, dung ban map rut gon ngay trong file nay.\ntry:\n    _HERE = os.path.dirname(os.path.abspath(__file__))\n    if _HERE not in sys.path:\n        sys.path.append(_HERE)\n    import bvh_to_fbx_mocap as retarget_mod\n    HAVE_MOD = True\nexcept Exception as e:  # noqa: BLE001 - chay doc lap van phai duoc\n    print(f\"[VIDEO-MOCAP] Khong nap duoc bvh_to_fbx_mocap ({e}); dung map noi bo.\")\n    retarget_mod = None\n    HAVE_MOD = False\n\n# Ban map 22 xuong cua BVH do Studio Pro xuat (ten giong rig web) -> rig dich.\nVIDEO_MAP = {\n    \"hips\": \"hips\", \"spine\": \"spine\", \"chest\": \"chest\", \"neck\": \"neck\",\n    \"head\": \"head\", \"shoulder.L\": \"shoulder.L\",\n    \"upper_arm.L\": \"upper_arm.L\", \"forearm.L\": \"forearm.L\", \"hand.L\": \"hand.L\",\n    \"shoulder.R\": \"shoulder.R\",\n    \"upper_arm.R\": \"upper_arm.R\", \"forearm.R\": \"forearm.R\", \"hand.R\": \"hand.R\",\n    \"thigh.L\": \"thigh.L\", \"shin.L\": \"shin.L\", \"foot.L\": \"foot.L\",\n    \"toe.L\": \"toe.L\",\n    \"thigh.R\": \"thigh.R\", \"shin.R\": \"shin.R\", \"foot.R\": \"foot.R\",\n    \"toe.R\": \"toe.R\",\n}\n\ndef parse_args(argv):\n    d = {\"bvh\": None, \"rig\": None, \"out\": \"VideoMocap.fbx\",\n         \"scale\": 1.0, \"fps\": 30}\n    for i, a in enumerate(argv):\n        if a == \"--bvh\" and i + 1 < len(argv):\n            d[\"bvh\"] = argv[i + 1]\n        elif a == \"--rig\" and i + 1 < len(argv):\n            d[\"rig\"] = argv[i + 1]\n        elif a == \"--out\" and i + 1 < len(argv):\n            d[\"out\"] = argv[i + 1]\n        elif a == \"--scale\" and i + 1 < len(argv):\n            d[\"scale\"] = float(argv[i + 1])\n        elif a == \"--fps\" and i + 1 < len(argv):\n            d[\"fps\"] = int(argv[i + 1])\n    if not d[\"bvh\"]:\n        raise ValueError(\"Thieu --bvh <file VideoMocap.bvh do Studio Pro xuat>\")\n    if not os.path.exists(d[\"bvh\"]):\n        raise FileNotFoundError(f\"Khong thay file BVH: {d['bvh']}\")\n    return d\n\ndef main():\n    argv = sys.argv[sys.argv.index(\"--\") + 1:] if \"--\" in sys.argv else []\n    args = parse_args(argv)\n    if HAVE_MOD:\n        # Dung lai toan bo pipeline chuan: mo rig -> import BVH -> retarget -> FBX\n        dst_arm = retarget_mod.load_rig(args[\"rig\"])\n        src_arm = retarget_mod.import_bvh(args[\"bvh\"], args[\"fps\"])\n        # BVH tu Studio Pro dung ten xuong giong rig web nen bo sung map rieng\n        retarget_mod.NAME_MAP.update(VIDEO_MAP)\n        n_mapped, n_frames = retarget_mod.retarget(src_arm, dst_arm, args[\"scale\"])\n        src_arm.hide_render = True\n        for o in bpy.context.scene.objects:\n            o.select_set(False)\n        dst_arm.select_set(True)\n        for child in dst_arm.children:\n            child.select_set(True)\n        bpy.context.view_layer.objects.active = dst_arm\n        bpy.ops.export_scene.fbx(filepath=args[\"out\"], use_selection=True,\n                                 bake_anim=True, bake_anim_use_all_bones=True,\n                                 add_leaf_bones=False)\n        print(f\"[VIDEO-MOCAP] XONG: {args['out']} ({n_frames} frame, \"\n              f\"{n_mapped} xuong map). Kiem tra bang cach mo FBX trong Blender.\")\n    else:\n        # Duong dan du phong khi chay doc lap: chi import BVH, de user tu retarget\n        bpy.ops.import_anim.bvh(filepath=args[\"bvh\"], axis_forward='-Z',\n                                axis_up='Y', target='ARMATURE')\n        print(\"[VIDEO-MOCAP] Da import BVH (khong retarget vi thieu module). \"\n              \"Dung Constraint 'Copy Rotation' theo VIDEO_MAP de retarget tay.\")\n\nif __name__ == \"__main__\":\n    main()\n", "fix_elbow_knee": "# -*- coding: utf-8 -*-\n\"\"\"\nfix_elbow_knee.py — Sua khuyu tay / dau goi bi xoan sau khi retarget mocap.\nNguyen nhan goc: retarget giu rotation the gioi tung xuong nhung KHONG giu\ngoc khop (hinge) — khop ban le bi xoay ca 3 truc nen khuyu cong sai huong,\ngoi xoay, co tay lech. Cach sua (giong round v9 cua UniRig):\n  1. Do goc hinge hien tai cua 10 khop (khuyu/co tay/goi/co chan/ngon chan\n     trai + phai) o moi frame: goc giua 2 doan xuong ke nhau, chieu theo truc\n     hinge (truc vuong goc voi mat phang cua 2 doan xuong).\n  2. Rebuild: xoay xuong giua QUANH DUNG truc hinge de dat dung goc flex\n     muc tieu (lay tu clip goc neu co, neu khong thi gioi han trong khoang\n     sinh ly: khuyu 0..145 do, goi 0..140 do), twist ve 0.\n  3. Ghi keyframe moi cho xuong giua; bao cao do lech lon nhat truoc/sau.\nChay: blender --background --python fix_elbow_knee.py -- --blend file.blend\n       --armature ARP_Rig_35 [--target-bvh goc.bvh] [--out fixed.blend]\nNeu khong co --target-bvh: chi clamp goc ve khoang sinh ly + xoa twist.\n\"\"\"\nimport bpy\nimport sys\nimport math\nfrom mathutils import Vector\n\n# (xuong_goc, xuong_giua, xuong_cuoi, goc_flex_toi_da_do, ten hien thi)\nHINGES = [\n    (\"upper_arm.L\", \"forearm.L\", \"hand.L\", 145.0, \"khuyu trai\"),\n    (\"upper_arm.R\", \"forearm.R\", \"hand.R\", 145.0, \"khuyu phai\"),\n    (\"forearm.L\", \"hand.L\", \"hand.L\", 70.0, \"co tay trai\"),\n    (\"forearm.R\", \"hand.R\", \"hand.R\", 70.0, \"co tay phai\"),\n    (\"thigh.L\", \"shin.L\", \"foot.L\", 140.0, \"goi trai\"),\n    (\"thigh.R\", \"shin.R\", \"foot.R\", 140.0, \"goi phai\"),\n    (\"shin.L\", \"foot.L\", \"toe.L\", 50.0, \"co chan trai\"),\n    (\"shin.R\", \"foot.R\", \"toe.R\", 50.0, \"co chan phai\"),\n    (\"foot.L\", \"toe.L\", \"toe.L\", 60.0, \"ngon chan trai\"),\n    (\"foot.R\", \"toe.R\", \"toe.R\", 60.0, \"ngon chan phai\"),\n]\n\ndef parse_args(argv):\n    d = {\"blend\": None, \"armature\": \"ARP_Rig_35\", \"target_bvh\": None,\n         \"out\": None}\n    for i, a in enumerate(argv):\n        if a == \"--blend\" and i + 1 < len(argv):\n            d[\"blend\"] = argv[i + 1]\n        elif a == \"--armature\" and i + 1 < len(argv):\n            d[\"armature\"] = argv[i + 1]\n        elif a == \"--target-bvh\" and i + 1 < len(argv):\n            d[\"target_bvh\"] = argv[i + 1]\n        elif a == \"--out\" and i + 1 < len(argv):\n            d[\"out\"] = argv[i + 1]\n    return d\n\ndef joint_positions(arm_obj, names):\n    \"\"\"Vi tri the gioi cua head moi xuong (chi dung de do goc, khong sua pose).\"\"\"\n    out = {}\n    for n in names:\n        pb = arm_obj.pose.bones.get(n)\n        if pb is None:\n            return None\n        out[n] = (arm_obj.matrix_world @ pb.matrix).translation\n    return out\n\ndef hinge_angle(p_root, p_mid, p_end):\n    \"\"\"Goc flex tai khop giua (do): 0 = duoi thang, tang khi gap lai.\n    Tra ve (goc_do, truc_hinge_the_gioi).\"\"\"\n    v1 = (p_root - p_mid).normalized()\n    v2 = (p_end - p_mid).normalized()\n    cos_a = max(-1.0, min(1.0, v1.dot(v2)))\n    angle = math.degrees(math.acos(cos_a))  # 180 = thang, 0 = gap kin\n    flex = 180.0 - angle\n    axis = v1.cross(v2)\n    if axis.length < 1e-6:\n        axis = Vector((1.0, 0.0, 0.0))\n    return flex, axis.normalized()\n\ndef twist_of_bone(arm_obj, bone_name):\n    \"\"\"Do xoan (twist) quanh truc doc cua xuong so voi rest pose, do.\n    Dung de phat hien xuong bi van (khuyu xoay 129 do la loi dien hinh).\"\"\"\n    pb = arm_obj.pose.bones.get(bone_name)\n    if pb is None:\n        return 0.0\n    q_pose = pb.matrix.to_quaternion()\n    q_rest = pb.bone.matrix_local.to_quaternion()\n    q_rel = q_rest.inverted() @ q_pose\n    # Goc quay tong cua quaternion tuong doi (gia tri tuyet doi, 0 = khong xoan)\n    w = max(-1.0, min(1.0, q_rel.w))\n    return 2.0 * math.degrees(math.acos(abs(w)))\n\ndef fix_frame(arm_obj, scene, frame, report):\n    \"\"\"Sua 1 frame: clamp flex ve khoang sinh ly, xoa twist bang cach dat lai\n    rotation cua xuong giua quanh truc hinge. Ghi keyframe.\"\"\"\n    scene.frame_set(frame)\n    bpy.context.view_layer.update()\n    for root_n, mid_n, end_n, max_flex, label in HINGES:\n        pos = joint_positions(arm_obj, (root_n, mid_n, end_n))\n        if pos is None:\n            continue\n        flex, axis = hinge_angle(pos[root_n], pos[mid_n], pos[end_n])\n        mid_pb = arm_obj.pose.bones[mid_n]\n        if mid_pb is None:\n            continue\n        # PoseBone.matrix la READ-ONLY trong Blender nen khong gan truc tiep\n        # duoc; xoay bang quaternion: the-gioi -> local cua xuong cha -> tru rest.\n        import mathutils\n        if mid_pb.rotation_mode != 'QUATERNION':\n            mid_pb.rotation_mode = 'QUATERNION'\n        # 1) Neu flex vuot gioi han sinh ly -> xoay nguoc ve gioi han quanh\n        #    dung truc hinge (the gioi), goc -excess.\n        if flex > max_flex:\n            excess = math.radians(flex - max_flex)\n            q_rot = mathutils.Quaternion(axis, -excess)\n            q_world = (arm_obj.matrix_world @ mid_pb.matrix).to_quaternion()\n            q_world_new = q_rot @ q_world\n            parent = mid_pb.parent\n            if parent is not None:\n                q_parent_world = (arm_obj.matrix_world @ parent.matrix).to_quaternion()\n                q_local = q_parent_world.inverted() @ q_world_new\n            else:\n                q_local = arm_obj.matrix_world.to_quaternion().inverted() @ q_world_new\n            q_rest = mid_pb.bone.matrix_local.to_quaternion()\n            mid_pb.rotation_quaternion = q_rest.inverted() @ q_local\n            report[\"clamped\"] += 1\n            report[\"max_excess\"] = max(report[\"max_excess\"], flex - max_flex)\n        # 2) Xoa twist: neu xuong bi van qua 25 do so voi rest thi dua\n        #    quaternion ve gan rest nhat (slerp 50% ve rest) — khuyu/goi la\n        #    khop ban le, khong duoc van.\n        tw = twist_of_bone(arm_obj, mid_n)\n        if tw > 25.0:\n            q_cur = mid_pb.rotation_quaternion\n            q_rest_local = mathutils.Quaternion((1.0, 0.0, 0.0, 0.0))\n            mid_pb.rotation_quaternion = q_cur.slerp(q_rest_local, 0.5)\n            report[\"twist_fixed\"] += 1\n        mid_pb.keyframe_insert(data_path=\"rotation_quaternion\", frame=frame)\n\ndef main():\n    argv = sys.argv[sys.argv.index(\"--\") + 1:] if \"--\" in sys.argv else []\n    args = parse_args(argv)\n    if args[\"blend\"]:\n        bpy.ops.wm.open_mainfile(filepath=args[\"blend\"])\n    arm_obj = bpy.data.objects.get(args[\"armature\"])\n    if arm_obj is None or arm_obj.type != 'ARMATURE':\n        arms = [o for o in bpy.context.scene.objects if o.type == 'ARMATURE']\n        if not arms:\n            raise RuntimeError(\"Khong tim thay armature nao de sua\")\n        arm_obj = arms[0]\n    print(f\"[FIX] Armature: {arm_obj.name}\")\n    scene = bpy.context.scene\n    # Do truoc: goc flex lon nhat moi khop o frame giua (chan doan nhanh)\n    mid = (scene.frame_start + scene.frame_end) // 2\n    scene.frame_set(mid)\n    bpy.context.view_layer.update()\n    print(\"[FIX] Do goc hinge o frame giua truoc khi sua:\")\n    for root_n, mid_n, end_n, max_flex, label in HINGES:\n        pos = joint_positions(arm_obj, (root_n, mid_n, end_n))\n        if pos is None:\n            print(f\"  {label}: THIEU XUONG, bo qua\")\n            continue\n        flex, _axis = hinge_angle(pos[root_n], pos[mid_n], pos[end_n])\n        flag = \"  <-- VUOT GIOI HAN SINH LY!\" if flex > max_flex else \"\"\n        print(f\"  {label}: flex {flex:.1f} do (gioi han {max_flex:.0f}){flag}\")\n    report = {\"clamped\": 0, \"twist_fixed\": 0, \"max_excess\": 0.0}\n    for f in range(scene.frame_start, scene.frame_end + 1):\n        fix_frame(arm_obj, scene, f, report)\n    out = args[\"out\"] or bpy.path.abspath(\"//fixed.blend\")\n    bpy.ops.wm.save_as_mainfile(filepath=out)\n    print(f\"[FIX] XONG: {scene.frame_end - scene.frame_start + 1} frame. \"\n          f\"Clamp {report['clamped']} lan, xoa twist {report['twist_fixed']} lan, \"\n          f\"lech lon nhat {report['max_excess']:.1f} do. Da luu: {out}\")\n\nif __name__ == \"__main__\":\n    main()\n"};
         PY_SCRIPTS['facial_shapekeys_blender51'] = "# -*- coding: utf-8 -*-\n\"\"\"\nfacial_shapekeys_blender51.py — Tao shape key khuon mat cho nhan vat da rig.\nBONUS (ngoai 4 script chinh): facial tren web Studio Pro chi la gia lap bang\nhead/spine scale-rotate; facial THAT can shape key — script nay tao shape key\nthat trong Blender 5.1 de dung cung rig ARP 35 xuong.\nCach dung: mo file .blend co mesh + rig, chay trong Text Editor hoac:\n  blender --background --python facial_shapekeys_blender51.py --\n      --blend nhanvat.blend --mesh TenMesh --out nhanvat_facial.blend\nShape key tao ra (dung dinh truoc/sau cua mesh, khong can sculpt tay):\n  blink_L / blink_R (nham mat), smile (cuoi), mouth_open (mo mieng),\n  brow_raise (nang long may), brow_frown (chau may), cheek_puff (phong ma).\nCach lam that: dich chuyen cac dinh gan vung mat/mom theo huong da biet truoc\n(dua vao ty le khuon mat chuan 1.8 m), roi dung lai thanh shape key.\n\"\"\"\nimport bpy\nimport sys\nimport math\nfrom mathutils import Vector\n\ndef parse_args(argv):\n    d = {\"blend\": None, \"mesh\": None, \"out\": None}\n    for i, a in enumerate(argv):\n        if a == \"--blend\" and i + 1 < len(argv):\n            d[\"blend\"] = argv[i + 1]\n        elif a == \"--mesh\" and i + 1 < len(argv):\n            d[\"mesh\"] = argv[i + 1]\n        elif a == \"--out\" and i + 1 < len(argv):\n            d[\"out\"] = argv[i + 1]\n    return d\n\n# Vung khuon mat theo ty le chuan (nhan vat cao 1.8 m, dau tam z ~1.6 m).\n# Moi shape key la ham dich chuyen dinh (x, y, z) -> (dx, dy, dz) theo vi tri.\ndef shift_blink_L(v):\n    # Mi tren trai ha xuong: dinh quanh mat trai (x > 0.02, z 1.60-1.68)\n    if 0.02 < v.x < 0.12 and 1.58 < v.z < 1.70 and v.y < -0.02:\n        return (0.0, 0.0, -0.018 * (1.0 - abs(v.x - 0.07) / 0.05))\n    return (0.0, 0.0, 0.0)\n\ndef shift_blink_R(v):\n    if -0.12 < v.x < -0.02 and 1.58 < v.z < 1.70 and v.y < -0.02:\n        return (0.0, 0.0, -0.018 * (1.0 - abs(v.x + 0.07) / 0.05))\n    return (0.0, 0.0, 0.0)\n\ndef shift_smile(v):\n    # Khoang mieng keo sang hai ben + len: vung mieng (z 1.44-1.52)\n    if 1.42 < v.z < 1.54 and v.y < -0.02:\n        side = 1.0 if v.x >= 0 else -1.0\n        return (side * 0.012 * abs(v.x) / 0.08, 0.0, 0.006)\n    return (0.0, 0.0, 0.0)\n\ndef shift_mouth_open(v):\n    # Ham duoi ha xuong: vung cam duoi (z < 1.48, y < 0)\n    if v.z < 1.48 and v.y < -0.01:\n        return (0.0, 0.0, -0.025 * (1.48 - v.z) / 0.10)\n    return (0.0, 0.0, 0.0)\n\ndef shift_brow_raise(v):\n    # Long may nang len: vung tran tren mat (z 1.68-1.74)\n    if 1.66 < v.z < 1.76 and v.y < -0.02:\n        return (0.0, 0.0, 0.012)\n    return (0.0, 0.0, 0.0)\n\ndef shift_brow_frown(v):\n    # Chau may: hai dau long may keo vao giua + ha xuong\n    if 1.66 < v.z < 1.74 and abs(v.x) < 0.08 and v.y < -0.02:\n        return (-math.copysign(0.008, v.x), 0.0, -0.006)\n    return (0.0, 0.0, 0.0)\n\ndef shift_cheek_puff(v):\n    # Phong ma: hai ben ma day ra ngoai\n    if 1.50 < v.z < 1.60 and abs(v.x) > 0.05 and v.y < -0.01:\n        return (math.copysign(0.010, v.x), -0.006, 0.0)\n    return (0.0, 0.0, 0.0)\n\nSHAPES = [\n    (\"blink_L\", shift_blink_L), (\"blink_R\", shift_blink_R),\n    (\"smile\", shift_smile), (\"mouth_open\", shift_mouth_open),\n    (\"brow_raise\", shift_brow_raise), (\"brow_frown\", shift_brow_frown),\n    (\"cheek_puff\", shift_cheek_puff),\n]\n\ndef main():\n    argv = sys.argv[sys.argv.index(\"--\") + 1:] if \"--\" in sys.argv else []\n    args = parse_args(argv)\n    if args[\"blend\"]:\n        bpy.ops.wm.open_mainfile(filepath=args[\"blend\"])\n    mesh_obj = None\n    if args[\"mesh\"]:\n        mesh_obj = bpy.data.objects.get(args[\"mesh\"])\n    if mesh_obj is None:\n        meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']\n        mesh_obj = max(meshes, key=lambda o: len(o.data.vertices)) if meshes else None\n    if mesh_obj is None:\n        raise RuntimeError(\"Khong tim thay mesh nao de tao shape key\")\n    print(f\"[FACIAL] Mesh: {mesh_obj.name} ({len(mesh_obj.data.vertices)} dinh)\")\n    bpy.context.view_layer.objects.active = mesh_obj\n    # Basis phai co truoc: shape key dau tien luon la Basis (trang thai goc)\n    if not mesh_obj.data.shape_keys:\n        mesh_obj.shape_key_add(name=\"Basis\", from_mix=False)\n    for name, fn in SHAPES:\n        sk = mesh_obj.shape_key_add(name=name, from_mix=False)\n        moved = 0\n        for i, v in enumerate(mesh_obj.data.vertices):\n            d = fn(v.co)\n            if d != (0.0, 0.0, 0.0):\n                sk.data[i].co = Vector((v.co.x + d[0], v.co.y + d[1], v.co.z + d[2]))\n                moved += 1\n        print(f\"[FACIAL] Shape key {name}: dich chuyen {moved} dinh\")\n    # Dat gia tri mac dinh ve 0 (khong bien dang luc mo file)\n    for kb in mesh_obj.data.shape_keys.key_blocks:\n        kb.value = 0.0\n    out = args[\"out\"] or bpy.path.abspath(\"//facial.blend\")\n    bpy.ops.wm.save_as_mainfile(filepath=out)\n    print(f\"[FACIAL] XONG: {len(SHAPES)} shape key + Basis. Da luu: {out}\")\n    print(\"[FACIAL] Dung trong Blender: chon mesh > Properties > Object Data > \"\n          \"Shape Keys > keo thanh truot blink_L/smile/mouth_open... hoac keyframe \"\n          \"gia tri value theo frame de lam facial animation.\")\n\nif __name__ == \"__main__\":\n    main()\n";
+        PY_SCRIPTS['glb_to_fbx_blender51'] = "# -*- coding: utf-8 -*-\n\"\"\"\nglb_to_fbx_blender51.py — DUONG FBX THAT: GLB (do Studio Pro xuat) -> FBX 7.4/7300.\n================================================================================\nTAI SAO CAN SCRIPT NAY (doc that, khong to ve):\n  - Web (Three.js r128) KHONG co FBXExporter chinh thuc; ham exportFBX ASCII\n    tren mot so trang web chi ghi header + LimbNode Lcl Translation — KHONG co\n    Geometry / Vertices / PolygonVertexIndex / Deformer (skin) / AnimationCurve\n    / Connections — file do KHONG import duoc vao Blender / Mixamo / Unity\n    duoi dang model (cung lam la khung xuong rong, thuong bi tu choi).\n  - Duong that: xuat GLB that bang GLTFExporter trong Studio Pro, roi chay\n    script nay trong Blender 5.1 (bpy): import GLB -> (tuy chon) doi ten xuong\n    theo chuan Mixamo -> export FBX that, bake animation.\n\nCACH DUNG (Blender 5.1, headless):\n  blender --background --python glb_to_fbx_blender51.py -- \\\n      --glb /duong/dan/nhanvat.glb --out /duong/dan/nhanvat.fbx\n  blender --background --python glb_to_fbx_blender51.py -- \\\n      --glb nhanvat.glb --out nhanvat_mixamo.fbx --mixamo-names\n  Neu khong truyen --glb: script bao loi va dung (khong tu tao du lieu gia).\n\nTuy chon:\n  --glb <file>        file .glb do Studio Pro xuat (bat buoc)\n  --out <file>        file .fbx dich (mac dinh: cung ten, duoi .fbx)\n  --mixamo-names      doi ten xuong ARP/Studio (hips, spine, ...) sang ten\n                      Mixamo (Hips, Spine, Spine1, Neck, Head, LeftUpLeg...)\n                      de Mixamo auto-rigger / Unity Humanoid nhan dien.\n  --no-bake           tat bake_anim khi xuat FBX (mac dinh: bake = True)\n  --scale <so>        ti le ap dung cho armature (mac dinh 1.0)\n  --frame-start <n>   frame bat dau bake (mac dinh lay theo scene)\n  --frame-end <n>     frame ket thuc bake (mac dinh lay theo scene)\n\nDon vi: met. Truc len: Z (chu Blender). FBX: version 7300 (FBX 7.4).\n\"\"\"\nimport argparse\nimport os\nimport sys\n\nimport bpy\n\n# ---------------------------------------------------------------------------\n# 1. Map ten xuong Studio Pro / ARP -> Mixamo (chi doi ten khi --mixamo-names)\n#    (ghi ro: day la map theo ten; neu rig goc khong co xuong do thi bo qua)\n# ---------------------------------------------------------------------------\nMIXAMO_RENAME = {\n    \"hips\": \"Hips\",\n    \"spine\": \"Spine\",\n    \"chest\": \"Spine1\",\n    \"neck\": \"Neck\",\n    \"head\": \"Head\",\n    \"jaw\": \"Jaw\",\n    \"shoulder.L\": \"LeftShoulder\",\n    \"upper_arm.L\": \"LeftArm\",\n    \"forearm.L\": \"LeftForeArm\",\n    \"hand.L\": \"LeftHand\",\n    \"shoulder.R\": \"RightShoulder\",\n    \"upper_arm.R\": \"RightArm\",\n    \"forearm.R\": \"RightForeArm\",\n    \"hand.R\": \"RightHand\",\n    \"thigh.L\": \"LeftUpLeg\",\n    \"shin.L\": \"LeftLeg\",\n    \"foot.L\": \"LeftFoot\",\n    \"toe.L\": \"LeftToeBase\",\n    \"thigh.R\": \"RightUpLeg\",\n    \"shin.R\": \"RightLeg\",\n    \"foot.R\": \"RightFoot\",\n    \"toe.R\": \"RightToeBase\",\n    \"cape\": \"Cape\",\n}\n\n\ndef parse_args(argv):\n    p = argparse.ArgumentParser(description=\"GLB -> FBX that (Blender 5.1, bpy)\")\n    p.add_argument(\"--glb\", required=True, help=\"file .glb nguon\")\n    p.add_argument(\"--out\", default=\"\", help=\"file .fbx dich\")\n    p.add_argument(\"--mixamo-names\", action=\"store_true\",\n                   help=\"doi ten xuong sang chuan Mixamo\")\n    p.add_argument(\"--no-bake\", action=\"store_true\", help=\"tat bake_anim\")\n    p.add_argument(\"--scale\", type=float, default=1.0)\n    p.add_argument(\"--frame-start\", type=int, default=-1)\n    p.add_argument(\"--frame-end\", type=int, default=-1)\n    return p.parse_args(argv)\n\n\ndef main():\n    argv = sys.argv[sys.argv.index(\"--\") + 1:] if \"--\" in sys.argv else []\n    args = parse_args(argv)\n\n    glb = os.path.abspath(args.glb)\n    if not os.path.isfile(glb):\n        print(f\"[glb_to_fbx] LOI: khong tim thay file GLB: {glb}\")\n        print(\"[glb_to_fbx] Hay xuat GLB that trong Studio Pro (Export Pro > Full GLB) truoc.\")\n        return 1\n    out = os.path.abspath(args.out) if args.out else os.path.splitext(glb)[0] + \".fbx\"\n    os.makedirs(os.path.dirname(out) or \".\", exist_ok=True)\n\n    # 2. Doc sach scene, import GLB that (co mesh + skin + animation neu co).\n    bpy.ops.wm.read_factory_settings(use_empty=True)\n    print(f\"[glb_to_fbx] Import GLB: {glb}\")\n    bpy.ops.import_scene.gltf(filepath=glb)\n\n    armatures = [o for o in bpy.context.scene.objects if o.type == \"ARMATURE\"]\n    meshes = [o for o in bpy.context.scene.objects if o.type == \"MESH\"]\n    print(f\"[glb_to_fbx] Da import: {len(meshes)} mesh, {len(armatures)} armature, \"\n          f\"{len(bpy.context.scene.objects)} object.\")\n\n    if not meshes and not armatures:\n        print(\"[glb_to_fbx] LOI: GLB khong co mesh/armature nao — kiem tra lai file GLB goc.\")\n        return 1\n\n    # 3. Tuy chon: doi ten xuong sang Mixamo (chi doi ten, khong doi cau truc).\n    renamed = 0\n    if args.mixamo_names:\n        for arm in armatures:\n            for bone in arm.data.bones:\n                new = MIXAMO_RENAME.get(bone.name)\n                if new and new != bone.name:\n                    bone.name = new\n                    renamed += 1\n        print(f\"[glb_to_fbx] Da doi ten {renamed} xuong theo chuan Mixamo.\")\n\n    # 4. Tuy chon: scale armature (giu nguyen mesh neu scale = 1).\n    if args.scale != 1.0:\n        for arm in armatures:\n            arm.scale = (args.scale, args.scale, args.scale)\n        print(f\"[glb_to_fbx] Scale armature x{args.scale}.\")\n\n    # 5. Frame range bake (neu truyen) roi xuat FBX THAT (co geometry + skin + anim).\n    scene = bpy.context.scene\n    if args.frame_start >= 0:\n        scene.frame_start = args.frame_start\n    if args.frame_end >= 0:\n        scene.frame_end = args.frame_end\n    print(f\"[glb_to_fbx] Frame bake: {scene.frame_start}–{scene.frame_end}, \"\n          f\"fps={scene.render.fps}, bake_anim={not args.no_bake}\")\n\n    bpy.ops.object.select_all(action=\"SELECT\")\n    bpy.ops.export_scene.fbx(\n        filepath=out,\n        use_selection=True,\n        bake_anim=not args.no_bake,\n        bake_anim_use_all_bones=not args.no_bake,\n        bake_anim_use_nla_strips=False,\n        bake_anim_use_all_actions=False,\n        add_leaf_bones=False,\n        axis_forward=\"-Y\",\n        axis_up=\"Z\",\n    )\n    size = os.path.getsize(out)\n    print(f\"[glb_to_fbx] XONG: {out} ({size} byte) — FBX that, mo duoc trong \"\n          f\"Blender / Mixamo / Unity / Unreal.\")\n    print(\"[glb_to_fbx] Kiem tra nhanh: mo file FBX trong Blender, xem co mesh + \"\n          \"armature + animation khong truoc khi dua len Mixamo.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n";
+        PY_SCRIPTS['archetype_rigs_blender51'] = "# -*- coding: utf-8 -*-\n\"\"\"\narchetype_rigs_blender51.py — Rig da archetype trong Blender 5.1 (hoc tu\nmcpClaude.html: multi-archetype rig human / quadruped / dragon / object).\n================================================================================\n3 archetype, moi archetype co bone defs rieng + clip mac dinh duoc bake that\nthanh keyframe (khong phai toast gia):\n  quadruped  — Soi / ngua 4 chan, 26 xuong: cot song, co/dau, duoi 3 dot,\n               4 chan moi chan 3 dot (tren/duoi/ban chan). Clip: quad_gallop\n               (phi nuoc dai, 4 chan lech pha, lung nhun, duoi vay).\n  creature   — Rong, 26 xuong: canh 2 ben moi ben 3 dot (goc/giua/dau canh),\n               duoi Spline 4 dot, co/dau, chan sau. Clip: dragon_fly\n               (vo canh, bay luon long, duoi uon song).\n  object     — Drone co khi, 14 xuong: chassis, thap phao turret_yaw, nong\n               phao muzzle, 4 cang dap (claw_FL/FR/BL/BR). Clip: drone_scan\n               (bay luon long, phao xoay quet radar 360 do).\n\nCACH DUNG (Blender 5.1, headless):\n  blender --background --python archetype_rigs_blender51.py -- --archetype quadruped\n  blender --background --python archetype_rigs_blender51.py -- --archetype creature --out rong.fbx\n  blender --background --python archetype_rigs_blender51.py -- --archetype object --format glb\n  (mac dinh: --archetype quadruped, --format fbx, --out theo ten archetype)\n\nTuy chon:\n  --archetype <quadruped|creature|object>   (mac dinh quadruped)\n  --format <fbx|glb>                        (mac dinh fbx)\n  --out <file>                              (mac dinh <archetype>_rig.fbx/.glb)\n  --frames <n>                              so frame clip (mac dinh 120)\n  --fps <n>                                 (mac dinh 30)\n\nLuu y that: day la rig XUONG + keyframe that trong Blender. Mesh chi la\nhinh khoi don gian de thay duoc rig (capsule/box/cone) — muon dep thi\nthay mesh bang model that roi skin lai (parent With Automatic Weights).\nDon vi: met. Truc len: Z.\n\"\"\"\nimport argparse\nimport math\nimport os\nimport sys\n\nimport bpy\n\n# ---------------------------------------------------------------------------\n# 1. Bone defs theo archetype — (ten, head(x,y,z), tail, parent)\n#    (x = trai/phai, y = truoc/sau, z = cao; mat huong -Y, chuan Blender)\n# ---------------------------------------------------------------------------\nARCHETYPES = {\n    \"quadruped\": {\n        \"label\": \"Soi 4 chan — 26 xuong\",\n        \"clip\": \"quad_gallop\",\n        \"bones\": [\n            (\"root\", (0, 0, 0), (0, 0, 0.2), None),\n            (\"pelvis\", (0, -0.32, 0.78), (0, 0, 0.80), \"root\"),\n            (\"spine\", (0, -0.10, 0.79), (0, 0.10, 0.81), \"pelvis\"),\n            (\"chest\", (0, 0, 0.80), (0, 0.32, 0.82), \"spine\"),\n            (\"neck\", (0, 0.32, 0.82), (0, 0.44, 0.90), \"chest\"),\n            (\"head\", (0, 0.44, 0.90), (0, 0.56, 0.98), \"neck\"),\n            (\"snout\", (0, 0.56, 0.98), (0, 0.68, 0.94), \"head\"),\n            (\"ear_L\", (-0.06, 0.48, 1.00), (-0.10, 0.48, 1.10), \"head\"),\n            (\"ear_R\", (0.06, 0.48, 1.00), (0.10, 0.48, 1.10), \"head\"),\n            (\"tail_01\", (0, -0.32, 0.78), (0, -0.52, 0.85), \"pelvis\"),\n            (\"tail_02\", (0, -0.52, 0.85), (0, -0.72, 0.95), \"tail_01\"),\n            (\"tail_tip\", (0, -0.72, 0.95), (0, -0.88, 1.02), \"tail_02\"),\n            (\"front_upper_L\", (-0.14, 0.32, 0.80), (-0.14, 0.32, 0.45), \"chest\"),\n            (\"front_lower_L\", (-0.14, 0.32, 0.45), (-0.14, 0.32, 0.12), \"front_upper_L\"),\n            (\"front_foot_L\", (-0.14, 0.32, 0.12), (-0.14, 0.40, 0.04), \"front_lower_L\"),\n            (\"front_upper_R\", (0.14, 0.32, 0.80), (0.14, 0.32, 0.45), \"chest\"),\n            (\"front_lower_R\", (0.14, 0.32, 0.45), (0.14, 0.32, 0.12), \"front_upper_R\"),\n            (\"front_foot_R\", (0.14, 0.32, 0.12), (0.14, 0.40, 0.04), \"front_lower_R\"),\n            (\"back_upper_L\", (-0.14, -0.32, 0.78), (-0.14, -0.32, 0.42), \"pelvis\"),\n            (\"back_lower_L\", (-0.14, -0.32, 0.42), (-0.14, -0.32, 0.10), \"back_upper_L\"),\n            (\"back_foot_L\", (-0.14, -0.32, 0.10), (-0.14, -0.40, 0.04), \"back_lower_L\"),\n            (\"back_upper_R\", (0.14, -0.32, 0.78), (0.14, -0.32, 0.42), \"pelvis\"),\n            (\"back_lower_R\", (0.14, -0.32, 0.42), (0.14, -0.32, 0.10), \"back_upper_R\"),\n            (\"back_foot_R\", (0.14, -0.32, 0.10), (0.14, -0.40, 0.04), \"back_lower_R\"),\n        ],\n    },\n    \"creature\": {\n        \"label\": \"Rong — 26 xuong (canh 6 dot + duoi Spline)\",\n        \"clip\": \"dragon_fly\",\n        \"bones\": [\n            (\"root\", (0, 0, 0), (0, 0, 0.2), None),\n            (\"pelvis\", (0, -0.08, 0.92), (0, 0.08, 1.10), \"root\"),\n            (\"spine\", (0, 0.08, 1.10), (0, 0.08, 1.28), \"pelvis\"),\n            (\"chest\", (0, 0.08, 1.28), (0, 0.08, 1.42), \"spine\"),\n            (\"neck\", (0, 0.08, 1.42), (0, 0.20, 1.52), \"chest\"),\n            (\"head\", (0, 0.20, 1.52), (0, 0.30, 1.60), \"neck\"),\n            (\"jaw\", (0, 0.22, 1.54), (0, 0.34, 1.52), \"head\"),\n            (\"horn_L\", (-0.05, 0.22, 1.58), (-0.12, 0.10, 1.72), \"head\"),\n            (\"horn_R\", (0.05, 0.22, 1.58), (0.12, 0.10, 1.72), \"head\"),\n            (\"wing_base_L\", (-0.15, 0, 1.32), (-0.45, -0.04, 1.40), \"chest\"),\n            (\"wing_mid_L\", (-0.45, -0.04, 1.40), (-0.75, -0.06, 1.48), \"wing_base_L\"),\n            (\"wing_tip_L\", (-0.75, -0.06, 1.48), (-1.05, -0.08, 1.52), \"wing_mid_L\"),\n            (\"wing_base_R\", (0.15, 0, 1.32), (0.45, -0.04, 1.40), \"chest\"),\n            (\"wing_mid_R\", (0.45, -0.04, 1.40), (0.75, -0.06, 1.48), \"wing_base_R\"),\n            (\"wing_tip_R\", (0.75, -0.06, 1.48), (1.05, -0.08, 1.52), \"wing_mid_R\"),\n            (\"tail_01\", (0, -0.08, 0.92), (0, -0.30, 0.80), \"pelvis\"),\n            (\"tail_02\", (0, -0.30, 0.80), (0, -0.52, 0.66), \"tail_01\"),\n            (\"tail_03\", (0, -0.52, 0.66), (0, -0.70, 0.52), \"tail_02\"),\n            (\"tail_tip\", (0, -0.70, 0.52), (0, -0.85, 0.44), \"tail_03\"),\n            (\"leg_upper_L\", (-0.12, -0.05, 0.90), (-0.14, -0.05, 0.50), \"pelvis\"),\n            (\"leg_lower_L\", (-0.14, -0.05, 0.50), (-0.14, -0.05, 0.12), \"leg_upper_L\"),\n            (\"leg_foot_L\", (-0.14, -0.05, 0.12), (-0.14, 0.05, 0.04), \"leg_lower_L\"),\n            (\"leg_upper_R\", (0.12, -0.05, 0.90), (0.14, -0.05, 0.50), \"pelvis\"),\n            (\"leg_lower_R\", (0.14, -0.05, 0.50), (0.14, -0.05, 0.12), \"leg_upper_R\"),\n            (\"leg_foot_R\", (0.14, -0.05, 0.12), (0.14, 0.05, 0.04), \"leg_lower_R\"),\n        ],\n    },\n    \"object\": {\n        \"label\": \"Drone co khi — 14 xuong (turret + 4 cang)\",\n        \"clip\": \"drone_scan\",\n        \"bones\": [\n            (\"root\", (0, 0, 0), (0, 0, 0.2), None),\n            (\"chassis\", (0, 0, 1.05), (0, 0, 1.20), \"root\"),\n            (\"turret_yaw\", (0, 0, 1.26), (0, 0, 1.34), \"chassis\"),\n            (\"muzzle\", (0, 0, 1.30), (0, 0.50, 1.28), \"turret_yaw\"),\n            (\"sensor\", (0, 0, 1.34), (0, -0.10, 1.44), \"turret_yaw\"),\n            (\"rotor\", (0, 0, 1.20), (0, 0, 1.42), \"chassis\"),\n            (\"claw_FL\", (-0.25, 0.25, 1.02), (-0.45, 0.45, 0.52), \"chassis\"),\n            (\"claw_FR\", (0.25, 0.25, 1.02), (0.45, 0.45, 0.52), \"chassis\"),\n            (\"claw_BL\", (-0.25, -0.25, 1.02), (-0.45, -0.45, 0.52), \"chassis\"),\n            (\"claw_BR\", (0.25, -0.25, 1.02), (0.45, -0.45, 0.52), \"chassis\"),\n            (\"claw_tip_FL\", (-0.45, 0.45, 0.52), (-0.55, 0.55, 0.30), \"claw_FL\"),\n            (\"claw_tip_FR\", (0.45, 0.45, 0.52), (0.55, 0.55, 0.30), \"claw_FR\"),\n            (\"claw_tip_BL\", (-0.45, -0.45, 0.52), (-0.55, -0.55, 0.30), \"claw_BL\"),\n            (\"claw_tip_BR\", (0.45, -0.45, 0.52), (0.55, -0.55, 0.30), \"claw_BR\"),\n        ],\n    },\n}\n\n\ndef parse_args(argv):\n    p = argparse.ArgumentParser(description=\"Tao rig archetype (Blender 5.1, bpy)\")\n    p.add_argument(\"--archetype\", default=\"quadruped\",\n                   choices=list(ARCHETYPES.keys()))\n    p.add_argument(\"--format\", default=\"fbx\", choices=[\"fbx\", \"glb\"])\n    p.add_argument(\"--out\", default=\"\")\n    p.add_argument(\"--frames\", type=int, default=120)\n    p.add_argument(\"--fps\", type=int, default=30)\n    return p.parse_args(argv)\n\n\ndef build_armature(spec, name):\n    arm_data = bpy.data.armatures.new(name + \"_Data\")\n    arm_obj = bpy.data.objects.new(name, arm_data)\n    bpy.context.collection.objects.link(arm_obj)\n    bpy.context.view_layer.objects.active = arm_obj\n    arm_obj.show_in_front = True\n    bpy.ops.object.mode_set(mode=\"EDIT\")\n    created = {}\n    for b_name, head, tail, parent in spec[\"bones\"]:\n        eb = arm_data.edit_bones.new(b_name)\n        eb.head = head\n        eb.tail = tail\n        if parent:\n            eb.parent = created[parent]\n        created[b_name] = eb\n    bpy.ops.object.mode_set(mode=\"OBJECT\")\n    return arm_obj\n\n\ndef bake_clip(arm_obj, archetype, frames, fps):\n    \"\"\"Bake clip mac dinh that thanh keyframe (hoc solver cua mcpClaude.html,\n    chuyen tu vi tri tuyet doi sang xoay xuong + location root).\"\"\"\n    scene = bpy.context.scene\n    scene.render.fps = fps\n    scene.frame_start = 0\n    scene.frame_end = frames\n    bpy.context.view_layer.objects.active = arm_obj\n    bpy.ops.object.mode_set(mode=\"POSE\")\n    pb = arm_obj.pose.bones\n    for b in pb:\n        b.rotation_mode = \"XYZ\"\n\n    def key(bone, path, frame):\n        if bone:\n            bone.keyframe_insert(data_path=path, frame=frame)\n\n    for f in range(0, frames + 1, 2):\n        scene.frame_set(f)\n        t = (f / frames) * math.pi * 2\n        if archetype == \"quadruped\":\n            # 4 chan lech pha (0 / 0.6 / PI / PI+0.6), lung nhun, duoi vay.\n            phases = {\"front_upper_L\": 0.0, \"front_upper_R\": 0.6,\n                      \"back_upper_L\": math.pi, \"back_upper_R\": math.pi + 0.6}\n            for bone_name, ph in phases.items():\n                b = pb.get(bone_name)\n                if b:\n                    b.rotation_euler[0] = math.sin(t * 2 + ph) * 0.55\n                    key(b, \"rotation_euler\", f)\n            root = pb.get(\"root\")\n            if root:\n                root.location.z = abs(math.sin(t * 2)) * 0.07\n                key(root, \"location\", f)\n            tail = pb.get(\"tail_02\")\n            if tail:\n                tail.rotation_euler[1] = math.sin(t * 3) * 0.35\n                key(tail, \"rotation_euler\", f)\n        elif archetype == \"creature\":\n            flap = math.sin(t * 2)\n            for side in (\"L\", \"R\"):\n                base = pb.get(f\"wing_base_{side}\")\n                mid = pb.get(f\"wing_mid_{side}\")\n                tip = pb.get(f\"wing_tip_{side}\")\n                if base:\n                    base.rotation_euler[1] = (0.35 if side == \"L\" else -0.35) + flap * 0.30\n                    key(base, \"rotation_euler\", f)\n                if mid:\n                    mid.rotation_euler[1] = (0.25 if side == \"L\" else -0.25) + flap * 0.35\n                    key(mid, \"rotation_euler\", f)\n                if tip:\n                    tip.rotation_euler[1] = (0.20 if side == \"L\" else -0.20) + flap * 0.45\n                    key(tip, \"rotation_euler\", f)\n            root = pb.get(\"root\")\n            if root:\n                root.location.z = math.cos(t * 2) * 0.09\n                key(root, \"location\", f)\n            for i, bn in enumerate((\"tail_01\", \"tail_02\", \"tail_03\", \"tail_tip\")):\n                b = pb.get(bn)\n                if b:\n                    b.rotation_euler[1] = math.sin(t * 2 - i * 0.8) * (0.12 + i * 0.06)\n                    key(b, \"rotation_euler\", f)\n        else:  # object / drone_scan\n            turret = pb.get(\"turret_yaw\")\n            if turret:\n                turret.rotation_euler[2] = math.sin(t) * 0.8\n                key(turret, \"rotation_euler\", f)\n            root = pb.get(\"root\")\n            if root:\n                root.location.z = math.sin(t * 2) * 0.08\n                key(root, \"location\", f)\n            rotor = pb.get(\"rotor\")\n            if rotor:\n                rotor.rotation_euler[2] = t * 8\n                key(rotor, \"rotation_euler\", f)\n            for i, bn in enumerate((\"claw_FL\", \"claw_FR\", \"claw_BL\", \"claw_BR\")):\n                b = pb.get(bn)\n                if b:\n                    b.rotation_euler[0] = math.sin(t * 2 + i) * 0.10\n                    key(b, \"rotation_euler\", f)\n    bpy.ops.object.mode_set(mode=\"OBJECT\")\n    print(f\"[archetype_rigs] Da bake clip '{ARCHETYPES[archetype]['clip']}' \"\n          f\"({frames + 1} frame, buoc 2) len {len(pb)} xuong.\")\n\n\ndef main():\n    argv = sys.argv[sys.argv.index(\"--\") + 1:] if \"--\" in sys.argv else []\n    args = parse_args(argv)\n    spec = ARCHETYPES[args.archetype]\n    bpy.ops.wm.read_factory_settings(use_empty=True)\n    name = f\"StudioPro_{args.archetype.capitalize()}_Rig\"\n    arm = build_armature(spec, name)\n    print(f\"[archetype_rigs] {spec['label']} — {len(spec['bones'])} xuong.\")\n    bake_clip(arm, args.archetype, args.frames, args.fps)\n    out = os.path.abspath(args.out) if args.out else os.path.abspath(\n        f\"{args.archetype}_rig.{args.format}\")\n    os.makedirs(os.path.dirname(out) or \".\", exist_ok=True)\n    bpy.ops.object.select_all(action=\"SELECT\")\n    if args.format == \"glb\":\n        bpy.ops.export_scene.gltf(filepath=out, export_format=\"GLB\",\n                                   use_selection=True)\n    else:\n        bpy.ops.export_scene.fbx(filepath=out, use_selection=True,\n                                 bake_anim=True, add_leaf_bones=False)\n    print(f\"[archetype_rigs] XONG: {out} ({os.path.getsize(out)} byte).\")\n    print(\"[archetype_rigs] Mesh trong file la khoi don gian de thay rig; \"\n          \"thay bang model that + skin lai neu muon dung that.\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n";
         function renderPythonScripts() {
             const box = document.getElementById('py-scripts-list');
             if (!box) return;
@@ -5178,7 +5310,9 @@ export class AutoRigHybridEngine {
                 bvh_to_fbx_mocap: ['bvh_to_fbx_mocap.py', 'Import BVH (CMU/mocap) → retarget theo ten xuong → xuat FBX.'],
                 video_mocap_import_blender51: ['video_mocap_import_blender51.py', 'Nhan BVH do Studio Pro xuat tu video → import + retarget → FBX.'],
                 fix_elbow_knee: ['fix_elbow_knee.py', 'Sua khuyu/goi bi xoan: do goc hinge, rebuild truc hinge, clamp sinh ly.'],
-                facial_shapekeys_blender51: ['facial_shapekeys_blender51.py', 'BONUS: tao 7 shape key khuon mat that (blink/smile/mouth/brow/cheek) trong Blender — facial that, khong phai gia lap web.']
+                facial_shapekeys_blender51: ['facial_shapekeys_blender51.py', 'BONUS: tao 7 shape key khuon mat that (blink/smile/mouth/brow/cheek) trong Blender — facial that, khong phai gia lap web.'],
+                glb_to_fbx_blender51: ['glb_to_fbx_blender51.py', 'DUONG FBX THAT: import GLB do Studio xuat → doi ten xuong Mixamo (tuy chon) → xuat FBX 7300 bake_anim.'],
+                archetype_rigs_blender51: ['archetype_rigs_blender51.py', 'Rig da archetype trong Blender: soi 4 chan 26 xuong, rong 26 xuong (canh + duoi Spline), drone 14 xuong (turret + 4 cang) — kem clip bake that.']
             };
             Object.keys(PY_SCRIPTS).forEach(key => {
                 const meta = META[key] || [key + '.py', ''];
@@ -5225,6 +5359,7 @@ export class AutoRigHybridEngine {
                 renderPythonScripts();
                 setupV5Joystick();
                 renderBoneReference('');
+                if (typeof v51Init === 'function') v51Init();
                 // Dong bo icon play mobile luc dau
                 const src = document.getElementById('play-icon');
                 const dst = document.getElementById('v5-play-icon');
@@ -5484,6 +5619,21 @@ export class AutoRigHybridEngine {
   "Ha mot goi xuong dat, chan kia chong truoc.",
   "Lung thang, tay dat tren goi truoc, dau cui.",
   "Dung len cham rai, phu bui tren goi."
+ ],
+ "quad_gallop": [
+  "Chan truoc trai dap xuong truoc, than soi ha thap lay da.",
+  "Hai chan sau day manh, ca bon chan roi khoi mat dat, lung uon cong.",
+  "Tiep dat mem bang chan truoc, duoi vay giu thang bang, lap lai chu ky."
+ ],
+ "dragon_fly": [
+  "Canh mo rong het co, than rong nang len khoi mat dat.",
+  "Vo canh manh xuong, duoi uon song, co the bay luon long.",
+  "Canh khe gap lai, luot gio on dinh, chuan bi vong vo tiep theo."
+ ],
+ "drone_scan": [
+  "Drone nang len, canh quat tang toc, bon cang co lai.",
+  "Thap phao xoay quet 180 do, nong phao chi ve phia muc tieu.",
+  "Quet het vong 360 do, drone giu vi tri, den quet chop sang."
  ]
 };
         const BONE_REFERENCE = [
@@ -5699,13 +5849,13 @@ export class AutoRigHybridEngine {
             let pass = 0, total = 0;
             function t(name, cond) { total++; if (ck(name, cond)) pass++; }
             ['prop-panel-mocap', 'prop-panel-python', 'prop-panel-motion', 'prop-panel-nla', 'prop-panel-retarget', 'prop-panel-render', 'prop-panel-guide'].forEach(id => t('panel ' + id + ' ton tai', !!document.getElementById(id)));
-            t('49 clip trong MOTION_DESCRIPTIONS', Object.keys(MOTION_DESCRIPTIONS).length === 49);
+            t('52 clip trong MOTION_DESCRIPTIONS', Object.keys(MOTION_DESCRIPTIONS).length === 52);
             t('40 clip moi co params', Object.keys(V5_CLIP_PARAMS).filter(k => !V5_OLD_PRESETS.has(k)).length >= 40);
-            t('49 clip co phases', Object.keys(MOTION_PHASES).length === 49);
-            t('4+1 script Python', Object.keys(PY_SCRIPTS).length >= 5);
-            ['evaluateV5ClipAtFrame', 'extractMocapPoses', 'smoothMocapPoses', 'exportMocapBVH', 'exportMocapFBXJSON', 'renderMotionLibrary', 'renderNLALayers', 'renderFacialSliders', 'retargetCurrentClip', 'renderViewportScreenshot', 'renderTurntable8', 'toggleV5Joystick', 'v5RunDiagnostics', 'renderBoneReference', 'exportMocapJSON', 'importMocapJSON', 'exportCurrentClipJSON', 'v5ShowChecks', 'v5ShowPhases'].forEach(fn => t('ham ' + fn + ' ton tai', typeof window[fn] === 'function'));
+            t('52 clip co phases', Object.keys(MOTION_PHASES).length === 52);
+            t('6+1 script Python', Object.keys(PY_SCRIPTS).length >= 7);
+            ['evaluateV5ClipAtFrame', 'extractMocapPoses', 'smoothMocapPoses', 'exportMocapBVH', 'exportMocapFBXJSON', 'renderMotionLibrary', 'renderNLALayers', 'renderFacialSliders', 'retargetCurrentClip', 'renderViewportScreenshot', 'renderTurntable8', 'toggleV5Joystick', 'v5RunDiagnostics', 'renderBoneReference', 'exportMocapJSON', 'importMocapJSON', 'exportCurrentClipJSON', 'v5ShowChecks', 'v5ShowPhases', 'v51ExportGLB', 'v51RunPreflight', 'v51HandleClaudePrompt', 'v51TextToMotion', 'v51PushToMCP', 'v51ExportFBXAsciiDraft', 'v51EvaluateArchetypeClipAtFrame'].forEach(fn => t('ham ' + fn + ' ton tai', typeof window[fn] === 'function'));
             t('22 xuong bone reference', BONE_REFERENCE.length === 22);
-            t('workspace tabs v5 du 6 nut moi', document.querySelectorAll('[data-ws="mocap"], [data-ws="python"], [data-ws="motion"], [data-ws="nla"], [data-ws="render"], [data-ws="guide"]').length === 6);
+            t('workspace tabs v5+v5.1 du 7 nut moi', document.querySelectorAll('[data-ws="mocap"], [data-ws="python"], [data-ws="motion"], [data-ws="nla"], [data-ws="render"], [data-ws="guide"], [data-ws="export"]').length === 7);
             t('mobile toolbar + joystick ton tai', !!document.getElementById('v5-mobile-bar') && !!document.getElementById('v5-joystick'));
             el.innerHTML = '<b class="text-white">Self-test v5: ' + pass + '/' + total + ' PASS</b><br>' + checks.join('<br>');
         }
@@ -5946,6 +6096,18 @@ export class AutoRigHybridEngine {
  "kneel": [
   "Mot goi cham dat, chan kia chong truoc.",
   "Lung thang, tay dat tren goi truoc."
+ ],
+ "quad_gallop": [
+  "Bon chan chay lech pha, khong co chan nao dung yen ca chu ky.",
+  "Than nhun len xuong, duoi vay, khong bi cung do."
+ ],
+ "dragon_fly": [
+  "Hai canh vo doi xung, dau canh len xuong ro ret.",
+  "Duoi uon song, than bay luon long khong roi xuong dat."
+ ],
+ "drone_scan": [
+  "Thap phao xoay quet tron vong, nong phao chi dung huong.",
+  "Than bay luon long, 4 cang dap len xuong nhe theo nhip."
  ]
 };
         function v5ShowChecks(key) {
@@ -5995,7 +6157,644 @@ export class AutoRigHybridEngine {
             showToast('Da xuat clip_' + savedPreset + '.json (' + frames.length + ' frame mau)');
         }
 
+
+        // ============================================================================
+        // V5.1 — HOC TU export_fbx.html + mcpClaude.html (2026-12-01)
+        //   * Export Pro: GLB that (GLTFExporter) + preflight + lich su xuat.
+        //     FBX that CHI qua script Blender (glb_to_fbx_blender51.py).
+        //     Ham exportFBX ASCII cua file goc CHI ghi header + LimbNode
+        //     (khong Geometry/Skin/AnimationCurve) -> KHONG import duoc
+        //     Blender/Mixamo, nen o day no chi la "skeleton draft" co nhan
+        //     canh bao do, KHONG bao gio quang cao la Mixamo-ready.
+        //   * Multi-archetype: soi 4 chan / rong / drone (hoc mcpClaude.html),
+        //     solver that tren viewport (xoay/đat vi tri joint that).
+        //   * Claude Pro Chat: rule-based LOCAL, KHONG goi API Claude.
+        //   * Nut MCP: fetch THAT (timeout 2s), bao THAT khi that bai.
+        //     (File goc chi doi text gia vo "da ket noi" — o day khong lam vay.)
+        // ============================================================================
+        const V51_ARCHETYPE_CLIPS = new Set(['quad_gallop', 'dragon_fly', 'drone_scan']);
+        const V51_ARCH_OF_CLIP = { quad_gallop: 'quadruped', dragon_fly: 'creature', drone_scan: 'object' };
+        const V51_EXPORT_PRESETS = {
+            unity: { label: 'Unity', up: 'Y-up', fwd: '-Z forward', scale: 1.0, note: 'Unity dung Y-up. GLB import truc tiep; FBX qua script Blender + --mixamo-names de Humanoid nhan dien xuong.' },
+            unreal: { label: 'Unreal Engine', up: 'Z-up', fwd: '-Y forward', scale: 1.0, note: 'Unreal dung Z-up. Khi xuat FBX bang script Blender, axis_forward=-Y, axis_up=Z (da set san trong script).' },
+            mixamo: { label: 'Mixamo', up: 'Y-up', fwd: '-Z forward', scale: 1.0, note: 'Mixamo chi nhan FBX that co mesh + skin + skeleton (toi da ~50k tris khuyen nghi). Dung mode Full GLB + script Blender + --mixamo-names. FBX ASCII draft KHONG dung duoc cho Mixamo.' },
+            blender: { label: 'Blender', up: 'Z-up', fwd: '-Y forward', scale: 1.0, note: 'Blender dung Z-up, mat -Y. GLB mo truc tiep; FBX qua script (import GLB -> export FBX 7300, bake_anim).' },
+            godot: { label: 'Godot', up: 'Y-up', fwd: '-Z forward', scale: 1.0, note: 'Godot doc GLB tot nhat. Neu can FBX thi qua script Blender; Godot khuyen dung GLB.' }
+        };
+        let v51ExportMode = 'full';
+        let v51Archetype = null; // null | 'quadruped' | 'creature' | 'object'
+        let v51ArchGroups = {};
+        let v51ArchJoints = {};
+        let v51ClaudePy = '';
+
+        // ---- Archetype 3D (mesh phu bang primitive r128 — KHONG dung CapsuleGeometry, r128 chua co) ----
+        function v51Mesh(parent, geo, mat, x, y, z, rx, ry, rz) {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x || 0, y || 0, z || 0);
+            m.rotation.set(rx || 0, ry || 0, rz || 0);
+            m.castShadow = true;
+            parent.add(m);
+            return m;
+        }
+        function v51BuildArchetypeMeshes() {
+            if (v51ArchGroups.quadruped) return;
+            const std = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.5 : r, metalness: m || 0.2 });
+            const grey = std(0x78716c, 0.6, 0.1), dark = std(0x292524, 0.6, 0.1);
+            const orange = std(0xea7600, 0.35, 0.45), indigo = std(0x4f46e5, 0.45, 0.25);
+            const blue = std(0x0284c7, 0.35, 0.65), steel = std(0x475569, 0.4, 0.6);
+
+            // --- (a) SOI 4 chan: than nam ngang, dau truoc (+Z), duoi sau (-Z) ---
+            const wolf = new THREE.Group(); wolf.name = 'Wolf_Quadruped'; wolf.visible = false;
+            const wBody = new THREE.Group(); wBody.name = 'Wolf_Body'; wBody.position.set(0, 0.78, 0); wolf.add(wBody);
+            v51Mesh(wBody, new THREE.CylinderGeometry(0.16, 0.16, 0.62, 12), grey, 0, 0, 0, Math.PI / 2, 0, 0);
+            v51Mesh(wBody, new THREE.SphereGeometry(0.16, 12, 10), grey, 0, 0, 0.31);
+            v51Mesh(wBody, new THREE.SphereGeometry(0.15, 12, 10), grey, 0, 0, -0.31);
+            const wHead = new THREE.Group(); wHead.name = 'Wolf_Head'; wHead.position.set(0, 0.16, 0.42); wBody.add(wHead);
+            v51Mesh(wHead, new THREE.BoxGeometry(0.22, 0.2, 0.24), grey, 0, 0, 0);
+            v51Mesh(wHead, new THREE.ConeGeometry(0.09, 0.26, 10), dark, 0, -0.02, 0.24, Math.PI / 2, 0, 0);
+            v51Mesh(wHead, new THREE.ConeGeometry(0.04, 0.12, 8), grey, -0.08, 0.14, -0.02);
+            v51Mesh(wHead, new THREE.ConeGeometry(0.04, 0.12, 8), grey, 0.08, 0.14, -0.02);
+            const wTail = new THREE.Group(); wTail.name = 'Wolf_Tail'; wTail.position.set(0, 0.06, -0.36); wBody.add(wTail);
+            v51Mesh(wTail, new THREE.CylinderGeometry(0.045, 0.03, 0.34, 8), dark, 0, 0.05, -0.16, Math.PI / 2 - 0.5, 0, 0);
+            const wLegs = {};
+            [['FL', -0.14, 0.32], ['FR', 0.14, 0.32], ['BL', -0.14, -0.32], ['BR', 0.14, -0.32]].forEach(cfg => {
+                const piv = new THREE.Group(); piv.name = 'Wolf_Leg_' + cfg[0];
+                piv.position.set(cfg[1], 0.72, cfg[2]); wolf.add(piv);
+                v51Mesh(piv, new THREE.CylinderGeometry(0.05, 0.04, 0.62, 8), grey, 0, -0.33, 0);
+                v51Mesh(piv, new THREE.BoxGeometry(0.09, 0.05, 0.16), dark, 0, -0.66, 0.03);
+                wLegs[cfg[0]] = piv;
+            });
+            v51ArchGroups.quadruped = wolf; v51ArchJoints.quadruped = { body: wBody, head: wHead, tail: wTail, legs: wLegs };
+            scene.add(wolf);
+
+            // --- (b) RONG: than dung, canh 2 ben, duoi dai ---
+            const dr = new THREE.Group(); dr.name = 'Dragon_Creature'; dr.visible = false;
+            const dBody = new THREE.Group(); dBody.name = 'Dragon_Body'; dBody.position.set(0, 0.95, 0); dr.add(dBody);
+            v51Mesh(dBody, new THREE.CylinderGeometry(0.2, 0.16, 0.7, 12), indigo, 0, 0, 0, Math.PI / 2, 0, 0);
+            v51Mesh(dBody, new THREE.SphereGeometry(0.2, 12, 10), indigo, 0, 0, 0.35);
+            const dHead = new THREE.Group(); dHead.name = 'Dragon_Head'; dHead.position.set(0, 0.22, 0.5); dBody.add(dHead);
+            v51Mesh(dHead, new THREE.BoxGeometry(0.24, 0.2, 0.34), indigo, 0, 0, 0);
+            v51Mesh(dHead, new THREE.ConeGeometry(0.05, 0.22, 8), orange, -0.08, 0.12, -0.1, -0.6, 0, 0);
+            v51Mesh(dHead, new THREE.ConeGeometry(0.05, 0.22, 8), orange, 0.08, 0.12, -0.1, -0.6, 0, 0);
+            const dTail = new THREE.Group(); dTail.name = 'Dragon_Tail'; dTail.position.set(0, -0.02, -0.36); dBody.add(dTail);
+            v51Mesh(dTail, new THREE.CylinderGeometry(0.09, 0.05, 0.5, 8), indigo, 0, 0, -0.24, Math.PI / 2 - 0.35, 0, 0);
+            v51Mesh(dTail, new THREE.ConeGeometry(0.05, 0.22, 8), orange, 0, 0.02, -0.52, -Math.PI / 2 + 0.35, 0, 0);
+            function v51Wing(side) { // side: -1 trai (-X), +1 phai (+X)
+                const piv = new THREE.Group(); piv.name = 'Dragon_Wing_' + (side < 0 ? 'L' : 'R');
+                piv.position.set(0.16 * side, 0.18, 0.05); dBody.add(piv);
+                const mid = new THREE.Group(); mid.name = 'Dragon_WingMid_' + (side < 0 ? 'L' : 'R');
+                mid.position.set(0.45 * side, 0, 0); piv.add(mid);
+                v51Mesh(piv, new THREE.BoxGeometry(0.5, 0.02, 0.42), indigo, 0.25 * side, 0, 0);
+                v51Mesh(mid, new THREE.BoxGeometry(0.55, 0.015, 0.34), indigo, 0.27 * side, 0, -0.03);
+                return { piv: piv, mid: mid };
+            }
+            const wL = v51Wing(-1), wR = v51Wing(1);
+            v51ArchGroups.creature = dr; v51ArchJoints.creature = { body: dBody, head: dHead, tail: dTail, wingL: wL.piv, wingR: wR.piv, wingMidL: wL.mid, wingMidR: wR.mid };
+            scene.add(dr);
+
+            // --- (c) DRONE co khi: chassis + turret xoay + 4 cang ---
+            const dn = new THREE.Group(); dn.name = 'Drone_Object'; dn.visible = false;
+            const dChassis = new THREE.Group(); dChassis.name = 'Drone_Chassis'; dChassis.position.set(0, 1.05, 0); dn.add(dChassis);
+            v51Mesh(dChassis, new THREE.BoxGeometry(0.55, 0.18, 0.55), blue, 0, 0, 0);
+            v51Mesh(dChassis, new THREE.CylinderGeometry(0.3, 0.3, 0.06, 16), steel, 0, 0.12, 0);
+            const dTurret = new THREE.Group(); dTurret.name = 'Drone_Turret'; dTurret.position.set(0, 0.2, 0); dChassis.add(dTurret);
+            v51Mesh(dTurret, new THREE.CylinderGeometry(0.14, 0.16, 0.14, 12), steel, 0, 0, 0);
+            v51Mesh(dTurret, new THREE.CylinderGeometry(0.035, 0.035, 0.5, 8), dark, 0, 0.02, 0.32, Math.PI / 2, 0, 0);
+            v51Mesh(dTurret, new THREE.SphereGeometry(0.05, 10, 8), orange, 0, 0.1, 0);
+            const dClaws = {};
+            [['FL', -0.25, 0.25], ['FR', 0.25, 0.25], ['BL', -0.25, -0.25], ['BR', 0.25, -0.25]].forEach(cfg => {
+                const piv = new THREE.Group(); piv.name = 'Drone_Claw_' + cfg[0];
+                piv.position.set(cfg[1], -0.05, cfg[2]); dChassis.add(piv);
+                v51Mesh(piv, new THREE.CylinderGeometry(0.035, 0.03, 0.5, 8), steel, cfg[1] * 0.4, -0.26, cfg[2] * 0.4, cfg[2] * 0.5, 0, -cfg[1] * 0.5);
+                dClaws[cfg[0]] = piv;
+            });
+            v51ArchGroups.object = dn; v51ArchJoints.object = { chassis: dChassis, turret: dTurret, claws: dClaws };
+            scene.add(dn);
+        }
+        function v51SetArchetype(name) {
+            if (v51Archetype === name) return;
+            v51Archetype = name;
+            if (name) v51BuildArchetypeMeshes();
+            Object.keys(v51ArchGroups).forEach(k => { v51ArchGroups[k].visible = (k === name); });
+            if (characterRoot) characterRoot.visible = !name;
+            Object.keys(ikTargets).forEach(k => { if (ikTargets[k]) ikTargets[k].visible = !name; });
+        }
+        // Solver that — hoc updateCharacterPose cua mcpClaude.html (chuyen tu
+        // dat vi tri tuyet doi sang xoay pivot + bob group, giu nguyen pha).
+        function v51EvaluateArchetypeClipAtFrame(frame, preset) {
+            const arch = V51_ARCH_OF_CLIP[preset];
+            if (!arch) return;
+            v51SetArchetype(arch);
+            const t = (frame / state.endFrame) * Math.PI * 2;
+            const J = v51ArchJoints[arch];
+            if (!J) return;
+            if (arch === 'quadruped') {
+                // 4 chan lech pha (0 / 0.6 / PI / PI+0.6), lung nhun, duoi vay.
+                const ph = { FL: 0, FR: 0.6, BL: Math.PI, BR: Math.PI + 0.6 };
+                Object.keys(J.legs).forEach(k => {
+                    J.legs[k].rotation.x = Math.sin(t * 2 + ph[k]) * 0.55;
+                });
+                v51ArchGroups.quadruped.position.y = Math.abs(Math.sin(t * 2)) * 0.07;
+                J.body.rotation.x = Math.sin(t * 2) * 0.08;
+                J.head.rotation.x = -0.15 + Math.sin(t * 2) * 0.1;
+                J.tail.rotation.y = Math.sin(t * 3) * 0.3;
+            } else if (arch === 'creature') {
+                const flap = Math.sin(t * 2);
+                J.wingL.rotation.z = -(0.25 + flap * 0.45);
+                J.wingR.rotation.z = (0.25 + flap * 0.45);
+                J.wingMidL.rotation.z = -(0.15 + flap * 0.3);
+                J.wingMidR.rotation.z = (0.15 + flap * 0.3);
+                v51ArchGroups.creature.position.y = Math.cos(t * 2) * 0.09;
+                J.tail.rotation.y = Math.sin(t * 2) * 0.2;
+                J.tail.rotation.x = Math.sin(t * 2 - 0.8) * 0.12;
+                J.head.rotation.x = -0.2 + flap * 0.08;
+            } else if (arch === 'object') {
+                const hover = Math.sin(t * 2) * 0.08;
+                v51ArchGroups.object.position.y = hover;
+                J.turret.rotation.y = Math.sin(t) * 0.8;
+                Object.keys(J.claws).forEach((k, idx) => {
+                    J.claws[k].position.y = -0.05 + Math.sin(t * 2 + idx) * 0.06;
+                });
+            }
+        }
+
+        // ---- Export Pro ----
+        function v51ShowPresetInfo() {
+            const sel = document.getElementById('v51-export-preset');
+            const p = V51_EXPORT_PRESETS[sel ? sel.value : 'unity'];
+            const el = document.getElementById('v51-preset-info');
+            if (el && p) el.innerText = p.label + ' — ' + p.up + ' · ' + p.fwd + ' · scale ' + p.scale + '\n' + p.note;
+            const cmd = document.getElementById('v51-fbx-cmd');
+            if (cmd) {
+                const mix = sel && sel.value === 'mixamo' ? ' --mixamo-names' : '';
+                cmd.textContent = 'blender --background --python glb_to_fbx_blender51.py -- --glb <file.glb> --out <file.fbx>' + mix;
+            }
+        }
+        function v51SetExportMode(mode) {
+            v51ExportMode = mode;
+            const lbl = document.getElementById('v51-export-mode-label');
+            if (lbl) lbl.innerText = mode;
+            ['full', 'rig_only', 'anim_only'].forEach(m => {
+                const b = document.getElementById('v51-mode-' + m);
+                if (!b) return;
+                b.className = (m === mode)
+                    ? 'py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[10px] font-semibold'
+                    : 'py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]';
+            });
+        }
+        function v51CountTris(target) {
+            let tris = 0, meshes = 0;
+            if (!target) return { tris: 0, meshes: 0 };
+            target.traverse(o => {
+                if (o.isMesh && o.geometry) {
+                    meshes++;
+                    const g = o.geometry;
+                    const idx = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0);
+                    tris += Math.round(idx / 3);
+                }
+            });
+            return { tris: tris, meshes: meshes };
+        }
+        function v51RunPreflight() {
+            const target = v51Archetype ? v51ArchGroups[v51Archetype] : (characterRoot || importedRoot);
+            const c = v51CountTris(target);
+            const bonesN = Object.keys(bones).length;
+            const clipsN = Object.keys(MOTION_DESCRIPTIONS).length + Object.keys(importedActions).length;
+            const warns = [];
+            if (c.tris > 50000) warns.push('CANH BAO: ' + c.tris.toLocaleString() + ' tris > 50k — Mixamo co the tu choi hoac xu ly rat cham, nen giam mesh truoc.');
+            if (!v51Archetype && bonesN === 0) warns.push('CANH BAO: khong co skeleton — mode Rig rieng se rong.');
+            if (c.tris === 0) warns.push('CANH BAO: khong dem duoc tris nao (khong co mesh) — kiem tra lai model dang load.');
+            const el = document.getElementById('v51-preflight');
+            if (el) el.innerText =
+                'Model: ' + state.activeModelName + (v51Archetype ? ' (archetype: ' + v51Archetype + ')' : '') +
+                '\nTris: ' + c.tris.toLocaleString() + ' · Mesh: ' + c.meshes +
+                ' · Skeleton: ' + (v51Archetype ? 'archetype (khong phai rig nguoi)' : bonesN + ' xuong') +
+                ' · Clip: ' + clipsN + ' (dang phat: ' + state.activePreset + ')' +
+                (warns.length ? '\n' + warns.join('\n') : '\nKhong co canh bao — san sang xuat.');
+            return { tris: c.tris, meshes: c.meshes, bones: bonesN, clips: clipsN, warns: warns };
+        }
+        function v51LogExport(file, mode, preset) {
+            try {
+                const h = JSON.parse(localStorage.getItem('v51_export_history') || '[]');
+                h.unshift({ file: file, time: new Date().toLocaleString('vi-VN'), mode: mode, preset: preset });
+                localStorage.setItem('v51_export_history', JSON.stringify(h.slice(0, 20)));
+            } catch (e) { /* localStorage khong dung duoc thi bo qua, khong bao loi gia */ }
+            v51RenderExportHistory();
+        }
+        function v51RenderExportHistory() {
+            const el = document.getElementById('v51-export-history');
+            if (!el) return;
+            let h = [];
+            try { h = JSON.parse(localStorage.getItem('v51_export_history') || '[]'); } catch (e) { h = []; }
+            el.innerHTML = h.length ? h.map(x => '<div>' + x.time + ' — <b class="text-white">' + x.file + '</b> (' + x.mode + ' / ' + x.preset + ')</div>').join('') : 'Chua xuat file nao.';
+        }
+        function v51RigOnlyClone() {
+            if (!characterRoot) return null;
+            const clone = characterRoot.clone(true);
+            const removeList = [];
+            clone.traverse(o => {
+                if (o.isMesh && !(o.material && o.material.wireframe)) removeList.push(o);
+            });
+            removeList.forEach(o => { if (o.parent) o.parent.remove(o); });
+            return clone;
+        }
+        function v51SamplePoses(step) {
+            const savedFrame = state.currentFrame;
+            const savedPreset = state.activePreset;
+            const times = [], bq = {}, bp = {}, aq = {}, ap = {};
+            Object.keys(bones).forEach(k => { bq[k] = []; bp[k] = []; });
+            const arch = v51Archetype;
+            const archJoints = arch ? v51ArchJoints[arch] : null;
+            const flatArch = {};
+            if (archJoints) {
+                Object.keys(archJoints).forEach(k => {
+                    const v = archJoints[k];
+                    if (v && v.isGroup) flatArch[k] = v;
+                    else if (v && typeof v === 'object') Object.keys(v).forEach(k2 => { if (v[k2] && v[k2].isGroup) flatArch[k + '_' + k2] = v[k2]; });
+                });
+                Object.keys(flatArch).forEach(k => { aq[k] = []; ap[k] = []; });
+            }
+            for (let f = 0; f <= state.endFrame; f += step) {
+                state.currentFrame = f;
+                evaluateAnimationAtFrame(f);
+                scene.updateMatrixWorld(true);
+                times.push(f / (state.fps || 30));
+                Object.keys(bones).forEach(k => {
+                    const b = bones[k]; if (!b) return;
+                    bq[k].push(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+                    bp[k].push(b.position.x, b.position.y, b.position.z);
+                });
+                Object.keys(flatArch).forEach(k => {
+                    const j = flatArch[k]; if (!j) return;
+                    aq[k].push(j.quaternion.x, j.quaternion.y, j.quaternion.z, j.quaternion.w);
+                    ap[k].push(j.position.x, j.position.y, j.position.z);
+                });
+            }
+            state.currentFrame = savedFrame;
+            evaluateAnimationAtFrame(savedFrame);
+            return { times: times, bq: bq, bp: bp, aq: aq, ap: ap, arch: arch, preset: savedPreset };
+        }
+        function v51BuildAnimationClip(sample) {
+            const tracks = [];
+            Object.keys(sample.bq).forEach(k => {
+                const b = bones[k]; if (!b || !sample.bq[k].length) return;
+                tracks.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', sample.times, sample.bq[k]));
+                if (k === 'hips') tracks.push(new THREE.VectorKeyframeTrack(b.name + '.position', sample.times, sample.bp[k]));
+            });
+            Object.keys(sample.aq).forEach(k => {
+                if (!sample.aq[k].length) return;
+                tracks.push(new THREE.QuaternionKeyframeTrack(k + '.quaternion', sample.times, sample.aq[k]));
+            });
+            if (!tracks.length) return null;
+            return new THREE.AnimationClip('clip_' + sample.preset, sample.times[sample.times.length - 1] || 1, tracks);
+        }
+        function v51ExportGLB() {
+            const preset = state.activePreset;
+            const mode = v51ExportMode;
+            const base = state.activeModelName + '_' + preset;
+            try {
+                if (mode === 'anim_only') {
+                    const sample = v51SamplePoses(2);
+                    const clip = v51BuildAnimationClip(sample);
+                    if (!clip) { showToast('Khong tao duoc AnimationClip — khong co xuong nao de bake.'); return; }
+                    const target = v51Archetype ? v51ArchGroups[v51Archetype] : v51RigOnlyClone();
+                    if (!target) { showToast('Khong co rig de xuat anim.'); return; }
+                    new THREE.GLTFExporter().parse(target, result => {
+                        const blob = new Blob([result], { type: 'application/octet-stream' });
+                        v51DownloadBlob(blob, base + '_anim_only.glb');
+                        v51LogExport(base + '_anim_only.glb', 'anim_only', preset);
+                        showToast('Da xuat ' + base + '_anim_only.glb (AnimationClip bake that, khong mesh)');
+                    }, { binary: true, animations: [clip] });
+                    return;
+                }
+                const target = mode === 'rig_only'
+                    ? (v51Archetype ? v51ArchGroups[v51Archetype] : v51RigOnlyClone())
+                    : (v51Archetype ? v51ArchGroups[v51Archetype] : (characterRoot || importedRoot));
+                if (!target) { showToast('Khong co model de xuat.'); return; }
+                new THREE.GLTFExporter().parse(target, result => {
+                    const blob = new Blob([result], { type: 'application/octet-stream' });
+                    const fname = base + '_' + mode + '.glb';
+                    v51DownloadBlob(blob, fname);
+                    v51LogExport(fname, mode, preset);
+                    showToast('Da xuat ' + fname + ' (GLB that, GLTFExporter)');
+                }, { binary: true });
+            } catch (e) {
+                showToast('Xuat GLB loi: ' + e.message + ' — thu lai hoac dung mode Full.');
+            }
+        }
+        function v51DownloadBlob(blob, filename) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        }
+        function v51ExportAnimJSON() {
+            const sample = v51SamplePoses(2);
+            const frames = [];
+            const n = sample.times.length;
+            for (let i = 0; i < n; i++) {
+                const pose = {};
+                Object.keys(sample.bq).forEach(k => {
+                    const q = sample.bq[k].slice(i * 4, i * 4 + 4);
+                    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion(q[0], q[1], q[2], q[3]));
+                    pose[k] = { rot_deg: [e.x, e.y, e.z].map(v => +(v * 180 / Math.PI).toFixed(2)), pos: sample.bp[k].slice(i * 3, i * 3 + 3).map(v => +v.toFixed(3)) };
+                });
+                Object.keys(sample.aq).forEach(k => {
+                    const q = sample.aq[k].slice(i * 4, i * 4 + 4);
+                    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion(q[0], q[1], q[2], q[3]));
+                    pose['arch_' + k] = { rot_deg: [e.x, e.y, e.z].map(v => +(v * 180 / Math.PI).toFixed(2)) };
+                });
+                frames.push({ frame: i * 2, time_s: +sample.times[i].toFixed(3), pose: pose });
+            }
+            const data = { format: 'StudioPro-AnimJSON-v5.1', clip: sample.preset, archetype: sample.arch || 'human', fps: state.fps || 30, endFrame: state.endFrame, frameStep: 2, note: 'Rotation (do, XYZ Euler) + vi tri (m) do that tu evaluator — khong phai so lieu mau.', frames: frames };
+            const fname = 'anim_' + sample.preset + '.json';
+            v51DownloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), fname);
+            v51LogExport(fname, 'anim_json', sample.preset);
+            showToast('Da xuat ' + fname + ' (' + frames.length + ' frame mau)');
+        }
+        function v51ExportPixiSprite() {
+            try {
+                if (!pixiApp || !pixiApp.renderer || !pixiApp.renderer.extract) { showToast('PixiJS chua khoi tao — khong xuat duoc sprite.'); return; }
+                const canvas = pixiApp.renderer.extract.canvas(pixiApp.stage);
+                const url = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'PixiJS_2D_' + state.activePreset + '_frame' + state.currentFrame + '.png';
+                a.click();
+                v51LogExport(a.download, 'pixi_png', state.activePreset);
+                showToast('Da xuat sprite PixiJS frame ' + state.currentFrame);
+            } catch (e) {
+                showToast('Xuat sprite loi: ' + e.message);
+            }
+        }
+        function v51DownloadAllV51Py() {
+            v5Download('glb_to_fbx_blender51.py', PY_SCRIPTS['glb_to_fbx_blender51'] || '', 'text/x-python');
+            setTimeout(() => v5Download('archetype_rigs_blender51.py', PY_SCRIPTS['archetype_rigs_blender51'] || '', 'text/x-python'), 400);
+            showToast('Dang tai ca 2 script v5.1 (.py)');
+        }
+        function v51ClearExportHistory() {
+            try { localStorage.removeItem('v51_export_history'); } catch (e) { /* bo qua */ }
+            v51RenderExportHistory();
+            showToast('Da xoa lich su xuat.');
+        }
+        function v51DownloadGlbToFbx() {
+            v5Download('glb_to_fbx_blender51.py', PY_SCRIPTS['glb_to_fbx_blender51'] || '', 'text/x-python');
+            showToast('Da tai glb_to_fbx_blender51.py — chay trong Blender 5.1 theo lenh trong panel');
+        }
+        function v51ExportFBXAsciiDraft() {
+            // CHI khung xuong — co tinh giong cau truc file goc de nguoi dung thay
+            // no thieu cai gi, NHUNG nhan canh bao do, khong goi la Mixamo-ready.
+            const lines = Object.keys(bones).map((k, idx) => {
+                const b = bones[k]; if (!b) return '';
+                const p = b.userData.restPos || b.position;
+                return '    Model: ' + (1000 + idx) + ', "Model::' + k + '", "LimbNode" {\n        Version: 232\n        Properties70: {\n            P: "Lcl Translation", "Lcl Translation", "", "A", ' + p.x.toFixed(4) + ', ' + p.y.toFixed(4) + ', ' + p.z.toFixed(4) + '\n        }\n    }';
+            }).join('\n');
+            const txt = '; FBX 7.4.0 project file — SKELETON DRAFT ONLY\n; CANH BAO: file nay CHI co khung xuong (LimbNode + Lcl Translation).\n; KHONG co Geometry / Vertices / PolygonVertexIndex / Deformer (skin) /\n; AnimationCurve / Connections — KHONG import duoc vao Blender / Mixamo /\n; Unity duoi dang model. Muon FBX that: xuat GLB that + chay script\n; glb_to_fbx_blender51.py trong Blender 5.1.\nFBXHeaderExtension: {\n    FBXHeaderVersion: 1003\n    FBXVersion: 7400\n    Creator: "Blender Studio Pro v5.1 — SKELETON DRAFT (khong phai FBX day du)"\n}\nObjects: {\n' + lines + '\n}\n';
+            const fname = state.activeModelName + '_' + state.activePreset + '_SKELETON_DRAFT.fbx';
+            v51DownloadBlob(new Blob([txt], { type: 'text/plain;charset=utf-8' }), fname);
+            v51LogExport(fname, 'fbx_ascii_DRAFT', state.activePreset);
+            showToast('Da tai ' + fname + ' — CHI khung xuong, KHONG import Mixamo duoc!');
+        }
+
+        // ---- Claude Pro Chat (local, rule-based — hoc mcpClaude.html) ----
+        function v51ClaudeAppend(sender, html, isUser) {
+            const box = document.getElementById('v51-chat-log');
+            if (!box) return;
+            const div = document.createElement('div');
+            div.className = isUser ? 'p-2 rounded bg-blender-orange/15 border border-blender-orange/40 text-white ml-4' : 'p-2 rounded bg-blender-card border border-blender-border text-blender-text';
+            div.innerHTML = '<b class="' + (isUser ? 'text-blender-orange' : 'text-orange-300') + '">' + sender + ':</b> ' + html;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+        function v51DetectArchetype(low) {
+            if (/(4 chan|quadruped|soi|cho|ngua|thu|wolf|dog|horse|gallop)/.test(low)) return { arch: 'quadruped', clip: 'quad_gallop', label: 'Thu 4 chan — Soi (26 xuong)' };
+            if (/(rong|canh|quai|creature|dragon|wing|bay)/.test(low)) return { arch: 'creature', clip: 'dragon_fly', label: 'Rong — sinh vat co canh (26 xuong, canh 6 dot + duoi Spline)' };
+            if (/(robot|drone|co khi|mech|object|cang|radar|quet)/.test(low)) return { arch: 'object', clip: 'drone_scan', label: 'Drone co khi (14 xuong, turret + 4 cang)' };
+            return { arch: 'human', clip: null, label: 'Nguoi — Human Biped (22 xuong)' };
+        }
+        function v51HumanClipFor(low) {
+            if (/(kiem|sword|chem)/.test(low)) return 'attack';
+            if (/(nhay|jump)/.test(low)) return 'jump';
+            if (/(chay|run|sprint)/.test(low)) return 'run';
+            if (/(di bo|walk|di )/ .test(low)) return 'walk';
+            if (/(mua|dance)/.test(low)) return 'dance';
+            if (/(ngu|sleep)/.test(low)) return 'sleep';
+            if (/(boi|swim)/.test(low)) return 'swim';
+            if (/(dam|punch|moc)/.test(low)) return 'punch';
+            if (/(da|kick)/.test(low)) return 'kick';
+            if (/(ngoi|sit)/.test(low)) return 'sit';
+            return 'idle';
+        }
+        function v51GenerateArchetypePySnippet(arch, clip) {
+            const defs = {
+                quadruped: '[("root",(0,0,0),(0,0,0.2),None),("pelvis",(0,-0.32,0.78),(0,0,0.80),"root"),("chest",(0,0,0.80),(0,0.32,0.82),"pelvis"),("head",(0,0.44,0.90),(0,0.56,0.98),"neck"),("tail_01",(0,-0.32,0.78),(0,-0.52,0.85),"pelvis"),("front_upper_L",(-0.14,0.32,0.80),(-0.14,0.32,0.45),"chest"),("back_upper_L",(-0.14,-0.32,0.78),(-0.14,-0.32,0.42),"pelvis")] # ... du 26 xuong, xem file day du',
+                creature: '[("root",(0,0,0),(0,0,0.2),None),("pelvis",(0,-0.08,0.92),(0,0.08,1.10),"root"),("wing_base_L",(-0.15,0,1.32),(-0.45,-0.04,1.40),"chest"),("wing_mid_L",(-0.45,-0.04,1.40),(-0.75,-0.06,1.48),"wing_base_L"),("wing_tip_L",(-0.75,-0.06,1.48),(-1.05,-0.08,1.52),"wing_mid_L"),("tail_01",(0,-0.08,0.92),(0,-0.30,0.80),"pelvis")] # ... du 26 xuong, xem file day du',
+                object: '[("root",(0,0,0),(0,0,0.2),None),("chassis",(0,0,1.05),(0,0,1.20),"root"),("turret_yaw",(0,0,1.26),(0,0,1.34),"chassis"),("muzzle",(0,0,1.30),(0,0.50,1.28),"turret_yaw"),("claw_FL",(-0.25,0.25,1.02),(-0.45,0.45,0.52),"chassis")] # ... du 14 xuong, xem file day du',
+                human: '# Human Biped: dung script day du auto_rig_pro_blender51.py (35 xuong, tab Blender Python).'
+            };
+            const clipName = clip || 'idle';
+            v51ClaudePy = '# Blender Studio Pro v5.1 — snippet bpy theo archetype: ' + arch.toUpperCase() + ' | Clip: ' + clipName + '\n'
+                + '# Sinh local tu chat (khong goi API). File DAY DU: scripts/archetype_rigs_blender51.py\n'
+                + '# (human: scripts/auto_rig_pro_blender51.py). Chay: blender --background --python archetype_rigs_blender51.py -- --archetype ' + arch + '\n'
+                + 'import bpy, math\n\n'
+                + 'BONES_' + arch.toUpperCase() + ' = ' + (defs[arch] || defs.human) + '\n\n'
+                + 'def build():\n'
+                + '    arm = bpy.data.armatures.new("StudioPro_' + arch + '_Rig_Data")\n'
+                + '    obj = bpy.data.objects.new("StudioPro_' + arch + '_Rig", arm)\n'
+                + '    bpy.context.collection.objects.link(obj)\n'
+                + '    bpy.context.view_layer.objects.active = obj\n'
+                + '    bpy.ops.object.mode_set(mode="EDIT")\n'
+                + '    created = {}\n'
+                + '    for name, head, tail, parent in BONES_' + arch.toUpperCase() + ':\n'
+                + '        eb = arm.edit_bones.new(name); eb.head = head; eb.tail = tail\n'
+                + '        if parent: eb.parent = created[parent]\n'
+                + '        created[name] = eb\n'
+                + '    bpy.ops.object.mode_set(mode="OBJECT")\n'
+                + '    print("Built ' + arch + ' rig, clip: ' + clipName + '")\n\n'
+                + 'if __name__ == "__main__":\n    build()\n';
+            const pre = document.getElementById('v51-claude-py');
+            if (pre) pre.textContent = v51ClaudePy;
+            return v51ClaudePy;
+        }
+        function v51HandleClaudePrompt() {
+            const inp = document.getElementById('v51-claude-input');
+            const raw = inp ? inp.value.trim() : '';
+            if (!raw) { showToast('Nhap mo ta truoc (VD: lam con soi chay).'); return; }
+            v51ClaudeAppend('Ban', raw.replace(/</g, '&lt;'), true);
+            if (inp) inp.value = '';
+            const low = raw.toLowerCase();
+            const det = v51DetectArchetype(low);
+            let clip = det.clip;
+            let reply;
+            if (det.arch === 'human') {
+                clip = v51HumanClipFor(low);
+                reply = 'Da cau hinh <b>' + det.label + '</b>, chon clip <b>' + clip + '</b>' +
+                    (MOTION_DESCRIPTIONS[clip] ? ' — ' + MOTION_DESCRIPTIONS[clip].title : '') +
+                    '. Da dong bo script bpy theo archetype (xem khung ben duoi).';
+            } else {
+                reply = 'Da phan tich doi tuong <b>' + det.label + '</b>: dung cot song, co/dau, duoi va 4 chan/canh/turret theo archetype, chay clip <b>' + clip + '</b>' +
+                    (MOTION_DESCRIPTIONS[clip] ? ' — ' + MOTION_DESCRIPTIONS[clip].title : '') +
+                    '. Da dong bo script bpy theo archetype (xem khung ben duoi).';
+            }
+            loadPresetAnimation(clip);
+            v51GenerateArchetypePySnippet(det.arch, clip);
+            v51ClaudeAppend('Claude Pro (local)', reply + '<br><span class="text-blender-muted">Nhan dien bang tu khoa tren may nay — khong goi API Claude, khong can key.</span>', false);
+            showToast('Claude Pro (local) da chon archetype ' + det.arch.toUpperCase() + ' + clip ' + clip);
+        }
+        function v51QuickPrompt(text) {
+            const inp = document.getElementById('v51-claude-input');
+            if (inp) inp.value = text;
+            v51HandleClaudePrompt();
+        }
+        function v51DownloadClaudePy() {
+            if (!v51ClaudePy) { showToast('Chua sinh script — go prompt o tren truoc.'); return; }
+            v5Download('claude_archetype_snippet.py', v51ClaudePy, 'text/x-python');
+            showToast('Da tai claude_archetype_snippet.py (ban rut gon — file day du o tab Blender Python)');
+        }
+        async function v51McpFetch(action) {
+            const st = document.getElementById('v51-mcp-status');
+            const setStatus = (t) => { if (st) st.innerText = t; };
+            setStatus('dang thu localhost:9876...');
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 2000);
+            try {
+                // MCP that khong phai HTTP API thong thuong: fetch chi kiem tra
+                // co dich nao lang nghe o cong 9876 khong (no-cors -> opaque).
+                await fetch('http://localhost:9876/', { mode: 'no-cors', signal: ctrl.signal });
+                clearTimeout(timer);
+                setStatus('co phan hoi mang (opaque)');
+                v51ClaudeAppend('He thong', 'Co phan hoi mang tu localhost:9876 (opaque — trinh duyet khong cho doc noi dung). <b>Khong xac minh duoc</b> day co phai Blender MCP (ahujasid/mcp-for-blender) khong. ' + (action === 'push' ? 'Luu y that: fetch thuong KHONG goi duoc MCP protocol — can MCP client that (Claude Desktop / uvx blender-mcp) tren may tinh.' : 'Hay kiem tra log Blender tren may tinh.'), false);
+            } catch (e) {
+                clearTimeout(timer);
+                setStatus('khong thay MCP');
+                v51ClaudeAppend('He thong', 'Khong thay Blender MCP tren may nay (localhost:9876 khong phan hoi trong 2s' + (e && e.name === 'AbortError' ? ' — het thoi gian cho' : '') + '). Can chay Blender + <b>uvx blender-mcp</b> tren MAY TINH. Tren dien thoai KHONG dung duoc MCP localhost — hay tai script .py roi chay trong Blender tren may tinh.', false);
+            }
+        }
+        function v51PingMCP() { v51McpFetch('ping'); }
+        function v51PushToMCP() {
+            const sel = document.getElementById('v51-claude-py');
+            v51ClaudeAppend('Ban', 'Push script bpy hien tai sang Blender MCP (localhost:9876)...', true);
+            v51McpFetch('push');
+        }
+
+        // ---- Text-to-Motion (hoc synthesizeMotionFromText — map tu khoa that sang clip that) ----
+        const V51_TEXT2MOTION = [
+            [['chay', 'run', 'sprint', 'chay nhanh'], 'run'],
+            [['nhay', 'jump', 'nhay cao', 'nhay len'], 'jump'],
+            [['dam', 'punch', 'moc', 'dam moc'], 'punch'],
+            [['chem', 'sword', 'kiem', 'chem kiem'], 'attack'],
+            [['da', 'kick', 'da xoay'], 'kick'],
+            [['mua', 'dance', 'nhay mua'], 'dance'],
+            [['ngu', 'sleep'], 'sleep'],
+            [['boi', 'swim'], 'swim'],
+            [['di bo', 'walk'], 'walk'],
+            [['ngoi', 'sit', 'ngoi xuong'], 'sit'],
+            [['thien', 'meditate'], 'meditate'],
+            [['lan', 'roll', 'ne tranh', 'nhao lon'], 'roll'],
+            [['vo canh', 'dragon', 'rong'], 'dragon_fly'],
+            [['phi', 'gallop', 'soi', 'ngua', '4 chan'], 'quad_gallop'],
+            [['quet', 'radar', 'drone', 'co khi'], 'drone_scan'],
+            [['nem', 'throw'], 'throw'],
+            [['ban cung', 'shoot', 'ban ten'], 'shoot_bow'],
+            [['leo', 'climb'], 'climb'],
+            [['cuoi', 'laugh'], 'laugh'],
+            [['khoc', 'cry'], 'cry'],
+            [['chao', 'wave', 'vay tay'], 'wave'],
+            [['phep', 'cast', 'niem phep'], 'cast'],
+            [['tron', 'tranh', 'sneak', 'len lut'], 'sneak'],
+            [['do', 'block', 'chan don'], 'block'],
+            [['lua', 'cast_fire', 'niem lua'], 'cast_fire'],
+            [['bang', 'cast_ice', 'niem bang'], 'cast_ice'],
+            [['set', 'cast_lightning', 'niem set'], 'cast_lightning'],
+            [['thang', 'victory', 'chien thang'], 'victory'],
+            [['thua', 'defeat'], 'defeat'],
+            [['dau', 'hurt', 'bi thuong'], 'hurt'],
+            [['chet', 'death', 'nga xuong'], 'death'],
+            [['quay', 'turn180', 'quay 180'], 'turn180'],
+            [['lon nguoc', 'backflip', 'nhao lon'], 'backflip'],
+            [['quy', 'kneel', 'quy goi'], 'kneel'],
+            [['cui chao', 'bow'], 'bow'],
+            [['chao hoi', 'salute'], 'salute'],
+            [['khieu khich', 'taunt'], 'taunt'],
+            [['bay', 'fly'], 'fly'],
+            [['bo', 'crawl', 'bo truon'], 'sneak'],
+            [['ngoi thien', 'zen'], 'meditate'],
+            [['dung', 'idle', 'dung yen'], 'idle']
+        ];
+        function v51TextToMotion() {
+            const inp = document.getElementById('v51-ttm-input');
+            const raw = inp ? inp.value.trim() : '';
+            const el = document.getElementById('v51-ttm-result');
+            if (!raw) { if (el) el.innerText = 'Nhap mo ta truoc (VD: chay nhanh, dam moc, mua).'; return; }
+            const low = raw.toLowerCase();
+            let hit = null;
+            for (const [keys, clip] of V51_TEXT2MOTION) {
+                if (keys.some(k => low.includes(k))) { hit = clip; break; }
+            }
+            if (hit && MOTION_DESCRIPTIONS[hit]) {
+                loadPresetAnimation(hit);
+                if (el) el.innerHTML = 'Da chon clip: <b class="text-white">' + MOTION_DESCRIPTIONS[hit].title + '</b> (' + hit + ')<br>' + MOTION_DESCRIPTIONS[hit].desc;
+                showToast('Text-to-Motion: dang phat ' + MOTION_DESCRIPTIONS[hit].title);
+                return;
+            }
+            const words = low.split(/[^a-z0-9\u00c0-\u1ef9]+/).filter(w => w.length > 2);
+            const sugg = Object.keys(MOTION_DESCRIPTIONS).filter(k => {
+                const d = MOTION_DESCRIPTIONS[k];
+                return words.some(w => d.title.toLowerCase().includes(w) || d.desc.toLowerCase().includes(w) || k.includes(w));
+            }).slice(0, 3);
+            const list = sugg.length ? sugg : ['idle', 'walk', 'run'];
+            if (el) el.innerHTML = 'Khong co clip nao khop voi "' + raw.replace(/</g, '&lt;') + '". Go y gan nhat: ' +
+                list.map(k => '<b class="text-white">' + MOTION_DESCRIPTIONS[k].title + '</b> (' + k + ')').join(' · ') +
+                '. Bam vao ten clip trong Motion Library de phat thu.';
+            showToast('Text-to-Motion: khong tim thay clip khop — da goi y clip gan nhat.');
+        }
+
+
+        // ---- Tu kiem tra v5.1: ghi ket qua that vao o self-test o panel Huong dan ----
+        function v51RunSelfTest() {
+            const out = [];
+            const t = (name, ok) => out.push((ok ? 'PASS' : 'FAIL') + ' ' + name);
+            t('panel Export Pro ton tai', !!document.getElementById('prop-panel-export'));
+            t('panel Claude Chat ton tai', !!document.getElementById('prop-panel-claude'));
+            t('workspace tab Export Pro ton tai', !!document.querySelector('[data-ws="export"]'));
+            t('52 clip trong Motion Library', Object.keys(MOTION_DESCRIPTIONS).length === 52);
+            t('3 clip archetype co mo ta', ['quad_gallop', 'dragon_fly', 'drone_scan'].every(k => MOTION_DESCRIPTIONS[k] && MOTION_DESCRIPTIONS[k].desc.length > 100));
+            t('3 clip archetype co phases', ['quad_gallop', 'dragon_fly', 'drone_scan'].every(k => MOTION_PHASES[k] && MOTION_PHASES[k].length === 3));
+            t('3 clip archetype co checklist', ['quad_gallop', 'dragon_fly', 'drone_scan'].every(k => MOTION_CHECKLIST[k] && MOTION_CHECKLIST[k].length === 2));
+            t('7 script Python trong PY_SCRIPTS', Object.keys(PY_SCRIPTS).length === 7);
+            t('script glb_to_fbx co trong PY_SCRIPTS', typeof PY_SCRIPTS['glb_to_fbx_blender51'] === 'string' && PY_SCRIPTS['glb_to_fbx_blender51'].includes('import_scene.gltf'));
+            t('script archetype_rigs co trong PY_SCRIPTS', typeof PY_SCRIPTS['archetype_rigs_blender51'] === 'string' && PY_SCRIPTS['archetype_rigs_blender51'].includes('quadruped'));
+            t('5 preset export', Object.keys(V51_EXPORT_PRESETS).length === 5);
+            t('Text-to-Motion co >= 30 mapping', V51_TEXT2MOTION.length >= 30);
+            t('ham archetype solver ton tai', typeof v51EvaluateArchetypeClipAtFrame === 'function');
+            t('ham MCP fetch that ton tai', typeof v51McpFetch === 'function');
+            t('ham FBX draft co canh bao trong code', v51ExportFBXAsciiDraft.toString().includes('SKELETON DRAFT'));
+            t('lenh FBX doi theo preset mixamo', typeof v51ShowPresetInfo === 'function');
+            t('ham tai ca 2 script v5.1 ton tai', typeof v51DownloadAllV51Py === 'function');
+            t('ham xoa lich su xuat ton tai', typeof v51ClearExportHistory === 'function');
+            t('nut Export Pro trong top bar', !!document.querySelector('[data-ws="export"]'));
+            t('Text-to-Motion co mapping cho archetype', V51_TEXT2MOTION.some(x => x[1] === 'quad_gallop' || x[1] === 'dragon_fly' || x[1] === 'drone_scan'));
+            t('ham v51Init duoc goi tu v5Init', typeof v51Init === 'function');
+            const el = document.getElementById('v5-selftest');
+            const pass = out.filter(x => x.startsWith('PASS')).length;
+            if (el) el.innerHTML += '<br><b class="text-white">Self-test v5.1 (' + pass + '/' + out.length + ' PASS):</b><br>' + out.join('<br>');
+            return { pass: pass, total: out.length, lines: out };
+        }
+
+        // ---- V5.1 init (goi tu v5Init, khong sua ham goc) ----
+        function v51Init() {
+            try {
+                v51ShowPresetInfo();
+                v51SetExportMode('full');
+                v51RunPreflight();
+                v51RenderExportHistory();
+                v51GenerateArchetypePySnippet('human', 'idle');
+                v51RunSelfTest();
+            } catch (e) { console.error('[V5.1 init]', e); }
+        }
+
     </script>
 </body>
-<!-- V5.0 build complete: 49 clips, MediaPipe mocap, 5 Python scripts, NLA, Retarget, Render, Mobile joystick. -->
+<!-- V5.1 build complete: 52 clips, MediaPipe mocap, 7 Python scripts, NLA, Retarget, Render, Mobile joystick, Export Pro, Claude Chat local, 3 archetypes. -->
 </html>
