@@ -344,6 +344,7 @@
                 <button data-ws="mcp" onclick="switchWorkspace('mcp')" class="ws-tab px-2.5 py-0.5 rounded-t text-cyan-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium"><i class="fa-solid fa-plug text-[9px] text-cyan-400"></i><span>Blender MCP</span></button>
                 <button data-ws="mcpconnect" onclick="switchWorkspace('mcpconnect')" class="ws-tab px-2.5 py-0.5 rounded-t text-cyan-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium"><i class="fa-solid fa-link text-[9px] text-cyan-400"></i><span>Connect MCP</span></button>
                 <button data-ws="claudepy" onclick="switchWorkspace('claudepy')" class="ws-tab px-2.5 py-0.5 rounded-t text-orange-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium"><i class="fa-brands fa-python text-[9px] text-orange-400"></i><span>Claude Python</span></button>
+                <button data-ws="musecli" onclick="switchWorkspace('musecli')" class="ws-tab px-2.5 py-0.5 rounded-t text-lime-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium"><i class="fa-solid fa-terminal text-[9px] text-lime-400"></i><span>Muse CLI</span></button>
                 <button data-ws="arpplus" onclick="switchWorkspace('arpplus')" class="ws-tab px-2.5 py-0.5 rounded-t text-purple-300 hover:text-white hover:bg-blender-hover flex items-center space-x-1 font-medium"><i class="fa-solid fa-wand-magic-sparkles text-[9px] text-purple-400"></i><span>ARP AI+</span></button>
             </nav>
         </div>
@@ -651,6 +652,7 @@
                     <button onclick="switchPropTab('arpplus')" id="ptab-arpplus" class="prop-tab w-6 h-6 rounded text-purple-300 hover:bg-blender-hover flex items-center justify-center" title="Auto-Rig Pro AI+ — ngon tay / mat / twist / IK-FK / mirror / corrective"><i class="fa-solid fa-hand-sparkles text-[11px]"></i></button>
                     <button onclick="switchPropTab('mcpconnect')" id="ptab-mcpconnect" class="prop-tab w-6 h-6 rounded text-cyan-300 hover:bg-blender-hover flex items-center justify-center" title="Connect MCP Blender — ket noi server mcp-for-blender :9876 (da thu that tren VM)"><i class="fa-solid fa-link text-[10px]"></i></button>
                     <button onclick="switchPropTab('claudepy')" id="ptab-claudepy" class="prop-tab w-6 h-6 rounded text-orange-400 hover:bg-blender-hover flex items-center justify-center" title="Claude Python — sinh script bpy bang Claude API that hoac template co san"><i class="fa-brands fa-python text-[11px]"></i></button>
+                    <button onclick="switchPropTab('musecli')" id="ptab-musecli" class="prop-tab w-6 h-6 rounded text-lime-300 hover:bg-blender-hover flex items-center justify-center" title="Muse CLI — Muse Code 1.4.25 + MCP Blender (da cai that tren VM)"><i class="fa-solid fa-terminal text-[11px]"></i></button>
                 </div>
 
                 <!-- Property Content Area -->
@@ -2402,6 +2404,255 @@ ev.to_mesh_clear()</span></div>
                             </div>
                         </div>
 
+                    <!-- TAB V5.5: MUSE CLI — MUSE CODE + MCP BLENDER (da cai that tren VM, 2026-12-01) -->
+                    <div id="prop-panel-musecli" class="prop-panel v52-scroll hidden space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-blender-border pb-1">
+                            <span class="font-semibold text-lime-300">Muse CLI — Muse Code + MCP Blender</span>
+                            <span class="text-[9px] bg-lime-950 text-lime-300 px-1.5 rounded font-mono">v5.5 · da cai that</span>
+                        </div>
+                        <div class="bg-amber-950/60 border border-amber-700/60 rounded p-2 text-[10px] leading-relaxed text-amber-200">Gioi han that — doc truoc khi dung: studio nay la trang tinh tren GitHub Pages, <b class="text-white">KHONG the chay CLI trong trinh duyet</b>. Panel nay chi la huong dan + lenh copy duoc + trang thai da kiem chung that tren may VM (Linux x86_64) ngay 2026-12-01. Moi lenh deu chay tren terminal cua may co CLI, khong chay o day. Khi nao can dieu khien Blender that tu chat Muse thi dung panel Connect MCP Blender (cau noi Muse) hoac chay CLI tren may do.</div>
+
+                        <!-- (a) TRANG THAI CAI DAT DA KIEM CHUNG -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">1. Trang thai cai dat — da kiem chung that (2026-12-01 ~17:08 +07)</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <table class="w-full text-[10px] leading-relaxed">
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold w-28">Phien ban CLI</td><td class="py-0.5">Muse Code <b class="text-white">1.4.25</b> (build <span class="font-mono">1.4.25-R9361.1</span>) — <span class="font-mono">muse --version</span> tra ve dung chuoi nay</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Channel</td><td class="py-0.5"><span class="font-mono">muse-stable</span> (state: public, urgency: none)</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Launcher</td><td class="py-0.5">v4 — file <span class="font-mono">~/.local/bin/muse</span>, 33.806 B, sha256 <span class="font-mono">ffb95b82…53079f</span> (day du: <span class="font-mono">ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f</span>), <span class="font-mono">bash -n</span> sach</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Binary that</td><td class="py-0.5"><span class="font-mono">muse-bin-1.4.25-R9361.1</span>, 468.724.056 B (~447 MB), sha256 <span class="font-mono">c1b728fb…8f94a</span> (day du: <span class="font-mono">c1b728fb9732503c5e1869e3ad2f2c9bdb5b2638fb4cf398d6e2c46aa6d8f94a</span>) — khop manifest, da doi chieu</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Host tai binary</td><td class="py-0.5"><span class="font-mono">lookaside.facebook.com</span> — may VM mo duoc (HTTP 200). KHONG phai <span class="font-mono">api.meta.ai</span></td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Channel manifest</td><td class="py-0.5"><span class="font-mono">https://api.meta.ai/muse-code/channels/muse-stable</span> → version <span class="font-mono">1.4.25-R9361.1</span>, manifest_url tren lookaside (xem muc 7)</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Release manifest</td><td class="py-0.5">Du 7 artifact, checksum_algorithm <span class="font-mono">sha256</span>: x86/aarch64 macOS, x86/aarch64 Linux, x86/aarch64 Windows, universal macOS .pkg</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">MCP Blender</td><td class="py-0.5"><b class="text-emerald-300">DA DANG KY</b> — <span class="font-mono">muse mcp list</span> hien <span class="font-mono">blender | source=user | transport=stdio | enabled=true</span> (xem muc 4)</td></tr>
+                                    <tr><td class="py-0.5 pr-1 text-white font-semibold">May kiem chung</td><td class="py-0.5">VM Linux x86_64 (may Muse). Chua kiem tren macOS / Windows / dien thoai that.</td></tr>
+                                </table>
+                            </div>
+                            <button onclick="v55CopyText('Muse Code 1.4.25 (1.4.25-R9361.1) | launcher v4 33.806 B sha256 ffb95b823e2a71f49ce98f9ddcb7cd7c731b77615aae9f5f253819c69453079f | binary muse-bin-1.4.25-R9361.1 468724056 B sha256 c1b728fb9732503c5e1869e3ad2f2c9bdb5b2638fb4cf398d6e2c46aa6d8f94a | channel muse-stable | host lookaside.facebook.com | kiem chung 2026-12-01', 'trang thai cai dat')" class="w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Copy trang thai cai dat (de dan vao ghi chu)</button>
+                        </div>
+
+                        <!-- (b) HUONG DAN CAI DAT -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">2. Cai dat — lenh chinh thuc (1 lenh cho moi he dieu hanh)</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">Lenh cai chinh thuc cua Meta (da doc toan bo script install.sh truoc khi chay — script chi tai launcher tu <span class="font-mono">https://api.meta.ai/muse-launcher.sh</span> ve <span class="font-mono">~/.local/bin/muse</span>, kiem tra SHA-256 khi server gui header <span class="font-mono">x-content-sha256</span> + kiem cu phap <span class="font-mono">bash -n</span>, roi chay launcher de tai binary; khong lam gi khac). <b class="text-white">Khong bao gio pipe script chua doc vao bash.</b></div>
+                            <div>
+                                <div class="text-[10px] font-semibold text-white mb-0.5">Linux / macOS — da kiem chung tren Linux x86_64 (VM nay)</div>
+                                <pre id="v55-cmd-install" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">curl -fsSL https://dev.meta.ai/install.sh | bash</pre>
+                                <button onclick="v55CopyById('v55-cmd-install', 'lenh cai Linux/macOS')" class="mt-1 w-full py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded text-[10px]">Copy lenh cai Linux / macOS</button>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-semibold text-white mb-0.5">Windows — theo tai lieu chinh thuc, CHUA chay that tren may nay</div>
+                                <pre id="v55-cmd-install-win" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">REM Mo PowerShell (hoac Git Bash / WSL) roi chay:
+curl -fsSL https://dev.meta.ai/install.sh | bash
+REM Tren Windows thuan, dung WSL (Ubuntu) roi chay lenh tren trong WSL.
+REM Sau khi cai: dong mo lai terminal de PATH co hieu luc.</pre>
+                                <button onclick="v55CopyById('v55-cmd-install-win', 'lenh cai Windows')" class="mt-1 w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Copy lenh cai Windows (WSL)</button>
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                Sau khi cai: launcher nam o <span class="font-mono">~/.local/bin/muse</span> (macOS/Linux) — installer tu them <span class="font-mono">~/.local/bin</span> vao PATH trong file profile cua shell (.bashrc / .zshrc / .profile). Muon GIU NGUYEN profile (khong cho installer sua file nao): chay voi <span class="font-mono">MUSE_NO_MODIFY_PATH=1</span> roi goi binary bang duong dan day du <span class="font-mono">~/.local/bin/muse</span>. Kiem tra: <span class="font-mono">muse --version</span> → phai ra <span class="font-mono">Muse Code 1.4.25 (1.4.25-R9361.1)</span> (hoac ban moi hon neu cai sau ngay 2026-12-01).
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <b class="text-white">Cap nhat tu dong (launcher v4):</b> moi lan chay <span class="font-mono">muse</span>, launcher kiem tra ban moi toi da 1 lan / 3600 giay (bien <span class="font-mono">MUSE_UPDATE_INTERVAL_SECONDS</span>, mac dinh 3600), tai nen nen chu khong chan phien lam viec. Bien moi truong quan trong:
+                                <table class="w-full text-[10px] leading-relaxed mt-1">
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white w-44">MUSE_NO_AUTO_UPDATE=1</td><td class="py-0.5">Tat cap nhat tu dong — bat buoc khi api.meta.ai bi chan (VM nay) de CLI chay offline, tranh bao loi "installed binary is missing".</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">MUSE_SYNC_UPDATE=1</td><td class="py-0.5">Cap nhat dong bo truoc khi chay (cho doi tai xong) thay vi tai nen.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">MUSE_CHANNEL=muse-canary</td><td class="py-0.5">Doi kenh sang ban thu nghiem canary (mac dinh muse-stable). Chi doi khi can test tinh nang moi.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">MUSE_INSTALL_DIR=...</td><td class="py-0.5">Doi thu muc cai (mac dinh ~/.local/bin).</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">MUSE_NO_MODIFY_PATH=1</td><td class="py-0.5">Khong cho installer them PATH vao profile shell.</td></tr>
+                                    <tr><td class="py-0.5 pr-1 font-mono text-white">MUSE_AUTH_PATH=...</td><td class="py-0.5">Doi duong dan file credential (mac dinh ~/.config/muse/auth.json).</td></tr>
+                                </table>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-semibold text-white mb-0.5">Chay offline tren may bi chan api.meta.ai (VM nay — da kiem chung)</div>
+                                <pre id="v55-cmd-offline" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">MUSE_NO_AUTO_UPDATE=1 ~/.local/bin/muse --version
+# Ket qua that tren VM: Muse Code 1.4.25 (1.4.25-R9361.1)</pre>
+                                <button onclick="v55CopyById('v55-cmd-offline', 'lenh chay offline')" class="mt-1 w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Copy lenh chay offline</button>
+                            </div>
+                        </div>
+
+                        <!-- (c) BANG LENH CLI -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">3. Bang lenh CLI — ghi ro lenh nao da chay that, lenh nao chi theo tai lieu</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">Quy uoc: <span class="text-emerald-300 font-semibold">DA KIEM CHUNG</span> = da chay that tren VM nay ngay 2026-12-01 va ghi dung ket qua. <span class="text-amber-300 font-semibold">THEO TAI LIEU</span> = lenh co trong tai lieu chinh thuc / cach dung chuan cua CLI nhung CHUA chay that tren may nay — dung thi chay <span class="font-mono">muse --help</span> doi chieu truoc.</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <table class="w-full text-[10px] leading-relaxed">
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse --version</td><td class="py-0.5 text-emerald-300 font-semibold">DA KIEM CHUNG</td><td class="py-0.5">→ "Muse Code 1.4.25 (1.4.25-R9361.1)"</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse mcp list</td><td class="py-0.5 text-emerald-300 font-semibold">DA KIEM CHUNG</td><td class="py-0.5">→ liet ke server da dang ky (xem muc 4)</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse mcp add blender -- ...</td><td class="py-0.5 text-emerald-300 font-semibold">DA KIEM CHUNG</td><td class="py-0.5">→ "Added MCP server `blender` to user settings." (xem muc 4)</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse</td><td class="py-0.5 text-amber-300 font-semibold">THEO TAI LIEU</td><td class="py-0.5">Mo phien lam viec tuong tac (chat) trong terminal. Lan dau hoi dang nhap (muc 5).</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse --help</td><td class="py-0.5 text-amber-300 font-semibold">THEO TAI LIEU</td><td class="py-0.5">Liet ke toan bo lenh + tuy chon cua ban CLI dang cai. Luon chay lenh nay truoc khi dung lenh la.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse login</td><td class="py-0.5 text-amber-300 font-semibold">THEO TAI LIEU</td><td class="py-0.5">Dang nhap bang device code tren trinh duyet (muc 5). Chua chay that vi VM nay khong co trinh duyet tuong tac.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse logout</td><td class="py-0.5 text-amber-300 font-semibold">THEO TAI LIEU</td><td class="py-0.5">Dang xuat, xoa credential o ~/.config/muse/auth.json.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse mcp remove blender</td><td class="py-0.5 text-amber-300 font-semibold">THEO TAI LIEU</td><td class="py-0.5">Go dang ky server blender. Chua chay that (khong muon go cai vua dang ky xong).</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">muse mcp add &lt;ten&gt; -- &lt;lenh&gt;</td><td class="py-0.5 text-amber-300 font-semibold">THEO TAI LIEU *</td><td class="py-0.5">Mau chung dang ky server MCP stdio khac. * Chi dang ky blender la da chay that.</td></tr>
+                                    <tr><td class="py-0.5 pr-1 font-mono text-white">muse mcp list --json</td><td class="py-0.5 text-amber-300 font-semibold">THEO TAI LIEU</td><td class="py-0.5">Dang JSON (neu CLI ho tro) — chua thu, dung khi can doc bang script.</td></tr>
+                                </table>
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">File cau hinh sau khi dang ky: <span class="font-mono">~/.config/muse/settings.json</span> (server luu o muc user, khong phai project). Kiem tra truc tiep bang <span class="font-mono">cat ~/.config/muse/settings.json</span> neu <span class="font-mono">muse mcp list</span> khong hien. Credential dang nhap luu rieng o <span class="font-mono">~/.config/muse/auth.json</span> — KHONG gui file nay cho ai, KHONG push len GitHub.</div>
+                        </div>
+
+                        <!-- (d) DANG KY MCP BLENDER -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">4. Dang ky MCP Blender — lenh da chay that tren VM (2026-12-01)</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">Server MCP cua mcp-for-blender 2.4.0 chay dang <b class="text-white">module Python</b> (<span class="font-mono">python -m blender_mcp</span>), KHONG co file <span class="font-mono">blender_mcp_server.py</span> — ten file nay la sai, dung lenh duoi day moi dung. Python phai la python cua venv da cai mcp-for-blender (tren VM nay: <span class="font-mono">/home/hatch/workspace/mcp-for-blender-trial/.venv/bin/python</span>).</div>
+                            <div>
+                                <div class="text-[10px] font-semibold text-white mb-0.5">Lenh dang ky — da chay that, ket qua "Added MCP server `blender` to user settings."</div>
+                                <pre id="v55-cmd-mcp-add" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">muse mcp add blender -- /home/hatch/workspace/mcp-for-blender-trial/.venv/bin/python -m blender_mcp</pre>
+                                <button onclick="v55CopyById('v55-cmd-mcp-add', 'lenh mcp add (VM)')" class="mt-1 w-full py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded text-[10px]">Copy lenh dang ky (may VM)</button>
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                Giai thich tung phan:
+                                <table class="w-full text-[10px] leading-relaxed mt-1">
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white w-52">muse mcp add blender</td><td class="py-0.5">Dang ky server MCP moi ten <span class="font-mono">blender</span> vao user settings cua Muse Code.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">--</td><td class="py-0.5">Ngan cach: moi thu sau <span class="font-mono">--</span> la lenh khoi dong server, khong phai tuy chon cua <span class="font-mono">muse</span>.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 font-mono text-white">/home/hatch/workspace/mcp-for-blender-trial/.venv/bin/python</td><td class="py-0.5">Python cua venv da pip-install mcp-for-blender 2.4.0 (editable). Dung python he thong se bao khong tim thay module.</td></tr>
+                                    <tr><td class="py-0.5 pr-1 font-mono text-white">-m blender_mcp</td><td class="py-0.5">Chay server dang module (<span class="font-mono">src/blender_mcp/server.py</span> trong venv). Server noi stdio — Muse Code goi qua stdin/stdout.</td></tr>
+                                </table>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-semibold text-white mb-0.5">Kiem tra dang ky — da chay that</div>
+                                <pre id="v55-cmd-mcp-list" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">muse mcp list
+# Ket qua that tren VM:
+# blender | source=user | transport=stdio
+# command=/home/hatch/workspace/mcp-for-blender-trial/.venv/bin/python -m blender_mcp
+# enabled=true</pre>
+                                <button onclick="v55CopyById('v55-cmd-mcp-list', 'lenh mcp list')" class="mt-1 w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Copy lenh kiem tra</button>
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <b class="text-white">Kiem tra them (stdio smoke test, da chay that):</b> khoi dong server bang <span class="font-mono">.venv/bin/python -m blender_mcp</span>, gui MCP <span class="font-mono">initialize</span> → server tra ve "MCP for Blender" v1.30.0; <span class="font-mono">tools/list</span> → du 12 tool. Luc do Blender chua mo nen cong <span class="font-mono">localhost:9876</span> refused — la dung du kien, server van chay, chi doi Blender mo len moi goi duoc tool that.
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <b class="text-white">12 tool cua mcp-for-blender 2.4.0 (da liet ke that qua tools/list):</b>
+                                <span class="font-mono">get_scene_info, execute_blender_code, look, generate_3d, generate_gaussian_world, generate_image, generate_video, search_assets, import_asset, get_addon_status, disable_telemetry, record_trajectory_feedback</span>.
+                                Trong do chi <span class="font-mono">get_scene_info</span> + <span class="font-mono">execute_blender_code</span> la da goi that end-to-end tren VM (tao cube/rig, import GLB that 21 xuong, chay template make_clip tao action wave_proc 60 frame). Cac tool <span class="font-mono">look</span> / <span class="font-mono">generate_*</span> / <span class="font-mono">search/import_asset</span> CHUA thu that (can GPU / API key ngoai) — xem chi tiet o panel Connect MCP Blender. Loi nho da biet: <span class="font-mono">get_addon_status</span> bao "No module named 'blender_mcp.config'" — loi config vo hai, server khong sap, dung <span class="font-mono">get_scene_info</span> de kiem tra thay the.
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <b class="text-white">Dieu kien de tool goi duoc that:</b> (1) Blender 5.1.2 mo giao dien duoi Xvfb (lenh <span class="font-mono">blender</span> chay nen <span class="font-mono">-b</span> bi addon chan — phai mo GUI that, xem panel Connect MCP muc cach A); (2) addon blender_mcp bat trong Preferences; (3) MCP server chay cong 9876 (N-panel → Start MCP Server); (4) chay <span class="font-mono">muse</span> tren CUNG may voi Blender (stdio + socket localhost). Neu Blender o may khac thi CLI o may do phai dang ky lai voi duong dan venv cua may do — dung may sinh lenh o muc 8 ben duoi.
+                            </div>
+                            <button onclick="switchPropTab('mcpconnect')" class="w-full py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded text-[11px]">Mo panel Connect MCP Blender (huong dan chay Blender + kiem tra that)</button>
+                        </div>
+
+                        <!-- (e) DEVICE LOGIN + 2 LOAI KEY -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">5. Dang nhap lan dau — device login + 2 lua chon auth (key KHONG bat buoc)</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">Lan dau mo <span class="font-mono">muse</span>, CLI hoi dang nhap. Co 2 cach — chi can 1 trong 2:</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <b class="text-white">Cach A — Dang nhap bang trinh duyet (khuyen dung, khong can key):</b><br>
+                                1. Chay <span class="font-mono">muse</span> (hoac <span class="font-mono">muse login</span>).<br>
+                                2. Terminal hien 1 link + 1 ma xac nhan (device code).<br>
+                                3. Mo link tren trinh duyet (dien thoai hoac may tinh), dang nhap tai khoan Muse Code, nhap ma cho khop.<br>
+                                4. Quay lai terminal — CLI bao "Signed in", token luu o <span class="font-mono">~/.config/muse/auth.json</span> (chi CLI doc).<br>
+                                Luu y that: theo tai lieu, lan dau co the can gan phuong thuc thanh toan vao tai khoan moi chay duoc — chuan bi truoc the / phuong thuc thanh toan hop le.
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <b class="text-white">Cach B — Dan Meta Model API key:</b> chi dung khi muon chay bang key thay vi dang nhap trinh duyet. Key lay tu dev.meta.ai. Nhap key khi CLI hoi — khong dan key vao chat, khong ghi key vao file trong repo, khong push key len GitHub.
+                            </div>
+                            <div class="bg-red-950/60 border border-red-700/60 rounded p-2 text-[10px] leading-relaxed text-red-200">
+                                <b class="text-white">PHAN BIET 2 LOAI KEY — NHAM LA HON MAT TIEN / LO KEY:</b><br>
+                                • <b class="text-white">Meta Model API key</b> (dev.meta.ai) — dung cho Muse Code CLI va AutoClaw. Khong lien quan toi Claude.<br>
+                                • <b class="text-white">Claude API key</b> (Anthropic, lay tu console.anthropic.com) — dung cho panel Claude Chat / Claude Python trong studio nay (goi api.anthropic.com, tra tien theo token, khac goi Claude Pro).<br>
+                                2 key KHONG dung chung duoc. Nhap nham key Claude vao cho Meta (va nguoc lai) se bao loi 401. Trang nay KHONG chua key mau nao (kiem tra bang grep: 0 ket qua). Key that chi nhap qua Secure Vault hoac o Settings trong trinh duyet (localStorage), khong bao gio dan vao chat hay file text.
+                            </div>
+                        </div>
+
+                        <!-- (f) TROUBLESHOOTING -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">6. Loi thuong gap — nguyen nhan that + cach xu ly</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                <table class="w-full text-[10px] leading-relaxed">
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold w-48">curl install.sh → HTTP 403</td><td class="py-0.5">Proxy cua may chan meta.ai. Khac phuc: mo <span class="font-mono">https://dev.meta.ai/install.sh</span> bang trinh duyet (cloud / Chrome tren dien thoai) de lay noi dung script, hoac nho nguoi khac gui file. Da kiem chung: trinh duyet cloud doc duoc install.sh, curl tren VM thi 403.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Trinh duyet bao policy_denied (api.meta.ai)</td><td class="py-0.5">Trinh duyet cloud chan ten mien api.meta.ai. Khac phuc: dung Chrome rieng tren dien thoai / may tinh de mo link (da kiem chung: Chrome mo duoc, gui file ve duoc).</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Trinh duyet Muse: "Muse can't browse Muse product sites"</td><td class="py-0.5">Trinh duyet trong app Muse chan trang san pham Muse. Khong phai loi mang — doi sang Chrome rieng.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">launcher: "installed binary is missing"</td><td class="py-0.5">Launcher khong tai duoc binary vi api.meta.ai bi chan nen khong co binary nao. Khac phuc: chay voi <span class="font-mono">MUSE_NO_AUTO_UPDATE=1</span> neu binary da co san; neu chua co binary thi lay channel manifest + release manifest bang Chrome (muc 7) roi tai binary tu lookaside.facebook.com.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">"the download was refused (HTTP 403); muse is available to Meta employees"</td><td class="py-0.5">Day la thong bao 403 mac dinh cua launcher khi tai bi tu choi — KHONG co nghia la ban bi cam vinh vien. Thu lai sau khi dang nhap (device login) de co token, hoac kiem tra proxy/mang co chan lookaside.facebook.com khong.</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">muse mcp list khong thay blender</td><td class="py-0.5">Kiem tra file <span class="font-mono">~/.config/muse/settings.json</span> co muc blender khong; kiem tra lai lenh dang ky co dung duong dan python cua venv khong; chay lai <span class="font-mono">muse mcp add</span> (muc 4).</td></tr>
+                                    <tr class="border-b border-blender-border"><td class="py-0.5 pr-1 text-white font-semibold">Tool MCP bao loi ket noi :9876 refused</td><td class="py-0.5">Blender chua mo hoac MCP server chua start. Mo Blender 5.1.2 duoi Xvfb + bat addon + Start MCP Server (panel Connect MCP). Dang ky MCP van thanh cong khi Blender tat — dang ky chi luu cau hinh, khong can Blender dang chay.</td></tr>
+                                    <tr><td class="py-0.5 pr-1 text-white font-semibold">Ten file blender_mcp_server.py khong ton tai</td><td class="py-0.5">Dung — file do khong co that. Server chay dang module <span class="font-mono">python -m blender_mcp</span>. Ai dua lenh co ten file do la lenh sai.</td></tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- (g) VI DU PHIEN LAM VIEC THAT -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">7. Vi du phien lam viec that — prompt mau dai de dan vao Muse Code</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">Cac prompt duoi day viet san theo dung quy trinh da thu that tren VM (v5.4): import GLB → rig/retarget → sua khop → xuat FBX 7300. Dan nguyen van vao phien <span class="font-mono">muse</span> khi Blender + MCP server dang chay tren cung may. Yeu cau Muse bao so lieu that (so xuong / verts / keyframe) va dan nguyen van loi khi gap loi — khong chap nhan bao cao "xong" khong co so.</div>
+                            <div>
+                                <div class="text-[10px] font-semibold text-white mb-0.5">Prompt 1 — Rig nhan vat GLB moi (dung template claude_python_rig.py)</div>
+                                <pre id="v55-prompt-rig" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">Dung Blender MCP (server blender, cong 9876) lam viec sau, bao cao so lieu that tung buoc, khong bao thanh cong gia:
+1. get_scene_info — cho biet scene hien co gi.
+2. execute_blender_code: import file GLB tai /duong/toi/nhanvat.glb (doi duong dan nay thanh file that cua toi), bao so verts / polys / xuong do duoc that.
+3. execute_blender_code: chay script scripts/claude_python_rig.py trong repo Blender (armature 22 xuong Mixamo + 4 IK + skin) tren mesh vua import.
+4. Luu file .blend, bao ten file + dung luong byte that.
+5. Neu buoc nao loi, dan nguyen van loi + buoc gap loi, dung lai cho toi quyet dinh.</pre>
+                                <button onclick="v55CopyById('v55-prompt-rig', 'prompt rig')" class="mt-1 w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Copy Prompt 1 — Rig GLB</button>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-semibold text-white mb-0.5">Prompt 2 — Retarget clip + sua khop ban le (chong bien dang v8/v9)</div>
+                                <pre id="v55-prompt-retarget" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">Dung Blender MCP retarget clip mocap/CMU len armature Mixamo 22 xuong, theo dung bai hoc bien dang v8/v9:
+1. Chay scripts/claude_python_retarget.py (map theo TEN xuong, khong doan theo vi tri) de gan clip Run len armature dich.
+2. Do goc khuyu / gối bang so truoc va sau retarget: khuyu lech flex toi da cho phep 7 do, truc ban le dot &gt;= 0.84, co tay ~0 do, goi lech &lt;= 2 do. Neu vuot nguong, chay scripts/claude_python_fix_joints.py (rebuild truc hinge, twist ve 0) roi do lai.
+3. Kiem tra tay/chan co bi hoan doi trai/phai khong (lay huong truoc tu xuong ban chan, khong lay tu dinh dau/mu giap).
+4. Chay scripts/claude_python_bake.py de bake thanh keyframe that, bao so keyframe + so xuong co key.
+5. Luu .blend. Bao cao bang so do khop truoc/sau; neu khop nao van lech thi noi ro ten khop + so do, khong bao "da sua xong" khi chua do.</pre>
+                                <button onclick="v55CopyById('v55-prompt-retarget', 'prompt retarget')" class="mt-1 w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Copy Prompt 2 — Retarget + sua khop</button>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-semibold text-white mb-0.5">Prompt 3 — Xuat FBX 7300 that (Mixamo-ready)</div>
+                                <pre id="v55-prompt-fbx" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">Dung Blender MCP xuat FBX that cho nhan vat da rig:
+1. Chay scripts/claude_python_fbx_export.py (xuat FBX 7300, bake_anim=True, apply_unit_scale=True, add_leaf_bones=False) ra /duong/toi/nhanvat_Rigged.fbx.
+2. Kiem tra doc lap: mo file FBX vua xuat bang Blender headless moi (khong dung MCP), dem so xuong / so clip animation / so frame, bao dung luong byte that.
+3. Chi bao "xuat duoc FBX" khi Blender headless doc lai duoc file va so xuong khop voi armature goc. Neu loi, dan nguyen van loi.
+Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geometry/Skin/AnimationCurve nen Blender/Mixamo khong import duoc.</pre>
+                                <button onclick="v55CopyById('v55-prompt-fbx', 'prompt FBX')" class="mt-1 w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Copy Prompt 3 — Xuat FBX 7300</button>
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">Lay channel manifest + release manifest bang Chrome (khi VM bi chan api.meta.ai): mo <span class="font-mono">https://api.meta.ai/muse-code/channels/muse-stable</span> tren Chrome → copy JSON (co <span class="font-mono">version</span> + <span class="font-mono">manifest_url</span>) → mo <span class="font-mono">manifest_url</span> (tren lookaside.facebook.com, VM tai duoc) → lay <span class="font-mono">url</span> + <span class="font-mono">checksum</span> + <span class="font-mono">size</span> cua artifact <span class="font-mono">x86_linux</span> (hoac platform cua ban) → tai bang curl → doi chieu sha256 + size truoc khi cai. Dung cach nay ma VM da cai duoc 1.4.25-R9361.1 ngay 2026-12-01.</div>
+                        </div>
+
+                        <!-- (h) LIEN KET CHEO -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">8. Lien ket cheo trong studio + tai lieu repo</div>
+                            <div class="grid grid-cols-2 gap-1">
+                                <button onclick="switchPropTab('mcpconnect')" class="py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded text-[11px]">Connect MCP Blender</button>
+                                <button onclick="switchPropTab('claudepy')" class="py-1.5 bg-orange-600 hover:bg-orange-500 text-white font-semibold rounded text-[11px]">Claude Python (7 template)</button>
+                                <button onclick="switchPropTab('mcp')" class="py-1.5 bg-cyan-700 hover:bg-cyan-600 text-white font-semibold rounded text-[11px]">Blender MCP (12 tool)</button>
+                                <button onclick="switchPropTab('python')" class="py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white font-semibold rounded text-[11px]">Blender Python (16 script)</button>
+                            </div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                Tai lieu trong repo (doc bang GitHub web / clone ve):<br>
+                                • <span class="font-mono">docs/MCP-CLI-SETUP.md</span> — huong dan dang ky MCP + duong dan dung + ket qua kiem chung stdio (da co tu v5.4).<br>
+                                • <span class="font-mono">docs/MUSE-CLI.md</span> — tai lieu day du cua panel nay (v5.5): cai dat, lenh, auth, troubleshooting, prompt mau.<br>
+                                • <span class="font-mono">scripts/claude_python_*.py</span> — 7 template chay qua MCP / headless (rig, retarget, bake, fbx_export, fix_joints, make_clip, optimize).
+                            </div>
+                        </div>
+
+                        <!-- (i) MAY SINH LENH MCP ADD THEO MAY NGUOI DUNG -->
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-[11px] text-white">9. Sinh lenh mcp add theo may cua ban</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">Nhap duong dan python cua venv mcp-for-blender TREN MAY BAN (may nao chay Blender + MCP thi dung python cua may do). Mac dinh dien san duong dan da kiem chung tren VM nay. Bam "Sinh lenh" de tao lenh dung cho may ban, roi copy.</div>
+                            <label class="text-[10px] text-white font-semibold">Duong dan python cua venv (co cai mcp-for-blender):</label>
+                            <input id="v55-venv-path" value="/home/hatch/workspace/mcp-for-blender-trial/.venv/bin/python" class="w-full bg-blender-input border border-blender-border rounded px-2 py-1 text-[10px] font-mono text-white">
+                            <div class="flex space-x-1">
+                                <button onclick="v55BuildMcpAdd()" class="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded text-[11px]">Sinh lenh mcp add</button>
+                                <button onclick="v55ResetVenv()" class="px-2 py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px]" title="Ve duong dan mac dinh tren VM">Mac dinh VM</button>
+                            </div>
+                            <pre id="v55-mcp-add-out" class="bg-black/40 rounded p-1.5 text-[10px] font-mono text-emerald-200 overflow-x-auto whitespace-pre-wrap">muse mcp add blender -- /home/hatch/workspace/mcp-for-blender-trial/.venv/bin/python -m blender_mcp</pre>
+                            <button onclick="v55CopyById('v55-mcp-add-out', 'lenh mcp add da sinh')" class="w-full py-1 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[10px]">Copy lenh vua sinh</button>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">Sau khi chay lenh: kiem tra bang <span class="font-mono">muse mcp list</span> — phai thay dong <span class="font-mono">blender | source=user | transport=stdio | enabled=true</span>. Neu bao loi "No module named 'blender_mcp'" thi python dang dung khong phai python cua venv da cai mcp-for-blender — cai lai bang <span class="font-mono">uvx mcp-for-blender setup</span> hoac pip install trong venv do (xem panel Connect MCP).</div>
+                        </div>
+
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1">
+                            <div class="font-semibold text-[11px] text-white">Gioi han con lai (noi that)</div>
+                            <div class="text-[10px] text-blender-muted leading-relaxed">
+                                • Panel nay CHUA test tren trinh duyet that / dien thoai that (chi kiem tra code + cau truc).<br>
+                                • Cac lenh danh dau THEO TAI LIEU (muc 3) chua chay that tren VM nay — chay <span class="font-mono">muse --help</span> doi chieu truoc khi dung.<br>
+                                • Dang nhap device login chua chay that (VM khong co trinh duyet tuong tac) — can nguoi dung mo link + nhap ma tren trinh duyet cua minh.<br>
+                                • Phien lam viec that qua MCP (prompt muc 7) chua chay that trong dot v5.5 — moi chay that o dot v5.4 (import GLB 21 xuong, template make_clip 60 frame).<br>
+                                • Tool <span class="font-mono">look</span> / <span class="font-mono">generate_*</span> / <span class="font-mono">search/import_asset</span> chua thu that (can GPU / API key ngoai).<br>
+                                • Repo thu 2 (SSobol77/blender-3d-plugin) KHONG chay thu (can Blender 5.2.0, VM co 5.1.2) — chi ghi chu, khong cai dat khi chua co xac nhan rieng.
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- TAB V5.2-3: AUTO-RIG PRO AI+ -->
                     <div id="prop-panel-arpplus" class="prop-panel v52-scroll hidden space-y-2.5">
                         <div class="flex items-center justify-between border-b border-blender-border pb-1">
@@ -2467,6 +2718,7 @@ ev.to_mesh_clear()</span></div>
                         <p><b>v5.0 — 2026-12-01:</b> them 5 workspace moi (Mocap Video, Blender Python, Motion Library, NLA &amp; Layers, Render) + panel Retarget + panel Huong dan; Motion Library tu 9 len 49 clip (40 clip moi, moi clip co mo ta dai + 3 giai doan + 2 muc kiem tra bang mat); Mocap Video (MediaPipe Pose 33 diem, do that presence/goc/travel, xuat BVH/FBX JSON/JSON); 4 script Python Blender 5.1 + 1 script bonus shape key; NLA layers blend weight that; facial rig 12 slider (gia lap); retarget Mixamo/CMU/UniRig/ARP co do travel truoc–sau; render chup PNG + turntable 8 goc; thanh cong cu mobile + joystick ao. Khong doi ten, khong xoa ham/ID nao cua v4.3.</p>
                         <p><b>v5.1 — 2026-12-01:</b> hoc tu 2 file user upload (export_fbx.html + mcpClaude.html): Export Pro (preset Unity/Unreal/Mixamo/Blender/Godot, 3 mode GLB full/rig_only/anim_only bang GLTFExporter that + AnimationClip bake that, preflight dem tris that, lich su xuat), 3 archetype moi (soi phi nuoc dai, rong vo canh, drone quet radar — solver that tren viewport), Claude Pro Chat local (quy tac tu khoa, KHONG goi API Claude, KHONG can key), Text-to-Motion, nut Push bpy → Blender MCP co fetch that (timeout 2s) va bao that neu khong thay MCP, 2 script Python moi (glb_to_fbx_blender51.py — duong FBX that; archetype_rigs_blender51.py). GIOI HAN THAT: ham exportFBX ASCII cua file export_fbx.html goc CHI ghi header + LimbNode (khong Geometry/Skin/AnimationCurve) nen KHONG import duoc vao Blender/Mixamo — studio KHONG copy ham do; FBX that chi co duoc qua script Blender. Nut MCP cua file mcpClaude.html goc chi doi text gia vo ket noi — studio goi fetch that va bao that khi that bai.</p>
                         <p><b>v5.2 — 2026-12-01:</b> Mocap mo rong (target Human/Soi/Rong/Drone, Mocap → IK 4 chain, Mocap → Object JSON/BVH); panel FBX Moi Cach (GLB that + BVH → FBX + FBX ASCII 7.4 day du co geometry/skin/animation — chua kiem bang Blender that, chi kiem cau truc — + FBX qua MCP + batch nhieu clip); panel Blender MCP that (ahujasid/mcp-for-blender, 12 tool, Command Builder); ARP AI+ (ngon tay 30, mat, twist, IK/FK, stretchy, mirror, symmetrize, corrective); Claude API that (nhap key, chi luu localStorage); tat ca panel cuon duoc + nut thu gon sidebar; 9 script Python (them bvh_to_fbx_blender51.py + fbx_ascii_check_blender51.py).</p>
+                        <p><b>v5.5 — 2026-12-01:</b> panel Muse CLI moi (panel 22): Muse Code CLI 1.4.25 (build 1.4.25-R9361.1) DA CAI THAT tren VM Linux x86_64 — launcher v4 (33.806 B, sha256 ffb95b82…53079f), binary muse-bin-1.4.25-R9361.1 (468.724.056 B, sha256 c1b728fb…8f94a) tai tu lookaside.facebook.com; MCP Blender DA DANG KY (muse mcp add blender -- .venv/bin/python -m blender_mcp, muse mcp list hien enabled=true, stdio smoke test du 12 tool). Panel co bang trang thai kiem chung, huong dan cai Linux/macOS/Windows + cap nhat (MUSE_NO_AUTO_UPDATE=1 khi api.meta.ai bi chan), bang lenh ghi ro DA KIEM CHUNG / THEO TAI LIEU, device login + phan biet Meta Model API key vs Claude API key, troubleshooting (403 proxy, policy_denied, "muse is available to Meta employees"), 3 prompt mau dai (rig / retarget + sua khop / xuat FBX 7300), may sinh lenh mcp add theo venv cua nguoi dung, nut copy moi lenh. GIOI HAN THAT: trang tinh khong chay duoc CLI trong trinh duyet; lenh THEO TAI LIEU chua chay that; device login chua chay that (can trinh duyet nguoi dung); panel chua test tren trinh duyet/dien thoai that.</p>
                         <p><b>Import GLB nen meshopt (v5.2b):</b> file gltfpack (VD file Drive 1davB937: 40.245.564 B, extensionsRequired KHR_mesh_quantization + EXT_meshopt_compression, BIN chunk chi co buffer 0) duoc giai nen tu dong truoc khi dua cho GLTFLoader bang MeshoptDecoder tu CDN jsdelivr (meshoptimizer@0.25, file tu chua wasm base64); dequantize normal BYTE sang float32, tinh lai min/max POSITION, bo extensionsRequired. Neu CDN khong tai duoc hoac decode loi thi bao loi that. Muc "Import chan doan" trong panel Mocap Video ghi lai moi lan import: ten file, byte, extensionsRequired, so mesh/skin/anim/tris do duoc, loi (neu co).</p>
                         <h4>7. Loi thuong gap &amp; cach xu ly</h4>
                         <p><b>Trich pose bao loi CDN:</b> kiem tra mang, thu lai; neu van loi thi tai video ve may khac co mang roi trich. <b>Presence thap (&lt; 0.7):</b> quay lai video du sang hon, nen don gian, nguoi lot het trong khung. <b>Clip mocap tay/chan khong nhu y:</b> xem travel — neu ~0 m thi la limb-dead that tu video (nguoi trong video dung yen tay/chan), khong phai loi Studio. <b>Retarget xong tay bi xoan:</b> chay <code>fix_elbow_knee.py</code>, kiem tra lai bang anh chup viewport. <b>Studio nang/cham tren dien thoai:</b> tat overlay PixiJS (nut Pixi), giam do phan giai render, dong cac tab khac.</p>
@@ -4575,6 +4827,8 @@ ev.to_mesh_clear()</span></div>
                 switchPropTab('mcpconnect');
             } else if (ws === 'claudepy') {
                 switchPropTab('claudepy');
+            } else if (ws === 'musecli') {
+                switchPropTab('musecli');
             } else if (ws === 'arpplus') {
                 switchPropTab('arpplus');
             } else if (ws === 'animtable') {
@@ -10351,6 +10605,14 @@ function v52Init() {
             t('ham v51Init duoc goi tu v5Init', typeof v51Init === 'function');
             t('panel Connect MCP ton tai', !!document.getElementById('prop-panel-mcpconnect'));
             t('panel Claude Python ton tai', !!document.getElementById('prop-panel-claudepy'));
+            t('panel Muse CLI ton tai', !!document.getElementById('prop-panel-musecli'));
+            t('workspace tab Muse CLI ton tai', !!document.querySelector('[data-ws="musecli"]'));
+            t('icon tab Muse CLI ton tai', !!document.getElementById('ptab-musecli'));
+            t('ham v55 copy + sinh lenh ton tai', typeof v55CopyText === 'function' && typeof v55CopyById === 'function' && typeof v55BuildMcpAdd === 'function' && typeof v55ResetVenv === 'function');
+            t('panel Muse CLI co lenh mcp add da kiem chung', (function () { const el = document.getElementById('v55-cmd-mcp-add'); return !!el && el.textContent.indexOf('muse mcp add blender') === 0 && el.textContent.indexOf('-m blender_mcp') > 0; })());
+            t('panel Muse CLI co checksum binary that', (function () { const el = document.getElementById('prop-panel-musecli'); return !!el && el.textContent.indexOf('c1b728fb9732503c5e1869e3ad2f2c9bdb5b2638fb4cf398d6e2c46aa6d8f94a') >= 0; })());
+            t('panel Muse CLI khong co placeholder TODO', (function () { const el = document.getElementById('prop-panel-musecli'); return !!el && el.textContent.indexOf('TODO') < 0; })());
+            t('panel Muse CLI ghi ro trang tinh khong chay duoc CLI', (function () { const el = document.getElementById('prop-panel-musecli'); return !!el && el.textContent.indexOf('KHONG the chay CLI trong trinh duyet') >= 0; })());
             t('workspace tab Connect MCP / Claude Python ton tai', !!document.querySelector('[data-ws="mcpconnect"]') && !!document.querySelector('[data-ws="claudepy"]'));
             t('8 tac vu Claude Python', typeof V54_CP_TASKS !== 'undefined' && V54_CP_TASKS.length === 8 && V54_CP_TASKS.every(x => x.prompt && x.prompt.length > 200));
             t('7 template Claude Python trong PY_SCRIPTS', ['claude_python_rig', 'claude_python_retarget', 'claude_python_bake', 'claude_python_fbx_export', 'claude_python_fix_joints', 'claude_python_make_clip', 'claude_python_optimize'].every(k => typeof PY_SCRIPTS[k] === 'string' && PY_SCRIPTS[k].indexOf('import bpy') >= 0));
@@ -11622,6 +11884,60 @@ function v54CopyMuseCmd() {
     else showToast('Da sinh lenh cho Muse — chon text roi copy tay.');
     v54McpLog('Sao chep lenh cho Muse', 'lenh MCP gui qua cau noi');
 }
+// ============================================================================
+// v5.5 MUSE CLI — copy helpers + sinh lenh mcp add theo may nguoi dung.
+//    Trang tinh khong chay duoc CLI: chi copy lenh + sinh lenh de chay tren
+//    terminal cua may co CLI. Khong chua key, khong goi API nao.
+// ============================================================================
+function v55CopyText(txt, label) {
+    if (!txt) { showToast('Khong co gi de copy.'); return; }
+    const done = () => showToast('Da copy ' + (label || 'lenh'));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, () => v55CopyFallback(txt, done));
+    } else {
+        v55CopyFallback(txt, done);
+    }
+}
+
+function v55CopyFallback(txt, done) {
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (done) done();
+    } catch (e) {
+        showToast('Trinh duyet khong cho copy tu dong — chon text roi copy tay.');
+    }
+}
+
+function v55CopyById(id, label) {
+    const el = document.getElementById(id);
+    if (!el) { showToast('Khong tim thay noi dung de copy.'); return; }
+    v55CopyText(el.textContent, label || id);
+}
+
+function v55BuildMcpAdd() {
+    const input = document.getElementById('v55-venv-path');
+    const out = document.getElementById('v55-mcp-add-out');
+    if (!input || !out) return;
+    const p = (input.value || '').trim();
+    if (!p) { showToast('Nhap duong dan python cua venv truoc.'); return; }
+    if (p.indexOf('python') < 0) { showToast('Duong dan phai tro toi python cua venv (co chu python).'); return; }
+    out.textContent = 'muse mcp add blender -- ' + p + ' -m blender_mcp';
+    showToast('Da sinh lenh mcp add theo may cua ban');
+}
+
+function v55ResetVenv() {
+    const input = document.getElementById('v55-venv-path');
+    if (input) input.value = '/home/hatch/workspace/mcp-for-blender-trial/.venv/bin/python';
+    v55BuildMcpAdd();
+}
+
 
 function v54McpRenderTools() {
     const box = document.getElementById('v54-mcp-tools');
