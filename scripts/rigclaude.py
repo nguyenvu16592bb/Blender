@@ -32,9 +32,31 @@ Python của Blender. Lệnh `fbx` gọi Blender ở chế độ nền.
   python rigclaude.py thumb    in.glb OUTDIR [--blender PATH]
   python rigclaude.py report   in.glb [--json [path]] [--html [path]]
 
+  # Vòng mở rộng chân/dáng đi (2026-12-02): đo bằng vị trí khớp world, mẫu 30 fps
+  python rigclaude.py legfix     in.glb [--apply out.glb] [--json report.json]
+  python rigclaude.py legcompare in.glb [other.glb] [--json report.json]
+  python rigclaude.py footslide  in.glb [--json report.json]
+  python rigclaude.py footplant  in.glb [--json report.json]
+  python rigclaude.py gait       in.glb [--json report.json]
+  python rigclaude.py symmetry   in.glb [--json report.json]
+  python rigclaude.py pose-diff  a.glb b.glb [--clip NAME] [--time T] [--json report.json]
+  python rigclaude.py batch-test in1.glb in2.glb ... [--json report.json]
+  python rigclaude.py clipstats  in.glb [--json report.json]
+  python rigclaude.py bonelen    in.glb [--json report.json]
+
+  # Vòng mở rộng tay/chuyển động (2026-12-02): tay đơ cứng, khuỷu/vai, giật, pop chuyển clip
+  python rigclaude.py armfix     in.glb [--apply out.glb] [--json report.json]
+  python rigclaude.py armcompare in.glb [--json report.json]
+  python rigclaude.py wrist      in.glb [--json report.json]
+  python rigclaude.py elbow      in.glb [--json report.json]
+  python rigclaude.py shoulder   in.glb [--json report.json]
+  python rigclaude.py jointtravel in.glb [--json report.json]
+  python rigclaude.py interp     in.glb [--json report.json]
+  python rigclaude.py clipdiff   in.glb clipA clipB | in.glb --all [--json report.json]
+
 Tác giả: Claude (Anthropic) — viết cho file boss1_rigged_v2.glb và tổng quát hoá.
 """
-import argparse, fnmatch, heapq, io, json, math, os, re, shutil, struct, subprocess, sys, tempfile, zlib
+import argparse, fnmatch, heapq, io, json, math, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
 import numpy as np
 
 try:
@@ -2506,6 +2528,2198 @@ Weight gán nhầm: {s.get('misassigned_pct')}% · Khớp không có đỉnh: {'
 # ----------------------------------------------------------------------------
 # 9. CLI
 # ----------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+# 7b. ĐO CHÂN / DÁNG ĐI (vòng mở rộng 2026-12-02, Track B — chân/dáng đi/biến dạng
+# chi dưới, phục vụ file Hòa Thượng 2 đang lỗi chân trái).
+# Lệnh mới: legfix, legcompare, footslide, footplant, gait, symmetry, pose-diff,
+# batch-test, clipstats, bonelen. Tất cả đo bằng vị trí khớp world lấy mẫu ở
+# 30 fps (không LBS) — nhanh và đủ để đo trượt/chạm đất/gối/dáng đi; số đo
+# khớp với nhóm L/W/D của rigclaude_test.py (cùng định nghĩa hinge/planted).
+# ----------------------------------------------------------------------------
+LEG_FPS = 30
+
+
+def _joint_worlds(rig, ov):
+    cache = {}
+    return [rig.world(j, ov, cache) for j in rig.joints]
+
+
+def _leg_hinge_axis(rig, roles, W0):
+    """Trục gập gối (u, l, e, axis, th0, phi0) mỗi bên — cùng định nghĩa với
+    rigclaude_test._hinge_info: gối gập về phía sau đùi, th>0 = gập, th<0 = gập ngược."""
+    out = {}
+    for s in ('L', 'R'):
+        if f'upperleg_{s}' not in roles or f'lowerleg_{s}' not in roles:
+            continue
+        u, l = roles[f'upperleg_{s}'], roles[f'lowerleg_{s}']
+        ch = [k for k in range(len(rig.joints)) if rig.jparent[k] == l]
+        e = ch[0] if ch else None
+        Ru0 = W0[u][:3, :3] / np.linalg.norm(W0[u][:3, :3], axis=0)
+        axis = Ru0.T @ np.array([0, 0, -1.0])
+        out[s] = (u, l, e, axis)
+    return out
+
+
+def _leg_hinge_state(Wm, u, l, e, axis, seg, rig):
+    """(theta, phi) gối: theta = góc gập có dấu (độ, >0 gập đúng chiều, <0 gập ngược),
+    phi = góc bẻ ngang khỏi mặt phẳng bản lề (độ). Cùng công thức rigclaude_test."""
+    pu, pl = Wm[u][:3, 3], Wm[l][:3, 3]
+    if e is not None:
+        pe = Wm[e][:3, 3]
+    elif l in seg:
+        pe = (Wm[l] @ rig.ibm[l] @ np.r_[seg[l][1], 1])[:3]
+    else:
+        pe = pl + Wm[l][:3, 1]
+    v1, v2 = pl - pu, pe - pl
+    x = v1 / (np.linalg.norm(v1) + 1e-12)
+    Ru = Wm[u][:3, :3] / np.linalg.norm(Wm[u][:3, :3], axis=0)
+    a = Ru @ axis; a = a - (a @ x) * x; a /= np.linalg.norm(a) + 1e-12
+    side = np.cross(x, a)
+    v = v2 / (np.linalg.norm(v2) + 1e-12)
+    return (math.degrees(math.atan2(v @ a, v @ x)),
+            math.degrees(math.asin(np.clip(v @ side, -1, 1))))
+
+
+def _leg_samples(glb, fps=LEG_FPS):
+    """Lấy mẫu vị trí khớp mọi clip. Trả dict với:
+    H, ground0, roles, rest{...}, clips{name: {side: {...}, hips_y, hips_xz, dur}}.
+    planted = mắt cá y <= mắt cá nghỉ + 1%H (bàn chân đang chạm đất)."""
+    g = glb.g
+    rig = Rig(glb); sm = SkinMesh(glb)
+    roles = map_roles(rig.names)
+    H = sm.height; ground0 = float(sm.P[:, 1].min())
+    W0 = _joint_worlds(rig, {})
+    seg = bone_segments(rig, sm, ['root', 'armature', '*_end', '*ik*'])
+    hinge_ax = _leg_hinge_axis(rig, roles, W0)
+    rest = {'W0': W0, 'ankle_y0': {}, 'toe_y0': {}, 'th0': {}, 'phi0': {}, 'bonelen0': {}}
+    # hướng giải phẫu lúc nghỉ: tiến = ngang (giữa ngón − giữa bàn chân), lên = +Y,
+    # ngang = up × tiến. KHÔNG dùng trục local của Hips (bind pose đã xoay sẵn).
+    if 'foot_L' in roles and 'foot_R' in roles and 'toe_L' in roles and 'toe_R' in roles:
+        fwd0 = (W0[roles['toe_L']][:3, 3] + W0[roles['toe_R']][:3, 3]
+                - W0[roles['foot_L']][:3, 3] - W0[roles['foot_R']][:3, 3]) / 2
+        fwd0[1] = 0
+        fwd0 = fwd0 / (np.linalg.norm(fwd0) + 1e-12)
+    else:
+        fwd0 = np.array([0.0, 0.0, 1.0])
+    lat0 = np.cross(np.array([0.0, 1.0, 0.0]), fwd0)
+    lat0 = lat0 / (np.linalg.norm(lat0) + 1e-12)
+    rest['fwd0'] = fwd0; rest['lat0'] = lat0
+    hips_k0 = roles.get('hips')
+    rest['lat_local'] = (np.linalg.inv(W0[hips_k0][:3, :3]) @ lat0) if hips_k0 is not None else lat0
+    for s in ('L', 'R'):
+        if f'foot_{s}' in roles:
+            rest['ankle_y0'][s] = float(W0[roles[f'foot_{s}']][1, 3])
+        if f'toe_{s}' in roles:
+            rest['toe_y0'][s] = float(W0[roles[f'toe_{s}']][1, 3])
+        if s in hinge_ax:
+            u, l, e, axis = hinge_ax[s]
+            th0, phi0 = _leg_hinge_state(W0, u, l, e, axis, seg, rig)
+            rest['th0'][s] = th0; rest['phi0'][s] = phi0
+    for k in range(len(rig.joints)):
+        if rig.jparent[k] >= 0:
+            rest['bonelen0'][k] = float(np.linalg.norm(W0[k][:3, 3] - W0[rig.jparent[k]][:3, 3]))
+    # đối xứng tư thế nghỉ: gương qua mặt phẳng dọc qua ĐIỂM GIỮA cặp xương
+    # (chân: giữa 2 đùi; tay: giữa 2 vai), pháp tuyến = trục X của Hips.
+    # KHÔNG gương qua Hips: Hips của file này lệch 7 mm khỏi trục giữa 2 chân
+    # nên gương qua Hips sẽ báo lỗi giả 14 mm trong khi 2 chân đối xứng tuyệt đối.
+    rest['mirror_mm'] = {}
+    hips_k = roles.get('hips')
+    if hips_k is not None:
+        lat = lat0
+        mid_leg = mid_arm = None
+        if 'upperleg_L' in roles and 'upperleg_R' in roles:
+            mid_leg = (W0[roles['upperleg_L']][:3, 3] + W0[roles['upperleg_R']][:3, 3]) / 2
+        if 'shoulder_L' in roles and 'shoulder_R' in roles:
+            mid_arm = (W0[roles['shoulder_L']][:3, 3] + W0[roles['shoulder_R']][:3, 3]) / 2
+        rest['hips_off_midline_mm'] = float(abs((W0[hips_k][:3, 3] - mid_leg) @ lat) * 1000) if mid_leg is not None else 0.0
+        for up in ('upperleg', 'lowerleg', 'foot', 'toe', 'upperarm', 'lowerarm', 'hand', 'shoulder'):
+            if f'{up}_L' not in roles or f'{up}_R' not in roles:
+                continue
+            hp = mid_leg if up in ('upperleg', 'lowerleg', 'foot', 'toe') else mid_arm
+            if hp is None:
+                continue
+            pl = W0[roles[f'{up}_L']][:3, 3]; pr = W0[roles[f'{up}_R']][:3, 3]
+            mir = pl - 2 * float((pl - hp) @ lat) * lat
+            rest['mirror_mm'][up] = float(np.linalg.norm(mir - pr) * 1000)
+    clips = {}
+    for an in g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        n = max(2, int(round(dur * fps)) + 1)
+        ts = np.linspace(0, dur, n)
+        cd = {'dur': dur, 'n': n, 'hips_y': [], 'hips_xz': [], 'sides': {}}
+        for s in ('L', 'R'):
+            if f'foot_{s}' not in roles:
+                continue
+            cd['sides'][s] = {'foot': [], 'toe': [], 'th': [], 'phi': [], 'ankle_y': [],
+                              'knee': [], 'hip': []}
+        for t in ts:
+            Wm = _joint_worlds(rig, rig.sample(an, t))
+            if hips_k is not None:
+                cd['hips_y'].append(float(Wm[hips_k][1, 3])); cd['hips_xz'].append(Wm[hips_k][:3, 3][[0, 2]])
+            for s, sd in cd['sides'].items():
+                sd['foot'].append(Wm[roles[f'foot_{s}']][:3, 3].copy())
+                sd['toe'].append(Wm[roles[f'toe_{s}']][:3, 3].copy() if f'toe_{s}' in roles else Wm[roles[f'foot_{s}']][:3, 3].copy())
+                sd['knee'].append(Wm[roles[f'lowerleg_{s}']][:3, 3].copy())
+                sd['hip'].append(Wm[roles[f'upperleg_{s}']][:3, 3].copy())
+                if s in hinge_ax:
+                    u, l, e, axis = hinge_ax[s]
+                    th, phi = _leg_hinge_state(Wm, u, l, e, axis, seg, rig)
+                    sd['th'].append(th); sd['phi'].append(phi)
+                sd['ankle_y'].append(float(Wm[roles[f'foot_{s}']][1, 3]))
+        for s, sd in cd['sides'].items():
+            for k in ('foot', 'toe', 'knee', 'hip'):
+                sd[k] = np.array(sd[k])
+            sd['th'] = np.array(sd['th']); sd['phi'] = np.array(sd['phi']); sd['ankle_y'] = np.array(sd['ankle_y'])
+            # trượt khi planted: tổng quãng ngang bàn chân qua các frame planted liên tiếp
+            ay0 = rest['ankle_y0'].get(s, 0.0)
+            planted = sd['ankle_y'] <= ay0 + 0.01 * H
+            d = np.linalg.norm(np.diff(sd['foot'][:, [0, 2]], axis=0), axis=1)
+            both = planted[:-1] & planted[1:]
+            sd['planted'] = planted
+            sd['slide'] = float(d[both].sum())
+            sd['slide_H'] = sd['slide'] / H
+            sd['planted_pct'] = float(planted.mean() * 100)
+            sd['ankle_min'] = float(sd['ankle_y'].min()); sd['ankle_max'] = float(sd['ankle_y'].max())
+            sd['toe_min'] = float(sd['toe'][:, 1].min())
+            sd['toe_sink'] = max(0.0, ground0 - sd['toe_min'])
+            sd['ankle_sink'] = max(0.0, ay0 - sd['ankle_min'])
+            sd['lift'] = sd['ankle_max'] - ay0
+            sd['th_max'] = float(sd['th'].max()) if len(sd['th']) else 0.0
+            sd['th_min'] = float(sd['th'].min()) if len(sd['th']) else 0.0
+            sd['th_range'] = sd['th_max'] - sd['th_min']
+            sd['hyper'] = max(0.0, min(rest['th0'].get(s, 0.0), 0.0) - sd['th_min'])
+            sd['phi_max'] = float(np.abs(sd['phi'] - rest['phi0'].get(s, 0.0)).max()) if len(sd['phi']) else 0.0
+            sd['foot_travel'] = float(np.linalg.norm(np.diff(sd['foot'], axis=0), axis=1).sum())
+        cd['hips_y'] = np.array(cd['hips_y']); cd['hips_xz'] = np.array(cd['hips_xz'])
+        cd['hip_bob'] = float(cd['hips_y'].max() - cd['hips_y'].min()) if len(cd['hips_y']) else 0.0
+        cd['hip_travel'] = float(np.linalg.norm(np.diff(cd['hips_xz'], axis=0), axis=1).sum()) if len(cd['hips_xz']) > 1 else 0.0
+        clips[name] = cd
+    return dict(H=H, ground0=ground0, roles=roles, rest=rest, clips=clips, rig=rig, sm=sm)
+
+
+def _leg_table_header():
+    print(f"  {'clip':24s} {'bên':>3s} {'gối max':>7s} {'gối ngược':>8s} {'gối lệch':>8s} "
+          f"{'trượt':>7s} {'trượt/H':>7s} {'mắt cá min':>10s} {'nhấc cao':>8s} {'chạm đất':>8s}")
+
+
+def _leg_row(name, s, sd, H):
+    print(f"  {name[:24]:24s} {s:>3s} {sd['th_max']:6.1f}° {sd['hyper']:7.1f}° {sd['phi_max']:7.1f}° "
+          f"{sd['slide']:6.3f}m {sd['slide_H']:6.1%} {sd['ankle_min']:9.3f}m {sd['lift']:7.3f}m {sd['planted_pct']:7.0f}%")
+
+
+def cmd_legfix(inp, out=None, verbose=True):
+    """Đo + gợi ý sửa chân từng clip/bên. --apply out.glb: chạy fix_animation
+    (plant + ground + hinge) rồi đo lại, in bảng trước/sau."""
+    glb = GLB(inp); ls = _leg_samples(glb); H = ls['H']
+    print(f'== legfix {os.path.basename(inp)}  (H={H:.3f} m, {len(ls["clips"])} clip)')
+    print('   Ngưỡng: gối ngược FAIL>25°/WARN>10° · trượt FAIL>8%/WARN>3% H · '
+          'mắt cá hạ dưới nghỉ >10 mm = cắm đất · gối lệch ngang FAIL>60°/WARN>35° '
+          '(mắt cá nghỉ của rig này là 0,122 m nên KHÔNG dùng ngưỡng tuyệt đối 0,02–0,09 m của boss1)')
+    _leg_table_header()
+    tot_slide = {}
+    for name, cd in ls['clips'].items():
+        for s, sd in cd['sides'].items():
+            _leg_row(name, s, sd, H)
+            tot_slide[s] = tot_slide.get(s, 0.0) + sd['slide']
+    print(f"   Tổng trượt: L={tot_slide.get('L', 0):.3f} m  R={tot_slide.get('R', 0):.3f} m  "
+          f"(chênh L−R={tot_slide.get('L', 0) - tot_slide.get('R', 0):+.3f} m)")
+    worst = sorted(((sd['slide_H'], name, s) for name, cd in ls['clips'].items() for s, sd in cd['sides'].items()),
+                   reverse=True)[:3]
+    print('   Trượt nặng nhất: ' + '; '.join(f'{n} {s} {v:.1%}' for v, n, s in worst))
+    print('   Gợi ý sửa: python3 rigclaude.py fix {} {}_legfix.glb  (fix_animation: plant chân + ground + hinge gối)'
+          .format(os.path.basename(inp), os.path.splitext(os.path.basename(inp))[0]))
+    res = dict(file=os.path.basename(inp), H=round(H, 4), total_slide={k: round(v, 4) for k, v in tot_slide.items()},
+               worst_slide=[dict(clip=n, side=s, slide_H=round(v, 4)) for v, n, s in worst],
+               clips={n: {s: dict(knee_max=round(sd['th_max'], 1), hyper=round(sd['hyper'], 1),
+                                  phi_max=round(sd['phi_max'], 1), slide=round(sd['slide'], 4),
+                                  slide_H=round(sd['slide_H'], 4), ankle_min=round(sd['ankle_min'], 3),
+                                  lift=round(sd['lift'], 3), planted_pct=round(sd['planted_pct'], 1))
+                          for s, sd in cd['sides'].items()} for n, cd in ls['clips'].items()})
+    if out:
+        print('[legfix] đang chạy fix_animation (plant + ground + hinge)…')
+        G = GLB(inp); fix_structure(G); fix_animation(G)
+        G.save(out, 'rigclaude legfix')
+        ls2 = _leg_samples(GLB(out)); tot2 = {}
+        for cd in ls2['clips'].values():
+            for s, sd in cd['sides'].items():
+                tot2[s] = tot2.get(s, 0.0) + sd['slide']
+        print(f"   Sau sửa: tổng trượt L={tot2.get('L', 0):.3f} m  R={tot2.get('R', 0):.3f} m  "
+              f"(trước L={tot_slide.get('L', 0):.3f} m, R={tot_slide.get('R', 0):.3f} m) → {out}")
+        res['after'] = dict(file=os.path.basename(out), total_slide={k: round(v, 4) for k, v in tot2.items()})
+    return res
+
+
+def cmd_legcompare(a, b=None, verbose=True):
+    """So sánh chi tiết 2 chân L/R (1 file) hoặc 2 file (a vs b, cùng clip/rest)."""
+    la = _leg_samples(GLB(a)); H = la['H']
+    print(f'== legcompare {os.path.basename(a)}  (H={H:.3f} m)')
+    print('--- Tư thế nghỉ: độ dài xương L/R + lỗi gương (mm) ---')
+    W0 = la['rest']['W0']; roles = la['roles']
+    for s in ('L', 'R'):
+        for up, lo in (('upperleg', 'lowerleg'), ('lowerleg', 'foot'), ('foot', 'toe')):
+            if f'{up}_{s}' in roles and f'{lo}_{s}' in roles:
+                ln = np.linalg.norm(W0[roles[f'{lo}_{s}']][:3, 3] - W0[roles[f'{up}_{s}']][:3, 3])
+                print(f"   {up}_{s}→{lo}_{s}: {ln:.4f} m")
+    for up, mm in la['rest']['mirror_mm'].items():
+        print(f"   gương {up}: L↔R lệch {mm:.1f} mm")
+    print(f"   gối nghỉ: th0 L={la['rest']['th0'].get('L', 0):.1f}° R={la['rest']['th0'].get('R', 0):.1f}° · "
+          f"mắt cá nghỉ L={la['rest']['ankle_y0'].get('L', 0):.3f} m R={la['rest']['ankle_y0'].get('R', 0):.3f} m")
+    print('--- Từng clip: chênh L−R (gối max, nhấc cao, trượt) ---')
+    print(f"  {'clip':24s} {'Δgối max':>8s} {'Δnhấc':>7s} {'Δtrượt':>8s} {'trượt L':>8s} {'trượt R':>8s}")
+    worst = []
+    for name, cd in la['clips'].items():
+        if 'L' not in cd['sides'] or 'R' not in cd['sides']:
+            continue
+        L, R = cd['sides']['L'], cd['sides']['R']
+        dk = L['th_max'] - R['th_max']; dl = L['lift'] - R['lift']; ds = L['slide'] - R['slide']
+        print(f"  {name[:24]:24s} {dk:+7.1f}° {dl:+6.3f}m {ds:+7.3f}m {L['slide']:7.3f}m {R['slide']:7.3f}m")
+        worst.append((abs(dk), abs(ds), name))
+    worst.sort(reverse=True)
+    print('   Chênh gối/trượt lớn nhất: ' + '; '.join(f'{n} (Δgối {a:.1f}°, Δtrượt {b:.3f} m)' for a, b, n in worst[:3]))
+    res = dict(file=os.path.basename(a), H=round(H, 4),
+               rest_mirror_mm={k: round(v, 1) for k, v in la['rest']['mirror_mm'].items()},
+               worst=[dict(clip=n, d_knee=round(a, 1), d_slide=round(b, 3)) for a, b, n in worst[:3]])
+    if b:
+        lb = _leg_samples(GLB(b))
+        print(f'--- So 2 file: {os.path.basename(a)} vs {os.path.basename(b)} ---')
+        print(f"  {'clip':24s} {'bên':>3s} {'Δtrượt':>8s} {'Δgối max':>8s} {'Δmắt cá min':>10s}")
+        for name, cd in la['clips'].items():
+            if name not in lb['clips']:
+                continue
+            for s, sd in cd['sides'].items():
+                sd2 = lb['clips'][name]['sides'].get(s)
+                if not sd2:
+                    continue
+                print(f"  {name[:24]:24s} {s:>3s} {sd['slide'] - sd2['slide']:+7.3f}m "
+                      f"{sd['th_max'] - sd2['th_max']:+7.1f}° {sd['ankle_min'] - sd2['ankle_min']:+9.3f}m")
+        res['compare_with'] = os.path.basename(b)
+    return res
+
+
+def cmd_footslide(inp, verbose=True):
+    """Đo trượt chân từng clip × từng bên (chỉ khi bàn chân đang chạm đất)."""
+    ls = _leg_samples(GLB(inp)); H = ls['H']
+    print(f'== footslide {os.path.basename(inp)}  (H={H:.3f} m; planted = mắt cá ≤ nghỉ + 1%H)')
+    print(f"  {'clip':24s} {'bên':>3s} {'trượt':>7s} {'trượt/H':>8s} {'chạm đất':>8s}  trạng thái")
+    out = {}
+    for name, cd in ls['clips'].items():
+        out[name] = {}
+        for s, sd in cd['sides'].items():
+            st = 'FAIL' if sd['slide_H'] > 0.08 else 'WARN' if sd['slide_H'] > 0.03 else 'PASS'
+            print(f"  {name[:24]:24s} {s:>3s} {sd['slide']:6.3f}m {sd['slide_H']:7.1%} {sd['planted_pct']:7.0f}%  {st}")
+            out[name][s] = dict(slide=round(sd['slide'], 4), slide_H=round(sd['slide_H'], 4),
+                                planted_pct=round(sd['planted_pct'], 1), status=st)
+    return out
+
+
+def cmd_footplant(inp, verbose=True):
+    """Đo chân chạm đất / chìm / lơ lửng từng clip × từng bên (mắt cá + ngón chân)."""
+    ls = _leg_samples(GLB(inp)); H = ls['H']
+    print(f'== footplant {os.path.basename(inp)}  (H={H:.3f} m; mặt đất y={ls["ground0"]:.3f} m)')
+    print(f"  {'clip':24s} {'bên':>3s} {'mắt cá min':>10s} {'mắt cá max':>10s} {'ngón min':>9s} "
+          f"{'chìm ngón':>8s} {'chìm mắt cá':>10s} {'nhấc cao':>8s}")
+    out = {}
+    for name, cd in ls['clips'].items():
+        out[name] = {}
+        for s, sd in cd['sides'].items():
+            print(f"  {name[:24]:24s} {s:>3s} {sd['ankle_min']:9.3f}m {sd['ankle_max']:9.3f}m {sd['toe_min']:8.3f}m "
+                  f"{sd['toe_sink']:7.3f}m {sd['ankle_sink']:9.3f}m {sd['lift']:7.3f}m")
+            out[name][s] = dict(ankle_min=round(sd['ankle_min'], 3), ankle_max=round(sd['ankle_max'], 3),
+                                toe_min=round(sd['toe_min'], 3), toe_sink=round(sd['toe_sink'], 3),
+                                ankle_sink=round(sd['ankle_sink'], 3), lift=round(sd['lift'], 3),
+                                planted_pct=round(sd['planted_pct'], 1))
+    return out
+
+
+def _step_peaks(proj):
+    """Số bước của 1 chân = số cực đại địa phương của vị trí bàn chân dọc hướng
+    tiến (mỗi bước vung chân ra trước 1 lần). Đếm bằng mắt cá sẽ sai vì hông bob
+    làm cả 2 mắt cá cùng nhô lên (Walk: mắt cá nhấc 2 lần/chân nhưng chỉ 1 bước/chân)."""
+    if len(proj) < 5:
+        return 0
+    m = proj.mean(); r = proj.max() - proj.min()
+    if r < 1e-6:
+        return 0
+    out = []
+    for i in range(2, len(proj) - 2):
+        if proj[i] == proj[i - 2:i + 3].max() and proj[i] > m + 0.25 * r and (not out or i - out[-1] >= 5):
+            out.append(i)
+    return len(out)
+
+
+def cmd_gait(inp, verbose=True):
+    """Đo dáng đi các clip di chuyển (Walk/Run/Jump…): sải chân, nhịp, đối xứng, hông bob."""
+    ls = _leg_samples(GLB(inp)); H = ls['H']
+    print(f'== gait {os.path.basename(inp)}  (H={H:.3f} m)')
+    print(f"  {'clip':24s} {'sải chân':>8s} {'sải/H':>6s} {'nhịp':>7s} {'Δsải L−R':>8s} "
+          f"{'hông bob':>8s} {'hông đi':>7s} {'bước L/R':>8s}")
+    out = {}
+    for name, cd in ls['clips'].items():
+        if not re.search(r'walk|run|jog|sprint|jump|move|strafe|crawl', name, re.I):
+            continue
+        sides = cd['sides']
+        if 'L' not in sides or 'R' not in sides:
+            continue
+        L, R = sides['L'], sides['R']
+        # sải chân = khoảng cách XZ lớn nhất giữa 2 bàn chân trong clip
+        d = np.linalg.norm(L['foot'][:, [0, 2]] - R['foot'][:, [0, 2]], axis=1)
+        stride = float(d.max())
+        # nhịp = số bước (đỉnh vung trước của từng chân) / thời lượng; Jump nhảy 2 chân
+        # cùng lúc nên không đếm nhịp (để 0 bước, xem hông bob thay cho nhịp).
+        fwd_xz = ls['rest']['fwd0'][[0, 2]]
+        if re.search(r'walk|run|jog|sprint', name, re.I):
+            steps = _step_peaks(L['foot'][:, [0, 2]] @ fwd_xz) + _step_peaks(R['foot'][:, [0, 2]] @ fwd_xz)
+            cadence = steps / cd['dur'] * 60 if cd['dur'] > 0 else 0.0
+        else:
+            steps, cadence = 0, 0.0
+        # sải từng bên = biên độ XZ bàn chân dọc hướng di chuyển trung bình của hông
+        hv = cd['hips_xz'][-1] - cd['hips_xz'][0]
+        fwd = hv / (np.linalg.norm(hv) + 1e-12) if np.linalg.norm(hv) > 1e-6 else np.array([0.0, 1.0])
+        sL = float((L['foot'][:, [0, 2]] @ fwd).max() - (L['foot'][:, [0, 2]] @ fwd).min())
+        sR = float((R['foot'][:, [0, 2]] @ fwd).max() - (R['foot'][:, [0, 2]] @ fwd).min())
+        print(f"  {name[:24]:24s} {stride:7.3f}m {stride / H:5.1%} {cadence:6.0f}/ph {sL - sR:+7.3f}m "
+              f"{cd['hip_bob']:7.3f}m {cd['hip_travel']:6.3f}m {steps:3d} bước")
+        out[name] = dict(stride=round(stride, 3), stride_H=round(stride / H, 3), cadence=round(cadence, 1),
+                         stride_L=round(sL, 3), stride_R=round(sR, 3), stride_asym=round(sL - sR, 3),
+                         hip_bob=round(cd['hip_bob'], 3), hip_travel=round(cd['hip_travel'], 3), steps=steps)
+    if not out:
+        print('   (không có clip di chuyển Walk/Run/Jump… để đo dáng đi)')
+    return out
+
+
+def cmd_symmetry(inp, verbose=True):
+    """Đo đối xứng toàn thân: tư thế nghỉ (gương qua Hips) + từng clip (L/R lệch, mm)."""
+    ls = _leg_samples(GLB(inp)); H = ls['H']
+    print(f'== symmetry {os.path.basename(inp)}  (H={H:.3f} m)')
+    print('--- Tư thế nghỉ (lệch gương L↔R, mm) ---')
+    worst_rest = 0.0
+    for up, mm in ls['rest']['mirror_mm'].items():
+        print(f"   {up:10s} {mm:6.1f} mm")
+        worst_rest = max(worst_rest, mm)
+    print(f'   Lệch gương nghỉ lớn nhất: {worst_rest:.1f} mm (PASS<10 mm, WARN<30 mm, FAIL≥30 mm)')
+    print(f"   (Hips lệch khỏi trục giữa 2 đùi: {ls['rest'].get('hips_off_midline_mm', 0):.1f} mm — "
+          f"lệch toàn khung, không phải lệch 1 chân)")
+    print('--- Từng clip: độ bất đối xứng của ĐỘNG TÁC (mm, gương qua mặt phẳng dọc Hips) ---')
+    print('    (Walk/Run/đòn đá 1 chân bất đối xứng là BÌNH THƯỜNG — chỉ tư thế nghỉ mới có ngưỡng PASS/FAIL)')
+    print(f"  {'clip':24s} {'chân L↔R':>9s} {'tay L↔R':>9s} {'xấu nhất':>9s}")
+    glb = GLB(inp); rig = ls['rig']; roles = ls['roles']
+    W0 = ls['rest']['W0']; hips_k = roles.get('hips')
+    out = dict(rest_mirror_mm={k: round(v, 1) for k, v in ls['rest']['mirror_mm'].items()}, clips={})
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        worst_leg = worst_arm = 0.0
+        for t in np.linspace(0, dur, max(2, int(round(dur * 10)) + 1)):
+            Wm = _joint_worlds(rig, rig.sample(an, t))
+            hp = (Wm[roles['upperleg_L']][:3, 3] + Wm[roles['upperleg_R']][:3, 3]) / 2 \
+                if 'upperleg_L' in roles and 'upperleg_R' in roles else Wm[hips_k][:3, 3]
+            lat = Wm[hips_k][:3, :3] @ ls['rest']['lat_local']
+            lat = lat / (np.linalg.norm(lat) + 1e-12)
+            for up, acc in (('upperleg', 'leg'), ('lowerleg', 'leg'), ('foot', 'leg'),
+                            ('upperarm', 'arm'), ('lowerarm', 'arm'), ('hand', 'arm')):
+                if f'{up}_L' not in roles or f'{up}_R' not in roles:
+                    continue
+                pl = Wm[roles[f'{up}_L']][:3, 3]; pr = Wm[roles[f'{up}_R']][:3, 3]
+                mir = pl - 2 * float((pl - hp) @ lat) * lat
+                d = float(np.linalg.norm(mir - pr) * 1000)
+                if acc == 'leg':
+                    worst_leg = max(worst_leg, d)
+                else:
+                    worst_arm = max(worst_arm, d)
+        print(f"  {name[:24]:24s} {worst_leg:8.0f}m {worst_arm:8.0f}m {max(worst_leg, worst_arm):8.0f}m")
+        out['clips'][name] = dict(leg_mm=round(worst_leg, 1), arm_mm=round(worst_arm, 1))
+    return out
+
+
+def cmd_posediff(a, b, clip=None, time=0.0, verbose=True):
+    """So 2 tư thế: 2 file ở tư thế nghỉ, hoặc cùng 1 clip tại thời điểm --time."""
+    ga, gb = GLB(a), GLB(b)
+    ra, rb = Rig(ga), Rig(gb)
+    na = {ga.g['nodes'][j].get('name', ''): j for j in ra.joints}
+    nb = {gb.g['nodes'][j].get('name', ''): j for j in rb.joints}
+    common = [n for n in na if n in nb]
+    if clip:
+        an_a = next((x for x in ga.g.get('animations', []) if x.get('name') == clip), None)
+        an_b = next((x for x in gb.g.get('animations', []) if x.get('name') == clip), None)
+        if not an_a or not an_b:
+            raise SystemExit(f'pose-diff: không có clip {clip} ở cả 2 file')
+        Wa = _joint_worlds(ra, ra.sample(an_a, time)); Wb = _joint_worlds(rb, rb.sample(an_b, time))
+        tag = f'clip {clip} @ {time:.2f}s'
+    else:
+        Wa = _joint_worlds(ra, {}); Wb = _joint_worlds(rb, {})
+        tag = 'tư thế nghỉ'
+    print(f'== pose-diff {os.path.basename(a)} vs {os.path.basename(b)}  ({tag}, {len(common)} xương chung)')
+    print(f"  {'xương':28s} {'Δx':>7s} {'Δy':>7s} {'Δz':>7s} {'|Δ|':>7s}")
+    rows = []
+    for n in common:
+        pa = Wa[ra.joints.index(na[n])][:3, 3]; pb = Wb[rb.joints.index(nb[n])][:3, 3]
+        d = (pa - pb) * 1000
+        rows.append((float(np.linalg.norm(d)), n, d))
+    rows.sort(reverse=True)
+    for mag, n, d in rows:
+        print(f"  {n[:28]:28s} {d[0]:+6.1f} {d[1]:+6.1f} {d[2]:+6.1f} {mag:6.1f} mm")
+    print(f"   Lệch lớn nhất: {rows[0][1]} {rows[0][0]:.1f} mm · trung bình: "
+          f"{sum(r[0] for r in rows) / len(rows):.1f} mm")
+    return dict(a=os.path.basename(a), b=os.path.basename(b), tag=tag,
+                max_mm=round(rows[0][0], 1), max_joint=rows[0][1],
+                mean_mm=round(sum(r[0] for r in rows) / len(rows), 1),
+                joints={n: round(m, 1) for m, n, _ in rows})
+
+
+def cmd_batchtest(files, json_path=None, verbose=True):
+    """Chạy rigclaude_test hàng loạt nhiều file, bảng điểm so sánh."""
+    import rigclaude_test as rt
+    print(f'== batch-test {len(files)} file (fps=5, không render ảnh)')
+    print(f"  {'file':34s} {'điểm cũ':>7s} {'điểm mới':>8s} {'FAIL':>5s} {'WARN':>5s} {'mục':>5s}")
+    rows = []
+    for f in files:
+        try:
+            R = rt.run(f, fps=5, images=0, verbose=False)
+            s, fa, wa = R.score(); sn = R.score_new()
+            print(f"  {os.path.basename(f)[:34]:34s} {s:7d} {sn:8d} {fa:5d} {wa:5d} {len(R.items):5d}")
+            rows.append(dict(file=os.path.basename(f), score=s, score_new=sn, fails=fa, warns=wa,
+                             items=len(R.items), group_scores=R.group_scores()))
+        except Exception as e:
+            print(f"  {os.path.basename(f)[:34]:34s}  LỖI: {e}")
+            rows.append(dict(file=os.path.basename(f), error=str(e)))
+    if json_path:
+        json.dump(rows, open(json_path, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        print('  JSON:', json_path)
+    return rows
+
+
+def cmd_clipstats(inp, verbose=True):
+    """Thống kê từng clip: thời lượng, hông đi/bob, gối max L/R, nhấc chân, quãng chân."""
+    ls = _leg_samples(GLB(inp)); H = ls['H']
+    print(f'== clipstats {os.path.basename(inp)}  (H={H:.3f} m, {len(ls["clips"])} clip)')
+    print(f"  {'clip':24s} {'dài':>5s} {'hông đi':>7s} {'hông bob':>8s} {'gối max L':>8s} {'gối max R':>8s} "
+          f"{'nhấc L':>6s} {'nhấc R':>6s} {'chân đi L':>8s} {'chân đi R':>8s}")
+    out = {}
+    for name, cd in ls['clips'].items():
+        L = cd['sides'].get('L', {}); R = cd['sides'].get('R', {})
+        print(f"  {name[:24]:24s} {cd['dur']:4.2f}s {cd['hip_travel']:6.3f}m {cd['hip_bob']:7.3f}m "
+              f"{L.get('th_max', 0):7.1f}° {R.get('th_max', 0):7.1f}° {L.get('lift', 0):5.3f}m {R.get('lift', 0):5.3f}m "
+              f"{L.get('foot_travel', 0):7.3f}m {R.get('foot_travel', 0):7.3f}m")
+        out[name] = dict(dur=round(cd['dur'], 3), hip_travel=round(cd['hip_travel'], 3), hip_bob=round(cd['hip_bob'], 3),
+                         knee_max_L=round(L.get('th_max', 0), 1), knee_max_R=round(R.get('th_max', 0), 1),
+                         lift_L=round(L.get('lift', 0), 3), lift_R=round(R.get('lift', 0), 3),
+                         foot_travel_L=round(L.get('foot_travel', 0), 3), foot_travel_R=round(R.get('foot_travel', 0), 3))
+    return out
+
+
+def cmd_bonelen(inp, verbose=True):
+    """Đo xương co/giãn từng clip: độ dài khớp cha–con so với tư thế nghỉ (%, xấu nhất)."""
+    glb = GLB(inp); ls = _leg_samples(glb)
+    rig = ls['rig']; roles = ls['roles']; rest0 = ls['rest']['bonelen0']
+    print(f'== bonelen {os.path.basename(inp)}  (ngưỡng WARN>2% / FAIL>10% — xương co giãn trong clip)')
+    rows = []
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        worst = (0.0, '', 0.0)
+        for t in np.linspace(0, dur, max(2, int(round(dur * 10)) + 1)):
+            Wm = _joint_worlds(rig, rig.sample(an, t))
+            for k, l0 in rest0.items():
+                if l0 < 1e-4 * ls['H']:
+                    continue
+                ln = float(np.linalg.norm(Wm[k][:3, 3] - Wm[rig.jparent[k]][:3, 3]))
+                d = abs(ln / l0 - 1) * 100
+                if d > worst[0]:
+                    worst = (d, rig.names[k], ln / l0)
+        rows.append((worst[0], name, worst[1]))
+        st = 'FAIL' if worst[0] > 10 else 'WARN' if worst[0] > 2 else 'PASS'
+        print(f"   {name[:24]:24s} co/giãn lớn nhất {worst[0]:5.2f}%  ({worst[1]})  {st}")
+    rows.sort(reverse=True)
+    print(f"   Xấu nhất: {rows[0][1]} {rows[0][0]:.2f}% ({rows[0][2]})")
+    return [dict(clip=n, max_pct=round(v, 2), bone=b) for v, n, b in rows]
+
+
+
+# ----------------------------------------------------------------------------
+# 7c. ĐO TAY / CHUYỂN ĐỘNG (vòng mở rộng 2026-12-02, Track B — user báo 2 tay đơ
+# cứng ở file Hòa Thượng 2 + interpolation giật + pop khi chuyển clip).
+# Lệnh mới: armfix, armcompare, wrist, elbow, shoulder, jointtravel, interp,
+# clipdiff. Đo bằng vị trí/góc khớp world, mẫu 30 fps (không LBS).
+# ----------------------------------------------------------------------------
+def _mat2quat(R):
+    t = np.trace(R)
+    if t > 0:
+        s = math.sqrt(t + 1) * 2
+        return np.array([(R[2, 1] - R[1, 2]) / s, (R[0, 2] - R[2, 0]) / s, (R[1, 0] - R[0, 1]) / s, s / 4])
+    i = int(np.argmax(np.diag(R)))
+    if i == 0:
+        s = math.sqrt(1 + R[0, 0] - R[1, 1] - R[2, 2]) * 2
+        return np.array([s / 4, (R[0, 1] + R[1, 0]) / s, (R[0, 2] + R[2, 0]) / s, (R[2, 1] - R[1, 2]) / s])
+    if i == 1:
+        s = math.sqrt(1 + R[1, 1] - R[0, 0] - R[2, 2]) * 2
+        return np.array([(R[0, 1] + R[1, 0]) / s, s / 4, (R[1, 2] + R[2, 1]) / s, (R[0, 2] - R[2, 0]) / s])
+    s = math.sqrt(1 + R[2, 2] - R[0, 0] - R[1, 1]) * 2
+    return np.array([(R[0, 2] + R[2, 0]) / s, (R[1, 2] + R[2, 1]) / s, s / 4, (R[1, 0] - R[0, 1]) / s])
+
+
+def _qmul(a, b):
+    ax, ay, az, aw = a; bx, by, bz, bw = b
+    return np.array([aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+                     aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz])
+
+
+def _qconj(q):
+    return np.array([-q[0], -q[1], -q[2], q[3]])
+
+
+def _twist_about(q_rel, q_rel0, axis_local):
+    """Góc xoắn CÓ DẤU (độ) quanh trục axis_local — cùng công thức rigclaude_test."""
+    dq = _qmul(q_rel, _qconj(q_rel0))
+    a = 2 * math.degrees(math.atan2(float(np.dot(dq[:3], axis_local)), float(dq[3])))
+    return (a + 180) % 360 - 180
+
+
+def _hand_key_counts(glb, rig, roles):
+    """Số key rotation của xương Hand mỗi clip (0 key = tay đơ cứng: không có key cổ tay).
+    roles[] là số thứ tự khớp trong rig.joints — node global = rig.joints[k]."""
+    g = glb.g; out = {}
+    for an in g.get('animations', []):
+        name = an.get('name') or 'anim'
+        cnt = {}
+        for s in ('L', 'R'):
+            hk = roles.get(f'hand_{s}')
+            n = 0
+            if hk is not None:
+                node_idx = rig.joints[hk]
+                for c in an['channels']:
+                    if c['target']['path'] == 'rotation' and c['target'].get('node') == node_idx:
+                        n += int(g['accessors'][an['samplers'][c['sampler']]['input']]['count'])
+            cnt[s] = n
+        out[name] = cnt
+    return out
+
+
+def _arm_samples(glb, fps=LEG_FPS):
+    """Lấy mẫu tay mọi clip. Trả dict clips{name: {side: {...}}} + rest + key_counts."""
+    g = glb.g
+    rig = Rig(glb); sm = SkinMesh(glb)
+    roles = map_roles(rig.names)
+    H = sm.height
+    W0 = _joint_worlds(rig, {})
+    seg = bone_segments(rig, sm, ['root', 'armature', '*_end', '*ik*'])
+    # truc khuỷu: nhu rigclaude_test._hinge_info (khuyu gap ve phia truoc bap tay)
+    elbow_ax = {}
+    for s in ('L', 'R'):
+        if f'upperarm_{s}' in roles and f'lowerarm_{s}' in roles:
+            u, l = roles[f'upperarm_{s}'], roles[f'lowerarm_{s}']
+            ch = [k for k in range(len(rig.joints)) if rig.jparent[k] == l]
+            e = ch[0] if ch else None
+            Ru0 = W0[u][:3, :3] / np.linalg.norm(W0[u][:3, :3], axis=0)
+            elbow_ax[s] = (u, l, e, Ru0.T @ np.array([0, 0, 1.0]))
+    # cap co tay: q_rel0 + truc cang tay local
+    wrist_ref = {}
+    for s in ('L', 'R'):
+        if f'hand_{s}' in roles and f'lowerarm_{s}' in roles:
+            hk, lk = roles[f'hand_{s}'], roles[f'lowerarm_{s}']
+            Rf0 = W0[lk][:3, :3] / np.linalg.norm(W0[lk][:3, :3], axis=0)
+            Rh0 = W0[hk][:3, :3] / np.linalg.norm(W0[hk][:3, :3], axis=0)
+            q_rel0 = _qmul(_qconj(_mat2quat(Rf0)), _mat2quat(Rh0))
+            ax = np.linalg.inv(Rf0) @ (W0[hk][:3, 3] - W0[lk][:3, 3])
+            wrist_ref[s] = (hk, lk, q_rel0, ax / (np.linalg.norm(ax) + 1e-12))
+    rest = {'W0': W0, 'th0': {}, 'phi0': {}, 'arm_dir0': {}}
+    for s, (u, l, e, axis) in elbow_ax.items():
+        th0, phi0 = _leg_hinge_state(W0, u, l, e, axis, seg, rig)
+        rest['th0'][s] = th0; rest['phi0'][s] = phi0
+        rest['arm_dir0'][s] = (W0[l][:3, 3] - W0[u][:3, 3])
+        rest['arm_dir0'][s] /= np.linalg.norm(rest['arm_dir0'][s]) + 1e-12
+    clips = {}
+    for an in g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        n = max(2, int(round(dur * fps)) + 1)
+        ts = np.linspace(0, dur, n)
+        cd = {'dur': dur, 'n': n, 'sides': {}}
+        for s in ('L', 'R'):
+            if f'hand_{s}' not in roles:
+                continue
+            cd['sides'][s] = {'hand': [], 'tw': [], 'th': [], 'phi': [], 'swing': []}
+        for t in ts:
+            Wm = _joint_worlds(rig, rig.sample(an, t))
+            for s, sd in cd['sides'].items():
+                hk = roles[f'hand_{s}']
+                sd['hand'].append(Wm[hk][:3, 3].copy())
+                if s in wrist_ref:
+                    hkk, lk, q0, ax = wrist_ref[s]
+                    Rf = Wm[lk][:3, :3] / np.linalg.norm(Wm[lk][:3, :3], axis=0)
+                    Rh = Wm[hk][:3, :3] / np.linalg.norm(Wm[hk][:3, :3], axis=0)
+                    q_rel = _qmul(_qconj(_mat2quat(Rf)), _mat2quat(Rh))
+                    sd['tw'].append(_twist_about(q_rel, q0, ax))
+                if s in elbow_ax:
+                    u, l, e, axis = elbow_ax[s]
+                    th, phi = _leg_hinge_state(Wm, u, l, e, axis, seg, rig)
+                    sd['th'].append(th); sd['phi'].append(phi)
+                    d = Wm[l][:3, 3] - Wm[u][:3, 3]
+                    d = d / (np.linalg.norm(d) + 1e-12)
+                    sd['swing'].append(math.degrees(math.acos(np.clip(float(d @ rest['arm_dir0'][s]), -1, 1))))
+        for s, sd in cd['sides'].items():
+            sd['hand'] = np.array(sd['hand'])
+            sd['tw'] = np.array(sd['tw']); sd['th'] = np.array(sd['th'])
+            sd['phi'] = np.array(sd['phi']); sd['swing'] = np.array(sd['swing'])
+            sd['travel'] = float(np.linalg.norm(np.diff(sd['hand'], axis=0), axis=1).sum())
+            sd['bbox'] = float(np.linalg.norm(sd['hand'].max(0) - sd['hand'].min(0))) if len(sd['hand']) else 0.0
+            sd['twist_range'] = float(sd['tw'].max() - sd['tw'].min()) if len(sd['tw']) else 0.0
+            sd['th_max'] = float(sd['th'].max()) if len(sd['th']) else 0.0
+            sd['th_min'] = float(sd['th'].min()) if len(sd['th']) else 0.0
+            sd['th_range'] = sd['th_max'] - sd['th_min']
+            sd['hyper'] = max(0.0, min(rest['th0'].get(s, 0.0), 0.0) - sd['th_min'])
+            sd['phi_max'] = float(np.abs(sd['phi'] - rest['phi0'].get(s, 0.0)).max()) if len(sd['phi']) else 0.0
+            sd['swing_max'] = float(sd['swing'].max()) if len(sd['swing']) else 0.0
+            dt = cd['dur'] / max(1, cd['n'] - 1)
+            sd['speed_max'] = float(np.linalg.norm(np.diff(sd['hand'], axis=0), axis=1).max() / dt) if len(sd['hand']) > 1 else 0.0
+        clips[name] = cd
+    return dict(H=H, roles=roles, rest=rest, clips=clips, rig=rig,
+                key_counts=_hand_key_counts(glb, rig, roles))
+
+
+def cmd_armfix(inp, out=None, verbose=True):
+    """Đo + gợi ý sửa tay từng clip/bên. --apply out.glb: chạy fix_animation rồi đo lại."""
+    glb = GLB(inp); ls = _arm_samples(glb); H = ls['H']
+    print(f'== armfix {os.path.basename(inp)}  (H={H:.3f} m, {len(ls["clips"])} clip)')
+    print('   Tay đơ = bàn tay di chuyển mà cổ tay không xoắn (twist_range ~0°) + không có key xoay Hand.')
+    print(f"  {'clip':24s} {'bên':>3s} {'tay đi':>7s} {'xoắn cổ tay':>10s} {'key Hand':>8s} "
+          f"{'khuỷu max':>9s} {'khuỷu ngược':>10s} {'vung vai':>8s}")
+    for name, cd in ls['clips'].items():
+        for s, sd in cd['sides'].items():
+            stiff = 'ĐƠ' if sd['travel'] > 0.5 and sd['twist_range'] < 5 else ''
+            print(f"  {name[:24]:24s} {s:>3s} {sd['travel']:6.3f}m {sd['twist_range']:9.1f}° "
+                  f"{ls['key_counts'][name][s]:8d} {sd['th_max']:8.1f}° {sd['hyper']:9.1f}° "
+                  f"{sd['swing_max']:7.1f}° {stiff}")
+    print('   Gợi ý sửa: thêm key xoay cổ tay (Hand) vào clip procedural — fix_animation không sinh key tay mới;')
+    print('   chạy: python3 rigclaude.py fix {} {}_armfix.glb  (kẹp hinge khuỷu + collide tay xuyên thân)'
+          .format(os.path.basename(inp), os.path.splitext(os.path.basename(inp))[0]))
+    res = dict(file=os.path.basename(inp), H=round(H, 4),
+               clips={n: {s: dict(travel=round(sd['travel'], 3), twist_range=round(sd['twist_range'], 1),
+                                  hand_keys=ls['key_counts'][n][s], elbow_max=round(sd['th_max'], 1),
+                                  hyper=round(sd['hyper'], 1), swing_max=round(sd['swing_max'], 1))
+                          for s, sd in cd['sides'].items()} for n, cd in ls['clips'].items()})
+    if out:
+        print('[armfix] đang chạy fix_animation (hinge + collide)…')
+        G = GLB(inp); fix_structure(G); fix_animation(G)
+        G.save(out, 'rigclaude armfix')
+        ls2 = _arm_samples(GLB(out))
+        print('   Sau sửa (khuỷu ngược max / tay đơ còn lại):')
+        for name, cd in ls2['clips'].items():
+            for s, sd in cd['sides'].items():
+                before = res['clips'][name][s]
+                print(f"   {name[:24]:24s} {s} khuỷu ngược {before['hyper']:.1f}° → {sd['hyper']:.1f}° · "
+                      f"xoắn cổ tay {before['twist_range']:.1f}° → {sd['twist_range']:.1f}°")
+        res['after_file'] = os.path.basename(out)
+    return res
+
+
+def cmd_armcompare(inp, verbose=True):
+    """So sánh chi tiết 2 tay L/R: tư thế nghỉ + từng clip (tay đi, xoắn, khuỷu, vung vai)."""
+    ls = _arm_samples(GLB(inp)); H = ls['H']
+    print(f'== armcompare {os.path.basename(inp)}  (H={H:.3f} m)')
+    print(f"  {'clip':24s} {'Δtay đi':>8s} {'Δxoắn':>7s} {'Δkhuỷu max':>10s} {'Δvung vai':>9s} {'tay đi L':>8s} {'tay đi R':>8s}")
+    worst = []
+    for name, cd in ls['clips'].items():
+        if 'L' not in cd['sides'] or 'R' not in cd['sides']:
+            continue
+        L, R = cd['sides']['L'], cd['sides']['R']
+        dt = L['travel'] - R['travel']; dw = L['twist_range'] - R['twist_range']
+        de = L['th_max'] - R['th_max']; ds = L['swing_max'] - R['swing_max']
+        print(f"  {name[:24]:24s} {dt:+7.3f}m {dw:+6.1f}° {de:+9.1f}° {ds:+8.1f}° {L['travel']:7.3f}m {R['travel']:7.3f}m")
+        worst.append((abs(dt), abs(de), name))
+    worst.sort(reverse=True)
+    print('   Chênh tay đi/khuỷu lớn nhất: ' + '; '.join(f'{n} (Δđi {a:.3f} m, Δkhuỷu {b:.1f}°)' for a, b, n in worst[:3]))
+    return dict(file=os.path.basename(inp), H=round(H, 4),
+                worst=[dict(clip=n, d_travel=round(a, 3), d_elbow=round(b, 1)) for a, b, n in worst[:3]])
+
+
+def cmd_wrist(inp, verbose=True):
+    """Đo cổ tay từng clip × từng bên: biên độ xoắn + số key xoay Hand (0 key = tay đơ)."""
+    ls = _arm_samples(GLB(inp))
+    print(f'== wrist {os.path.basename(inp)}  (xoắn = biên độ góc cổ tay quanh trục cẳng tay)')
+    print(f"  {'clip':24s} {'bên':>3s} {'xoắn cổ tay':>10s} {'key Hand':>8s} {'tay đi':>7s}  trạng thái")
+    out = {}
+    for name, cd in ls['clips'].items():
+        out[name] = {}
+        for s, sd in cd['sides'].items():
+            keys = ls['key_counts'][name][s]
+            if keys == 0 and sd['travel'] > 0.5:
+                st = 'FAIL (đơ: 0 key)'
+            elif sd['twist_range'] < 5 and sd['travel'] > 0.5:
+                st = 'FAIL (đơ)'
+            elif sd['twist_range'] < 15:
+                st = 'WARN'
+            else:
+                st = 'PASS'
+            print(f"  {name[:24]:24s} {s:>3s} {sd['twist_range']:9.1f}° {keys:8d} {sd['travel']:6.3f}m  {st}")
+            out[name][s] = dict(twist_range=round(sd['twist_range'], 1), hand_keys=keys,
+                                travel=round(sd['travel'], 3), status=st)
+    return out
+
+
+def cmd_elbow(inp, verbose=True):
+    """Đo khuỷu từng clip × từng bên: gập max/biên độ/gập ngược/lệch ngang."""
+    ls = _arm_samples(GLB(inp))
+    print(f'== elbow {os.path.basename(inp)}  (gập: theta hinge khuỷu, >0 gập đúng chiều)')
+    print(f"  {'clip':24s} {'bên':>3s} {'gập max':>8s} {'gập min':>8s} {'biên độ':>8s} {'gập ngược':>9s} {'lệch ngang':>9s}")
+    out = {}
+    for name, cd in ls['clips'].items():
+        out[name] = {}
+        for s, sd in cd['sides'].items():
+            print(f"  {name[:24]:24s} {s:>3s} {sd['th_max']:7.1f}° {sd['th_min']:7.1f}° {sd['th_range']:7.1f}° "
+                  f"{sd['hyper']:8.1f}° {sd['phi_max']:8.1f}°")
+            out[name][s] = dict(flex_max=round(sd['th_max'], 1), flex_min=round(sd['th_min'], 1),
+                                flex_range=round(sd['th_range'], 1), hyper=round(sd['hyper'], 1),
+                                offaxis=round(sd['phi_max'], 1))
+    return out
+
+
+def cmd_shoulder(inp, verbose=True):
+    """Đo vai từng clip × từng bên: góc vung cánh tay (hướng khuỷu−vai so với nghỉ) + tốc độ tay."""
+    ls = _arm_samples(GLB(inp))
+    print(f'== shoulder {os.path.basename(inp)}  (vung = góc lớn nhất của hướng cánh tay so với nghỉ)')
+    print(f"  {'clip':24s} {'bên':>3s} {'vung vai':>8s} {'tốc độ tay max':>14s} {'tay đi':>7s}")
+    out = {}
+    for name, cd in ls['clips'].items():
+        out[name] = {}
+        for s, sd in cd['sides'].items():
+            print(f"  {name[:24]:24s} {s:>3s} {sd['swing_max']:7.1f}° {sd['speed_max']:12.2f} m/s {sd['travel']:6.3f}m")
+            out[name][s] = dict(swing_max=round(sd['swing_max'], 1), speed_max=round(sd['speed_max'], 2),
+                                travel=round(sd['travel'], 3))
+    return out
+
+
+def cmd_jointtravel(inp, verbose=True):
+    """Đo quãng di chuyển từng khớp × từng clip (mẫu 30 fps): khớp nào đơ (đi ~0) / bận nhất."""
+    glb = GLB(inp); rig = Rig(glb); roles = map_roles(rig.names)
+    print(f'== jointtravel {os.path.basename(inp)}  (quãng di chuyển khớp, m — đơ = đi < 0,05 m trong clip dài)')
+    out = {}
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        n = max(2, int(round(dur * LEG_FPS)) + 1)
+        pos = {k: [] for k in range(len(rig.joints))}
+        for t in np.linspace(0, dur, n):
+            Wm = _joint_worlds(rig, rig.sample(an, t))
+            for k in range(len(rig.joints)):
+                pos[k].append(Wm[k][:3, 3].copy())
+        trav = {}
+        for k, p in pos.items():
+            p = np.array(p)
+            trav[k] = float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())
+        limb = [k for k, nm in enumerate(rig.names)
+                if any(r in nm for r in ('Hand', 'Foot', 'Toe', 'ForeArm', 'Leg', 'Arm')) and 'Index' not in nm]
+        stiff = sorted(((trav[k], rig.names[k]) for k in limb))[:3]
+        busy = sorted(((trav[k], rig.names[k]) for k in trav), reverse=True)[:3]
+        print(f"  {name[:24]:24s} đơ nhất: " + '; '.join(f'{nm} {v:.3f}m' for v, nm in stiff) +
+              f"  |  bận nhất: " + '; '.join(f'{nm} {v:.3f}m' for v, nm in busy))
+        out[name] = dict(stiffest=[dict(joint=nm, travel=round(v, 3)) for v, nm in stiff],
+                         busiest=[dict(joint=nm, travel=round(v, 3)) for v, nm in busy],
+                         travel={rig.names[k]: round(v, 3) for k, v in trav.items()})
+    return out
+
+
+def cmd_interp(inp, verbose=True):
+    """Đo interpolation giật từng clip: bước nhảy góc lớn nhất/frame + jerk (đổi gia tốc)."""
+    glb = GLB(inp); rig = Rig(glb)
+    rest_q = {k: np.array(glb.g['nodes'][j].get('rotation', [0, 0, 0, 1]), float)
+              for k, j in enumerate(rig.joints)}
+    print(f'== interp {os.path.basename(inp)}  (mẫu 30 fps; pop = |Δgóc| lớn nhất 1 frame; jerk = |Δ²góc|)')
+    print(f"  {'clip':24s} {'pop max':>8s} {'xương pop':>22s} {'jerk max':>9s} {'xương jerk':>22s}")
+    out = {}
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        n = max(2, int(round(dur * LEG_FPS)) + 1)
+        angs = {k: [] for k in range(len(rig.joints))}
+        for t in np.linspace(0, dur, n):
+            ov = rig.sample(an, t)
+            for k, j in enumerate(rig.joints):
+                q = np.array(ov.get(j, {}).get('rotation', rest_q[k]), float)
+                angs[k].append(2 * math.degrees(math.acos(min(1.0, abs(float(q @ rest_q[k])) / (np.linalg.norm(q) + 1e-12)))))
+        pop = (0.0, ''); jerk = (0.0, '')
+        for k, a in angs.items():
+            a = np.array(a)
+            if len(a) < 2:
+                continue
+            d1 = np.abs(np.diff(a))
+            if d1.max() > pop[0]:
+                pop = (float(d1.max()), rig.names[k])
+            if len(a) >= 3:
+                d2 = np.abs(np.diff(d1))
+                if d2.max() > jerk[0]:
+                    jerk = (float(d2.max()), rig.names[k])
+        print(f"  {name[:24]:24s} {pop[0]:7.1f}° {pop[1][:22]:>22s} {jerk[0]:8.1f}° {jerk[1][:22]:>22s}")
+        out[name] = dict(pop_max=round(pop[0], 1), pop_joint=pop[1], jerk_max=round(jerk[0], 1), jerk_joint=jerk[1])
+    return out
+
+
+def cmd_clipdiff(inp, a=None, b=None, all_pairs=False, verbose=True):
+    """So 2 clip trong 1 file: lệch vị trí khớp khi chuyển clip (pop). --all: mọi cặp liên tiếp."""
+    glb = GLB(inp); rig = Rig(glb)
+    anims = glb.g.get('animations', [])
+    by_name = {an.get('name'): an for an in anims}
+
+    def pose_at(an, t):
+        Wm = _joint_worlds(rig, rig.sample(an, t))
+        return [Wm[k][:3, 3].copy() for k in range(len(rig.joints))]
+
+    def diff_pair(an_a, an_b):
+        Pa = pose_at(an_a, rig.duration(an_a)); Pb = pose_at(an_b, 0.0)
+        diffs = sorted(((float(np.linalg.norm(Pa[k] - Pb[k]) * 1000), rig.names[k]) for k in range(len(rig.joints))),
+                       reverse=True)
+        wL = next((v for v, nm in diffs if 'LeftHand' in nm and 'Index' not in nm), 0.0)
+        wR = next((v for v, nm in diffs if 'RightHand' in nm and 'Index' not in nm), 0.0)
+        hip = next((v for v, nm in diffs if nm.endswith(':Hips')), 0.0)
+        return dict(a=an_a.get('name'), b=an_b.get('name'), max_mm=round(diffs[0][0], 1),
+                    max_joint=diffs[0][1], wrist_L_mm=round(wL, 1), wrist_R_mm=round(wR, 1),
+                    hip_mm=round(hip, 1),
+                    top=[dict(joint=nm, mm=round(v, 1)) for v, nm in diffs[:3]])
+    pairs = []
+    if all_pairs:
+        pairs = [(anims[i], anims[(i + 1) % len(anims)]) for i in range(len(anims))]
+    else:
+        if not a or not b or a not in by_name or b not in by_name:
+            raise SystemExit('clipdiff: cần 2 tên clip có trong file (xem clipstats để lấy tên), hoặc dùng --all')
+        pairs = [(by_name[a], by_name[b])]
+    print(f'== clipdiff {os.path.basename(inp)}  (lệch vị trí khớp cuối clip A → đầu clip B)')
+    print(f"  {'A':24s} -> {'B':24s} {'pop max':>8s} {'xương':>22s} {'cổ tay L':>8s} {'cổ tay R':>8s} {'hông':>7s}")
+    out = []
+    for an_a, an_b in pairs:
+        d = diff_pair(an_a, an_b)
+        print(f"  {d['a'][:24]:24s} -> {d['b'][:24]:24s} {d['max_mm']:7.0f}mm {d['max_joint'][:22]:>22s} "
+              f"{d['wrist_L_mm']:7.0f}mm {d['wrist_R_mm']:7.0f}mm {d['hip_mm']:6.0f}mm")
+        out.append(d)
+    return out
+
+
+
+# ----------------------------------------------------------------------------
+# LENH MOI DOT 3 (2026-12-02, Track B — user yeu cau mo rong them nua):
+# smooth, secondary, retarget-check, posfix, export-report, compare-rig,
+# weight-map, fix-report, loopfix, keyframes, rootmotion.
+# Tat ca do that tren file Hoa Thuong 2 (15 clip), co output do duoc.
+# Chen vao rigclaude.py ngay truoc "def main".
+# ----------------------------------------------------------------------------
+MIXAMO_REF = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
+              'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand',
+              'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
+              'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase',
+              'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase',
+              'LeftHandThumb1', 'LeftHandThumb2', 'LeftHandIndex1', 'LeftHandMiddle1',
+              'RightHandThumb1', 'RightHandThumb2', 'RightHandIndex1', 'RightHandMiddle1']
+CMU_REF = ['root', 'lowerback', 'upperback', 'thorax', 'lowerneck', 'upperneck', 'head',
+           'lclavicle', 'rclavicle', 'lhumerus', 'rhumerus', 'lelbow', 'relbow',
+           'lwrist', 'rwrist', 'lhand', 'rhand', 'lfemur', 'rfemur', 'ltibia', 'rtibia',
+           'lfoot', 'rfoot', 'ltoes', 'rtoes', 'lthumb', 'rthumb', 'lfingers', 'rfingers']
+LOOP_RE2 = re.compile(r'idle|walk|run|loop|cycle|jog|sprint|breath', re.I)
+
+
+def _norm_bone(nm):
+    """Chuan hoa ten xuong de so sanh: bo namespace, ha chu thuong, bo _ . -."""
+    nm = nm.split(':')[-1].split('|')[-1]
+    return re.sub(r'[^a-z0-9]', '', nm.lower())
+
+
+def _pop_jerk_of(rig, an, rest_q, fps=30):
+    """(pop_max, pop_joint, jerk_max, jerk_joint) cua 1 clip — cung cong thuc cmd_interp."""
+    dur = rig.duration(an)
+    n = max(2, int(round(dur * fps)) + 1)
+    angs = {k: [] for k in range(len(rig.joints))}
+    for t in np.linspace(0, dur, n):
+        ov = rig.sample(an, t)
+        for k, j in enumerate(rig.joints):
+            q = np.array(ov.get(j, {}).get('rotation', rest_q[k]), float)
+            angs[k].append(2 * math.degrees(math.acos(min(1.0, abs(float(q @ rest_q[k])) / (np.linalg.norm(q) + 1e-12)))))
+    pop = (0.0, ''); jerk = (0.0, '')
+    for k, a in angs.items():
+        a = np.array(a)
+        if len(a) < 2:
+            continue
+        d1 = np.abs(np.diff(a))
+        if d1.max() > pop[0]:
+            pop = (float(d1.max()), rig.names[k])
+        if len(a) >= 3:
+            d2 = np.abs(np.diff(d1))
+            if d2.max() > jerk[0]:
+                jerk = (float(d2.max()), rig.names[k])
+    return pop, jerk
+
+
+def cmd_smooth(inp, out=None, window=3, verbose=True):
+    """Lam muot interpolation: trung binh truot (cua so `window`) tren key xoay
+    cua moi clip (slerp theo dau cua quat hien tai), do lai pop/jerk truoc/sau."""
+    glb = GLB(inp); rig = Rig(glb)
+    rest_q = {k: np.array(glb.g['nodes'][j].get('rotation', [0, 0, 0, 1]), float)
+              for k, j in enumerate(rig.joints)}
+    print(f'== smooth {os.path.basename(inp)}  (cửa sổ {window} key — chỉ xoay, không động translation/plant)')
+    print(f"  {'clip':24s} {'pop trước':>9s} {'pop sau':>8s} {'jerk trước':>10s} {'jerk sau':>9s} {'giảm pop':>8s}")
+    res = {}
+    half = window // 2
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'
+        pop0, jerk0 = _pop_jerk_of(rig, an, rest_q)
+        # lam muot tung sampler rotation: trung binh cua so, can dau quat theo q[i]
+        for s in an['samplers']:
+            ch = next((c for c in an['channels'] if c['sampler'] == an['samplers'].index(s)), None)
+            if ch is None or ch.get('target', {}).get('path') != 'rotation':
+                continue
+            Q = glb.acc(s['output']).astype(float)
+            if len(Q) < 3:
+                continue
+            Q = Q / (np.linalg.norm(Q, axis=1, keepdims=True) + 1e-12)
+            Qs = Q.copy()
+            for i in range(len(Q)):
+                lo, hi = max(0, i - half), min(len(Q), i + half + 1)
+                W = Q[lo:hi].copy()
+                flip = (W @ Q[i]) < 0
+                W[flip] *= -1
+                m = W.mean(0)
+                Qs[i] = m / (np.linalg.norm(m) + 1e-12)
+            glb.set_acc(s['output'], Qs.astype(np.float32))
+        # do lai tren GLB da sua trong bo nho (set_acc da thay doi accessor)
+        pop1, jerk1 = _pop_jerk_of(rig, an, rest_q)
+        red = (pop0[0] - pop1[0]) / pop0[0] * 100 if pop0[0] > 0 else 0.0
+        print(f"  {name[:24]:24s} {pop0[0]:8.1f}° {pop1[0]:7.1f}° {jerk0[0]:9.1f}° {jerk1[0]:8.1f}° {red:7.0f}%")
+        res[name] = dict(pop_before=round(pop0[0], 1), pop_joint=pop0[1], pop_after=round(pop1[0], 1),
+                         jerk_before=round(jerk0[0], 1), jerk_after=round(jerk1[0], 1),
+                         pop_reduction_pct=round(red, 1))
+    if out:
+        glb.save(out, 'rigclaude smooth')
+        print(f'   → đã ghi {out} ({os.path.getsize(out)} B). Kiểm lại: pop/jerk đo trên file mới phải khớp cột "sau".')
+    else:
+        print('   (chưa ghi file — thêm --apply OUT.glb để ghi file đã làm mượt)')
+    return res
+
+
+def cmd_secondary(inp, verbose=True):
+    """Do secondary motion tung clip:
+    - residual: jitter cap frame = RMS hieu cap 2 vi tri tay/chan (mm).
+      Chuyen dong muot ~1–3 mm; key nhieu/gap len 5–15 mm.
+    - overshoot: sau khi toc do goc vai (upperarm) giam duoi 20% dinh, tay di
+      them bao xa trong 0,3 s (tay vuot qua roi moi dung).
+    - lag: do tre (frame) giua dinh toc do tay va dinh toc do goc vai."""
+    glb = GLB(inp); rig = Rig(glb); roles = map_roles(rig.names)
+    rest_q = {k: np.array(glb.g['nodes'][j].get('rotation', [0, 0, 0, 1]), float)
+              for k, j in enumerate(rig.joints)}
+    print(f'== secondary {os.path.basename(inp)}  (mẫu 30 fps)')
+    print(f"  {'clip':24s} {'resid tay L':>11s} {'resid tay R':>11s} {'resid chân L':>11s} {'overshoot':>9s} {'lag tay-vai':>10s}")
+    out = {}
+    chest_k = roles.get('chest') or roles.get('spine')
+    hips_k = roles.get('hips')
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        n = max(2, int(round(dur * 30)) + 1)
+        ts = np.linspace(0, dur, n)
+        pos = {k: [] for k in range(len(rig.joints))}
+        arm_ang = {s: [] for s in ('L', 'R')}
+        hips_y = []; chest_y = []
+        for t in ts:
+            ov = rig.sample(an, t)
+            Wm = _joint_worlds(rig, ov)
+            for k in range(len(rig.joints)):
+                pos[k].append(Wm[k][:3, 3].copy())
+            for s in ('L', 'R'):
+                uk = roles.get(f'upperarm_{s}')
+                if uk is not None:
+                    q = np.array(ov.get(rig.joints[uk], {}).get('rotation', rest_q[uk]), float)
+                    arm_ang[s].append(2 * math.degrees(math.acos(min(1.0, abs(float(q @ rest_q[uk])) / (np.linalg.norm(q) + 1e-12)))))
+            if hips_k is not None:
+                hips_y.append(float(Wm[hips_k][1, 3]))
+            if chest_k is not None:
+                chest_y.append(float(Wm[chest_k][1, 3]))
+
+        def resid(k):
+            """Jitter cap frame: RMS/max cua hieu cap 2 vi tri (|p[i+1]-2p[i]+p[i-1]|).
+            Chuyen dong muot co hieu cap 2 nho (~gia toc x dt^2); key nhieu/gap
+            lam hieu cap 2 lon. Loai duoc do cong quy dao (khong nhu residual noi moc)."""
+            p = np.array(pos[k])
+            if len(p) < 3:
+                return 0.0, 0.0
+            d2 = np.linalg.norm(p[2:] - 2 * p[1:-1] + p[:-2], axis=1)
+            return float(np.sqrt((d2 ** 2).mean())), float(d2.max())
+
+        def hand_speed_peak(k):
+            p = np.array(pos[k])
+            spd = np.linalg.norm(np.diff(p, axis=0), axis=1) * 30
+            return int(np.argmax(spd)) if len(spd) else 0, spd
+
+        def overshoot(s):
+            hk = roles.get(f'hand_{s}'); uk = roles.get(f'upperarm_{s}')
+            if hk is None or uk is None:
+                return 0.0
+            a = np.array(arm_ang[s])
+            if len(a) < 10:
+                return 0.0
+            aspd = np.abs(np.diff(a)) * 30
+            i_pk = int(np.argmax(aspd))
+            pk = aspd[i_pk]
+            stop = next((i for i in range(i_pk, len(aspd)) if aspd[i] < 0.2 * pk), len(aspd) - 1)
+            p = np.array(pos[hk])
+            end = min(len(p) - 1, stop + 9)
+            return float(np.linalg.norm(p[end] - p[stop]))
+
+        def lag_frames(s):
+            """Do tre tay-vai bang tuong quan cheo toc do tay vs toc do goc vai,
+            gioi han +-15 frame: tay cham hon vai bao nhieu frame (duong = tay cham)."""
+            hk = roles.get(f'hand_{s}'); uk = roles.get(f'upperarm_{s}')
+            if hk is None or uk is None:
+                return 0
+            _, hspd = hand_speed_peak(hk)
+            a = np.array(arm_ang[s])
+            aspd = np.abs(np.diff(a)) * 30 if len(a) > 1 else np.array([0.0])
+            if len(hspd) < 10 or len(aspd) < 10:
+                return 0
+            h = hspd - hspd.mean(); v = aspd - aspd.mean()
+            if np.std(h) < 1e-9 or np.std(v) < 1e-9:
+                return 0
+            best_lag, best_cc = 0, -2.0
+            for lag in range(-15, 16):
+                if lag >= 0:
+                    cc = float(np.corrcoef(h[lag:], v[:len(v) - lag])[0, 1]) if len(v) - lag > 5 else -2.0
+                else:
+                    cc = float(np.corrcoef(h[:lag], v[-lag:])[0, 1]) if len(h) + lag > 5 else -2.0
+                if cc > best_cc:
+                    best_cc, best_lag = cc, lag
+            return int(best_lag)
+
+        row = {}
+        for s in ('L', 'R'):
+            hk = roles.get(f'hand_{s}')
+            if hk is not None:
+                r, rmax = resid(hk)
+                row[f'hand_resid_{s}'] = round(r, 4); row[f'hand_resid_max_{s}'] = round(rmax, 4)
+                row[f'hand_overshoot_{s}'] = round(overshoot(s), 3)
+                row[f'hand_lag_{s}'] = lag_frames(s)
+            fk = roles.get(f'foot_{s}')
+            if fk is not None:
+                r, rmax = resid(fk)
+                row[f'foot_resid_{s}'] = round(r, 4); row[f'foot_resid_max_{s}'] = round(rmax, 4)
+        lag = 0
+        if len(hips_y) > 10 and len(chest_y) > 10:
+            hy = np.array(hips_y) - np.mean(hips_y); cy = np.array(chest_y) - np.mean(chest_y)
+            if np.std(hy) > 1e-6 and np.std(cy) > 1e-6:
+                cc = np.correlate(hy / np.std(hy), cy / np.std(cy), mode='full') / len(hy)
+                lag = int(np.argmax(cc) - (len(hy) - 1))
+        row['hip_chest_lag_frames'] = lag
+        hl = row.get('hand_resid_L', 0.0); hr = row.get('hand_resid_R', 0.0)
+        fl = row.get('foot_resid_L', 0.0)
+        ov = max(row.get('hand_overshoot_L', 0.0), row.get('hand_overshoot_R', 0.0))
+        lg = max(abs(row.get('hand_lag_L', 0)), abs(row.get('hand_lag_R', 0)))
+        print(f"  {name[:24]:24s} {hl:10.4f}m {hr:10.4f}m {fl:10.4f}m {ov:8.3f}m {lg:9d}f")
+        out[name] = row
+    print('   Đọc: jitter tay/chân <3 mm = mượt; 3–8 mm = rung nhẹ; >8 mm = key nhiễu/giật.')
+    print('   Overshoot = tay đi thêm sau khi vai đã dừng; lag tay-vai >5 frame = tay chậm hơn vai.')
+    return out
+
+
+def cmd_retargetcheck(inp, ref='mixamo', verbose=True):
+    """Kiem map xuong truoc khi retarget: do phu ten xuong chuan (Mixamo 33 / CMU 31),
+    xuong thieu, xuong thua, do sau hierarchy, huong nghi cua Hips."""
+    glb = GLB(inp); rig = Rig(glb)
+    refs = MIXAMO_REF if ref == 'mixamo' else CMU_REF
+    names = rig.names
+    norm_names = {_norm_bone(n): n for n in names}
+    missing = [r for r in refs if _norm_bone(r) not in norm_names]
+    cov = (len(refs) - len(missing)) / len(refs) * 100
+    ref_norm = {_norm_bone(r) for r in refs}
+    extra = [n for n in names if _norm_bone(n) not in ref_norm and 'end' not in n.lower()
+             and 'ik' not in n.lower()]
+    depth = [0] * len(rig.joints)
+    for k in range(len(rig.joints)):
+        d, p = 0, rig.jparent[k]
+        while p >= 0:
+            d += 1; p = rig.jparent[p]
+        depth[k] = d
+    W0 = _joint_worlds(rig, {})
+    hips_k = next((k for k, nm in enumerate(names) if _norm_bone(nm) == 'hips'), None)
+    fwd = ''
+    if hips_k is not None:
+        R0 = W0[hips_k][:3, :3] / np.linalg.norm(W0[hips_k][:3, :3], axis=0)
+        f = R0 @ np.array([0.0, 0.0, 1.0])
+        fwd = f'{(f[0]):+.2f},{f[1]:+.2f},{f[2]:+.2f} (trục +Z local của Hips trong world)'
+    print(f'== retarget-check {os.path.basename(inp)}  (chuẩn {ref}: {len(refs)} xương)')
+    print(f'   Phủ xương chuẩn: {len(refs) - len(missing)}/{len(refs)} = {cov:.0f}%')
+    print(f'   Thiếu: {", ".join(missing) if missing else "không có — đủ xương chuẩn"}')
+    print(f'   Thừa (không thuộc chuẩn, trừ *_end/*ik*): {len(extra)} — {", ".join(extra[:12])}')
+    print(f'   Tổng khớp: {len(names)} · độ sâu hierarchy max: {max(depth)} · gốc: {names[0]}')
+    print(f'   Hướng nghỉ Hips: {fwd}')
+    return dict(file=os.path.basename(inp), ref=ref, ref_bones=len(refs),
+                coverage_pct=round(cov, 1), missing=missing, extra=extra,
+                total_joints=len(names), max_depth=int(max(depth)), root=names[0] if names else '')
+
+
+def cmd_posfix(inp, out=None, verbose=True):
+    """Phat hien + sua loi position: Hips lech don vi x100 (loi that vong 15 clip:
+    parser doc 0,462 cm thanh 0,462 m), lat nguoc up-axis, chim dat. --apply ghi file sua."""
+    glb = GLB(inp); rig = Rig(glb); sm = SkinMesh(glb); roles = map_roles(rig.names)
+    H = sm.height; ground0 = float(sm.P[:, 1].min())
+    ls = _leg_samples(glb)
+    hips_k = roles.get('hips')
+    W0 = _joint_worlds(rig, {})
+    hips_rest_y = float(W0[hips_k][1, 3]) if hips_k is not None else 0.0
+    hips_range = 0.0; hips_y_min = 1e9; hips_y_max = -1e9
+    for cd in ls['clips'].values():
+        hy = cd['hips_y']
+        if len(hy):
+            hips_y_min = min(hips_y_min, float(hy.min())); hips_y_max = max(hips_y_max, float(hy.max()))
+    hips_range = hips_y_max - hips_y_min if hips_y_max > hips_y_min else 0.0
+    aabb = sm.P.max(0) - sm.P.min(0)
+    flags = []
+    if hips_rest_y / H < 0.20 or hips_rest_y / H > 0.80:
+        flags.append(f'Hips nghỉ y/H = {hips_rest_y / H:.2f} (ngoài 0,20–0,80; đứng tấn ~0,37, đứng thẳng ~0,50) — NGHI LỆCH ĐƠN VỊ')
+    if hips_range / H > 1.5:
+        flags.append(f'Hips đi cả clip {hips_range:.2f} m = {hips_range / H:.2f}×H — NGHI ×100')
+    if ground0 < -0.05 * H:
+        flags.append(f'mesh thấp nhất {ground0:.3f} m < 0 — NHÂN VẬT CHÌM/LẬT')
+    if aabb[2] > aabb[1] * 1.5:
+        flags.append(f'AABB sâu Z {aabb[2]:.2f} m > cao Y {aabb[1]:.2f} m — NGHI NẰM NGANG/LẬT NGƯỢC')
+    print(f'== posfix {os.path.basename(inp)}  (H={H:.3f} m)')
+    print(f'   Hips nghỉ y = {hips_rest_y:.3f} m ({hips_rest_y / H:.1%}H) · Hips y min/max mọi clip: '
+          f'{hips_y_min:.3f} / {hips_y_max:.3f} m · biên độ {hips_range:.3f} m ({hips_range / H:.1%}H)')
+    print(f'   Mesh AABB: X {aabb[0]:.2f} × Y {aabb[1]:.2f} × Z {aabb[2]:.2f} m · thấp nhất y = {ground0:.3f} m')
+    if flags:
+        for f in flags:
+            print('   ⚠ ' + f)
+    else:
+        print('   ✓ Không phát hiện lỗi position (Hips đúng đơn vị mét, không lật, không chìm).')
+    res = dict(file=os.path.basename(inp), H=round(H, 4), hips_rest_y=round(hips_rest_y, 3),
+               hips_rest_y_H=round(hips_rest_y / H, 3), hips_range=round(hips_range, 3),
+               hips_range_H=round(hips_range / H, 3), mesh_min_y=round(ground0, 3),
+               flags=flags, fixed=False)
+    if out:
+        if not flags:
+            print('   (không có lỗi nên --apply chỉ sao chép file gốc)')
+            glb.save(out, 'rigclaude posfix (no-op)')
+        else:
+            G = GLB(inp); rig2 = Rig(G)
+            hips_k = next((k for k, nm in enumerate(rig2.names) if _norm_bone(nm) == 'hips'), None)
+            hips_node = rig2.joints[hips_k] if hips_k is not None else None
+            fixed = []
+            if hips_range / H > 1.5 or hips_rest_y / H < 0.20 or hips_rest_y / H > 0.80:
+                # loi x100: chia 100 translation cua Hips (chi cac channel translation)
+                for an in G.g.get('animations', []):
+                    for ci, ch in enumerate(an['channels']):
+                        if ch.get('target', {}).get('node') == hips_node and ch.get('target', {}).get('path') == 'translation':
+                            s = an['samplers'][ch['sampler']]
+                            T = G.acc(s['output']).astype(float) / 100.0
+                            G.set_acc(s['output'], T.astype(np.float32))
+                fixed.append('Hips translation ÷100')
+            G.save(out, 'rigclaude posfix')
+            res['fixed'] = True; res['fixed_what'] = fixed
+            print(f'   → đã sửa ({", ".join(fixed)}) và ghi {out}')
+    return res
+
+
+def cmd_exportreport(files, json_path=None, html_path=None, verbose=True):
+    """Xuat bao cao tong hop nhieu file: tom tat file + diem test (fps 5) + bang so sanh."""
+    rows = []
+    print(f'== export-report ({len(files)} file)')
+    print(f"  {'file':34s} {'size':>8s} {'khớp':>5s} {'clip':>4s} {'cao':>6s} {'điểm':>5s} {'FAIL':>4s} {'WARN':>4s}")
+    for p in files:
+        s = _file_summary(p)
+        sc = _test_score(p)
+        row = dict(file=s['file'], size=s['size'], joints=len(s['joints']), clips=len(s['clips']),
+                   height=s['height'], score=sc['score'] if sc else None,
+                   fails=sc['fails'] if sc else None, warns=sc['warns'] if sc else None,
+                   items=sc['items'] if sc else None)
+        rows.append(row)
+        print(f"  {s['file'][:34]:34s} {s['size'] / 1e6:7.2f}M {len(s['joints']):5d} {len(s['clips']):4d} "
+              f"{str(s['height']):>6s} {str(sc['score']) if sc else '—':>5s} "
+              f"{str(sc['fails']) if sc else '—':>4s} {str(sc['warns']) if sc else '—':>4s}")
+    res = dict(files=rows)
+    if json_path:
+        json.dump(res, open(json_path, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        print('  JSON:', json_path)
+    if html_path:
+        trs = ''.join(f"<tr><td>{r['file']}</td><td>{r['size']}</td><td>{r['joints']}</td>"
+                      f"<td>{r['clips']}</td><td>{r['height']}</td><td>{r['score']}</td>"
+                      f"<td>{r['fails']}</td><td>{r['warns']}</td></tr>" for r in rows)
+        html = ('<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo tổng hợp RigClaude</title>'
+                '<style>table{border-collapse:collapse}th,td{border:1px solid #999;padding:4px 8px}</style></head>'
+                '<body><h1>Báo cáo tổng hợp RigClaude</h1><table><tr><th>file</th><th>size (B)</th><th>khớp</th>'
+                '<th>clip</th><th>cao (m)</th><th>điểm</th><th>FAIL</th><th>WARN</th></tr>' + trs +
+                '</table></body></html>')
+        open(html_path, 'w', encoding='utf8').write(html)
+        print('  HTML:', html_path)
+    return res
+
+
+def cmd_comparerig(a, b, verbose=True):
+    """So 2 rig: so xuong (ten them/bot), chieu cao, tu the nghi tung khop (mm), tap clip."""
+    ga, gb = GLB(a), GLB(b)
+    ra, rb = Rig(ga), Rig(gb)
+    sa, sb = _file_summary(a), _file_summary(b)
+    seta, setb = {_norm_bone(n) for n in ra.names}, {_norm_bone(n) for n in rb.names}
+    only_a = sorted(seta - setb); only_b = sorted(setb - seta)
+    Wa = _joint_worlds(ra, {}); Wb = _joint_worlds(rb, {})
+    nb = { _norm_bone(n): n for n in ra.names }; nb2 = { _norm_bone(n): n for n in rb.names }
+    diffs = []
+    for k in seta & setb:
+        ka = ra.names.index(nb[k]); kb = rb.names.index(nb2[k])
+        d = float(np.linalg.norm(Wa[ka][:3, 3] - Wb[kb][:3, 3]) * 1000)
+        diffs.append((d, nb[k]))
+    diffs.sort(reverse=True)
+    clips_a = set(sa['clips']); clips_b = set(sb['clips'])
+    print(f'== compare-rig {os.path.basename(a)}  vs  {os.path.basename(b)}')
+    print(f"   Khớp: {len(ra.names)} vs {len(rb.names)} · chỉ A có: {len(only_a)} {only_a[:8]} · "
+          f"chỉ B có: {len(only_b)} {only_b[:8]}")
+    print(f"   Chiều cao: {sa['height']} m vs {sb['height']} m (Δ {abs((sa['height'] or 0) - (sb['height'] or 0)):.3f} m)")
+    print(f"   Clip: A {len(clips_a)} / B {len(clips_b)} · chỉ A: {sorted(clips_a - clips_b)[:6]} · "
+          f"chỉ B: {sorted(clips_b - clips_a)[:6]}")
+    print('   Tư thế nghỉ lệch lớn nhất (mm): ' +
+          '; '.join(f'{nm} {d:.0f}' for d, nm in diffs[:5]))
+    return dict(a=sa['file'], b=sb['file'], joints_a=len(ra.names), joints_b=len(rb.names),
+                only_a=only_a, only_b=only_b, height_a=sa['height'], height_b=sb['height'],
+                clips_only_a=sorted(clips_a - clips_b), clips_only_b=sorted(clips_b - clips_a),
+                rest_diff_mm=[dict(joint=nm, mm=round(d, 1)) for d, nm in diffs[:5]])
+
+
+def cmd_weightmap(inp, verbose=True):
+    """Ban do weight theo vung co the: dinh chiem uu the tung vung, dinh khong weight,
+    dinh >4 anh huong, weight trung binh lon nhat tung xuong."""
+    glb = GLB(inp); rig = Rig(glb); sm = SkinMesh(glb)
+    D = sm.dense(len(rig.joints))
+    total_w = D.sum(1)
+    n_inf = (D > 0.001).sum(1)
+    REGIONS = {'Đầu/cổ': ('Head', 'Neck'), 'Thân': ('Hips', 'Spine', 'Chest'),
+               'Tay trái': ('LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand'),
+               'Tay phải': ('RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'),
+               'Chân trái': ('LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToe'),
+               'Chân phải': ('RightUpLeg', 'RightLeg', 'RightFoot', 'RightToe'),
+               'Ngón tay': ('Index', 'Middle', 'Thumb', 'Ring', 'Pinky')}
+    print(f'== weight-map {os.path.basename(inp)}  ({len(sm.P)} đỉnh, {len(rig.joints)} khớp)')
+    print(f"  {'vùng':12s} {'đỉnh chiếm ưu':>12s} {'weight TB max':>13s} {'đỉnh 0 weight':>13s}")
+    res = dict(file=os.path.basename(inp), verts=len(sm.P),
+               unweighted=int((total_w < 0.01).sum()),
+               over4=int((n_inf > 4).sum()), regions={})
+    dom = np.argmax(D, axis=1)
+    for region, pats in REGIONS.items():
+        ks = [k for k, nm in enumerate(rig.names) if any(p in nm for p in pats)]
+        if not ks:
+            continue
+        mask = np.isin(dom, ks)
+        mw = D[:, ks].max(1) if ks else np.zeros(len(D))
+        res['regions'][region] = dict(dominant_verts=int(mask.sum()),
+                                      mean_max_weight=round(float(mw[mask].mean()), 3) if mask.any() else 0.0,
+                                      unweighted=int(((total_w < 0.01) & mask).sum()))
+        print(f"  {region:12s} {mask.sum():12d} {res['regions'][region]['mean_max_weight']:13.3f} "
+              f"{res['regions'][region]['unweighted']:13d}")
+    top = sorted(((int((dom == k).sum()), rig.names[k], float(D[:, k].mean()))
+                  for k in range(len(rig.joints))), reverse=True)[:5]
+    print('   Xương chiếm nhiều đỉnh nhất: ' + '; '.join(f'{nm} {c} đỉnh (w̄ {w:.2f})' for c, nm, w in top))
+    print(f"   Đỉnh không weight (<0,01): {res['unweighted']} · đỉnh >4 ảnh hưởng: {res['over4']} "
+          f"(glTF tối đa 4 — thừa sẽ bị cắt khi xuất)")
+    res['top_bones'] = [dict(joint=nm, verts=c, mean_weight=round(w, 3)) for c, nm, w in top]
+    return res
+
+
+def cmd_fixreport(inp, json_path=None, verbose=True):
+    """De xuat sua theo muc do uu tien: chay rigclaude_test (fps 5), gom FAIL/WARN
+    theo P0/P1/P2 tu diagnosis, in lenh sua tung muc."""
+    try:
+        import rigclaude_test as _rt
+    except Exception as e:
+        raise SystemExit(f'fix-report: không import được rigclaude_test: {e}')
+    print(f'== fix-report {os.path.basename(inp)}  (đang chạy rigclaude_test fps=5, không ảnh…)')
+    R = _rt.run(inp, fps=5, images=0, verbose=False)
+    s, f, w = R.score(); sn = R.score_new()
+    pri = {'P0 sửa trước': [], 'P1 sửa sau đó': [], 'P2 sửa sau cùng': []}
+    for it in R.items:
+        if it['status'] not in ('FAIL', 'WARN') or 'diagnosis' not in it:
+            continue
+        p = it['diagnosis']['priority']
+        pri.setdefault(p, []).append(it)
+    print(f'   Điểm cũ {s} · điểm mới {sn} · {f} FAIL · {w} WARN (chỉ S/G/R/A/P)')
+    res = dict(file=os.path.basename(inp), score=s, score_new=sn, fails=f, warns=w, by_priority={})
+    for p in ('P0 sửa trước', 'P1 sửa sau đó', 'P2 sửa sau cùng'):
+        items = pri.get(p, [])
+        res['by_priority'][p] = [dict(id=it['id'], clip=it.get('clip'), value=it['value'],
+                                      rule=it['diagnosis']['rule'], cause=it['diagnosis']['cause'],
+                                      fix=it['diagnosis']['fix']) for it in items]
+        print(f'   [{p}] {len(items)} mục')
+        for it in items[:12]:
+            d = it['diagnosis']
+            print(f"     {it['status']:4s} {it['id']:22s} {str(it.get('clip') or ''):14s} {str(it['value']):>10s}  "
+                  f"{d['rule']} — {d['fix'][:90]}")
+        if len(items) > 12:
+            print(f'     … và {len(items) - 12} mục nữa (xem JSON)')
+    if json_path:
+        json.dump(res, open(json_path, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        print('  JSON:', json_path)
+    return res
+
+
+def cmd_loopfix(inp, out=None, frames=5, verbose=True):
+    """Do + sua loop discontinuity: clip loop (Idle/Walk/Run...) dau/cuoi lech nhau
+    thi --apply noi tron F frame cuoi ve tu the dau (slerp xoay / lerp dich chuyen)."""
+    glb = GLB(inp); rig = Rig(glb)
+    print(f'== loopfix {os.path.basename(inp)}  (nối {frames} frame cuối về tư thế đầu clip)')
+    print(f"  {'clip':24s} {'lệch đầu-cuối':>13s} {'xương lệch nhất':>22s}  trạng thái")
+    res = {}
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'
+        if not LOOP_RE2.search(name):
+            continue
+        def pose_at(t):
+            Wm = _joint_worlds(rig, rig.sample(an, t))
+            return [Wm[k][:3, 3].copy() for k in range(len(rig.joints))]
+        Pa, Pb = pose_at(0.0), pose_at(rig.duration(an))
+        diffs = sorted(((float(np.linalg.norm(Pa[k] - Pb[k]) * 1000), rig.names[k])
+                        for k in range(len(rig.joints))), reverse=True)
+        st = 'PASS' if diffs[0][0] < 10 else 'WARN' if diffs[0][0] < 50 else 'FAIL'
+        print(f"  {name[:24]:24s} {diffs[0][0]:11.0f}mm {diffs[0][1][:22]:>22s}  {st}")
+        res[name] = dict(loop_gap_mm=round(diffs[0][0], 1), worst_joint=diffs[0][1], status=st)
+        if out and diffs[0][0] >= 10:
+            # noi tron: F key cuoi cua moi sampler → gia tri key dau, ramp 0→1
+            for s in an['samplers']:
+                ch = next((c for c in an['channels'] if c['sampler'] == an['samplers'].index(s)), None)
+                if ch is None:
+                    continue
+                V = glb.acc(s['output']).astype(float)
+                if len(V) < frames + 1:
+                    continue
+                n0 = len(V)
+                for i in range(max(0, n0 - frames), n0):
+                    u = (i - (n0 - frames) + 1) / frames  # key cuoi u=1.0 -> dung tu the dau
+                    if ch['target']['path'] == 'rotation':
+                        q0, q1 = V[0] / (np.linalg.norm(V[0]) + 1e-12), V[i] / (np.linalg.norm(V[i]) + 1e-12)
+                        if q0 @ q1 < 0:
+                            q1 = -q1
+                        V[i] = slerp(q1, q0, u)
+                    else:
+                        V[i] = V[i] * (1 - u) + V[0] * u
+                glb.set_acc(s['output'], V.astype(np.float32))
+    if out:
+        glb.save(out, 'rigclaude loopfix')
+        # do lai tren file moi
+        G2 = GLB(out); rig2 = Rig(G2)
+        print('   Sau sửa (đo lại trên file mới):')
+        for an in G2.g.get('animations', []):
+            name = an.get('name') or 'anim'
+            if name not in res:
+                continue
+            def pose_at2(t, an=an):
+                Wm = _joint_worlds(rig2, rig2.sample(an, t))
+                return [Wm[k][:3, 3].copy() for k in range(len(rig2.joints))]
+            Pa, Pb = pose_at2(0.0), pose_at2(rig2.duration(an))
+            d = max(float(np.linalg.norm(Pa[k] - Pb[k]) * 1000) for k in range(len(rig2.joints)))
+            print(f"     {name[:24]:24s} lệch đầu-cuối {d:.0f} mm (trước {res[name]['loop_gap_mm']:.0f} mm)")
+            res[name]['loop_gap_after_mm'] = round(d, 1)
+        print(f'   → đã ghi {out}')
+    return res
+
+
+def cmd_keyframes(inp, verbose=True):
+    """Thong ke keyframe tung clip: so key, mat do key/giay, key thua (goc doi <0,1 do
+    ca 2 phia), timestamp trung."""
+    glb = GLB(inp); rig = Rig(glb)
+    print(f'== keyframes {os.path.basename(inp)}  (key thừa = key xoay mà góc đổi <0,1° cả trước lẫn sau)')
+    print(f"  {'clip':24s} {'channel':>7s} {'tổng key':>8s} {'key/s min':>9s} {'key/s TB':>8s} {'key thừa':>8s} {'ts trùng':>7s}")
+    out = {}
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        total = 0; dens = []; redun = 0; dup_ts = 0
+        for s in an['samplers']:
+            T = glb.acc(s['input']).ravel()
+            cnt = int(glb.g['accessors'][s['input']]['count'])
+            total += cnt
+            if dur > 0:
+                dens.append(cnt / dur)
+            dup_ts += cnt - len(np.unique(np.round(T, 6)))
+            ch = next((c for c in an['channels'] if c['sampler'] == an['samplers'].index(s)), None)
+            if ch is not None and ch.get('target', {}).get('path') == 'rotation':
+                V = glb.acc(s['output']).astype(float)
+                V = V / (np.linalg.norm(V, axis=1, keepdims=True) + 1e-12)
+                if len(V) >= 3:
+                    ang = 2 * np.degrees(np.arccos(np.clip(np.abs(np.sum(V[1:] * V[:-1], axis=1)), -1, 1)))
+                    step = np.concatenate([[ang[0]], ang, [ang[-1]]])
+                    redun += int(((step[:-1] < 0.1) & (step[1:] < 0.1)).sum())
+        row = dict(channels=len(an['channels']), total_keys=total,
+                   key_per_sec_min=round(min(dens), 1) if dens else 0.0,
+                   key_per_sec_mean=round(float(np.mean(dens)), 1) if dens else 0.0,
+                   redundant_keys=int(redun), duplicate_timestamps=int(dup_ts))
+        print(f"  {name[:24]:24s} {row['channels']:7d} {total:8d} {row['key_per_sec_min']:9.1f} "
+              f"{row['key_per_sec_mean']:8.1f} {redun:8d} {dup_ts:7d}")
+        out[name] = row
+    return out
+
+
+def cmd_rootmotion(inp, verbose=True):
+    """Do root motion tung clip: Hips di tong, dich chuyen rong, troi (net/travel),
+    toc do max, bob doc — phat hien clip tai cho ma troi, clip di ma khong tien."""
+    glb = GLB(inp); ls = _leg_samples(glb); H = ls['H']
+    fwd_xz = ls['rest']['fwd0'][[0, 2]]
+    print(f'== rootmotion {os.path.basename(inp)}  (H={H:.3f} m; trôi = |dịch ròng| / quãng đi)')
+    print(f"  {'clip':24s} {'Hips đi':>7s} {'dịch ròng':>9s} {'trôi':>6s} {'tốc độ max':>10s} {'bob dọc':>7s} {'tiến dọc':>8s}")
+    out = {}
+    for name, cd in ls['clips'].items():
+        xz = cd['hips_xz']
+        travel = float(np.linalg.norm(np.diff(xz, axis=0), axis=1).sum()) if len(xz) > 1 else 0.0
+        net = float(np.linalg.norm(xz[-1] - xz[0])) if len(xz) > 1 else 0.0
+        drift = net / travel if travel > 1e-6 else 0.0
+        dt = cd['dur'] / max(1, len(xz) - 1)
+        spd = np.linalg.norm(np.diff(xz, axis=0), axis=1) / dt if len(xz) > 1 else np.array([0.0])
+        fwd = float((xz[-1] - xz[0]) @ fwd_xz) if len(xz) > 1 else 0.0
+        row = dict(travel=round(travel, 3), net=round(net, 3), drift=round(drift, 3),
+                   speed_max=round(float(spd.max()), 2), bob=round(cd['hip_bob'], 3),
+                   forward=round(fwd, 3), dur=round(cd['dur'], 2))
+        print(f"  {name[:24]:24s} {travel:6.3f}m {net:8.3f}m {drift:5.2f} {float(spd.max()):9.2f} m/s "
+              f"{cd['hip_bob']:6.3f}m {fwd:+7.3f}m")
+        out[name] = row
+    print('   Đọc: clip tại chỗ (Idle/Walk/Run tách root) phải có dịch ròng ≈ 0; Walk/Run tiến dọc >0 '
+          'mới là di chuyển thật; trôi >0,5 ở clip tại chỗ = Hips trôi.')
+    return out
+
+
+
+#!/usr/bin/env python3
+"""VONG 4 (gap) — 2 lenh moi cho rigclaude.py: `armpen`, `legasym`.
+Chen ham vao truoc 'def main', parser + dispatch vao main().
+"""
+
+_SPIN_RE3 = re.compile(r'spin|xoay|toan|phong|kick|cuoc|tornado|quay|whirl', re.I)
+
+
+def _quat_yaw3(q):
+    """Yaw (xoay quanh truc dung Y) cua 1 quaternion, radian."""
+    x, y, z, w = [float(v) for v in q]
+    n = math.sqrt(x * x + y * y + z * z + w * w) + 1e-12
+    x, y, z, w = x / n, y / n, z / n, w / n
+    return math.atan2(-2 * (x * z - y * w), 1 - 2 * (y * y + z * z))
+
+
+def _hips_yaw_range3(rig, an):
+    """Bien do yaw cua Hips trong 1 clip (do) — do tu kenh xoay LOCAL cua Hips
+    (yaw world dao dong vo nghia khi than nghien trong luc xoay: ToanPhongCuoc
+    world 780°, local 368° ~ dung 1 vong xoay 360°)."""
+    hi = None
+    for k, j in enumerate(rig.joints):
+        if 'hips' in rig.names[k].lower():
+            hi = k
+            break
+    if hi is None:
+        return 0.0
+    hn = rig.joints[hi]
+    rest_q = np.array(rig.nodes[hn].get('rotation', [0, 0, 0, 1]), float)
+    dur = rig.duration(an)
+    yaws = []
+    for t in np.linspace(0, dur, max(2, int(round(dur * 5)) + 1)):
+        ov = rig.sample(an, t)
+        q = np.array(ov.get(hn, {}).get('rotation', rest_q), float)
+        yaws.append(_quat_yaw3(q))
+    yaws = np.unwrap(np.array(yaws))
+    return float(np.degrees(yaws.max() - yaws.min())) if len(yaws) else 0.0
+
+
+def cmd_armpen(inp, verbose=True):
+    """Do tay xuyen than tung clip x tung ben (nhom Y):
+    pose dinh than (hips/spine/chest) theo tung frame (LBS 5 fps), dem dinh than
+    trong hinh cau 100 mm quanh co tay (mat do /1000 dinh than) + khoang cach
+    giua cang tay - dinh than gan nhat. Nghi = 0; tay buong sat ao ~10;
+    tay xuyen vao than khi xoay 360° ~33 (ToanPhongCuoc L 33,5 / R 32,0)."""
+    glb = GLB(inp); rig = Rig(glb); sm = SkinMesh(glb); roles = map_roles(rig.names)
+    torso_ks = [roles[k] for k in ('hips', 'spine', 'chest') if k in roles]
+    if not torso_ks or 'hand_L' not in roles:
+        print('armpen: thieu xuong tay hoac dinh than'); return {}
+    D = sm.dense(len(rig.joints)); dom_v = np.argmax(D, axis=1)
+    idx = np.where(np.isin(dom_v, torso_ks))[0]
+    if len(idx) > 3000:
+        idx = idx[np.linspace(0, len(idx) - 1, 3000).astype(int)]
+    Pt, Jt, Wt, n_torso = sm.P[idx], sm.J[idx], sm.W[idx], len(idx)
+    print(f'== armpen {os.path.basename(inp)}  (mẫu 5 fps; đỉnh thân {n_torso}; ngưỡng FAIL mật độ ≥ 25/1000; cẳng tay trong clip xoay < 40 mm)')
+    print(f"  {'clip':24s} {'bên':>3s} {'mật độ max':>10s} {'frame xuyên':>11s} {'cẳng tay min':>12s} {'xoay hông':>9s}  trạng thái")
+    out = {}
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        n = max(2, int(round(dur * 5)) + 1)
+        yaw = _hips_yaw_range3(rig, an)
+        out[name] = dict(yaw=round(yaw, 1), spin=bool(_SPIN_RE3.search(name)) or yaw > 150.0)
+        for s in ('L', 'R'):
+            if f'hand_{s}' not in roles or f'lowerarm_{s}' not in roles:
+                continue
+            kh, kl = roles[f'hand_{s}'], roles[f'lowerarm_{s}']
+            dens = []; fore_min = 1e9
+            for t in np.linspace(0, dur, n):
+                Wm = _joint_worlds(rig, rig.sample(an, t))
+                M = np.array([Wm[k] @ rig.ibm[k] for k in range(len(rig.joints))])
+                Pp = lbs(Pt, Jt, Wt, M)
+                ph = Wm[kh][:3, 3]
+                d = np.linalg.norm(Pp - ph, axis=1)
+                dens.append(float((d < 0.100).sum()) / n_torso * 1000.0)
+                mid = (Wm[kl][:3, 3] + ph) / 2
+                fore_min = min(fore_min, float(np.linalg.norm(Pp - mid, axis=1).min()))
+            dens = np.array(dens)
+            dmax = float(dens.max()); ffrac = float((dens > 20.0).mean())
+            st = 'FAIL' if dmax >= 25.0 else 'WARN' if dmax >= 15.0 else 'PASS'  # chi theo mat do; cang tay min chi la thong tin (buong sat ao luc thuong cung 80-197 mm)
+            print(f"  {name[:24]:24s} {s:>3s} {dmax:9.1f} {ffrac:10.0%} {fore_min * 1000:11.0f}mm {yaw:8.0f}°  {st}")
+            out[name][s] = dict(pen_density=round(dmax, 1), pen_frames=round(ffrac, 3),
+                                forearm_min_mm=round(fore_min * 1000, 1), status=st)
+    return out
+
+
+def cmd_legasym(inp, verbose=True):
+    """So sanh chi tiet chan trai vs phai (nhom Z): goi/co chan/nhac/truot tung clip
+    (_leg_samples) + weight skin + do dai xuong luc nghi. Do that file 4 clip:
+    ToanPhongCuoc goi L 124,1° vs R 92,8°; truot L 0,586 m vs R 0,015 m;
+    nhac L 0,511 m vs R 0,815 m; dinh chan L 2.288 vs R 870 (chenh 44,9%)."""
+    glb = GLB(inp); rig = Rig(glb); sm = SkinMesh(glb); roles = map_roles(rig.names)
+    ls = _leg_samples(glb); H = ls['H']
+    print(f'== legasym {os.path.basename(inp)}  (H={H:.3f} m; ngưỡng FAIL: chênh gối ≥ 25°, chênh trượt ≥ 10%H, chênh weight ≥ 40%)')
+    print(f"  {'clip':24s} {'gối max L':>8s} {'gối max R':>8s} {'Δgối':>6s} {'xoắn CC L':>9s} {'xoắn CC R':>9s} {'nhấc L':>7s} {'nhấc R':>7s} {'trượt L':>7s} {'trượt R':>7s}")
+    out = {}
+    for name, cd in ls['clips'].items():
+        sides = cd.get('sides', {})
+        if 'L' not in sides or 'R' not in sides:
+            continue
+        L, Rr = sides['L'], sides['R']
+        dk = abs(L['th_max'] - Rr['th_max']); ds = abs(L['slide'] - Rr['slide']) / H
+        st = 'FAIL' if dk >= 25.0 or ds >= 0.10 else 'WARN' if dk >= 15.0 or ds >= 0.05 else 'PASS'
+        print(f"  {name[:24]:24s} {L['th_max']:7.1f}° {Rr['th_max']:7.1f}° {dk:5.1f}° "
+              f"{L['phi_max']:8.1f}° {Rr['phi_max']:8.1f}° {L['lift']:6.3f}m {Rr['lift']:6.3f}m {L['slide']:6.3f}m {Rr['slide']:6.3f}m  {st}")
+        out[name] = dict(knee_L=round(L['th_max'], 1), knee_R=round(Rr['th_max'], 1), knee_diff=round(dk, 1),
+                         ankle_twist_L=round(L['phi_max'], 1), ankle_twist_R=round(Rr['phi_max'], 1),
+                         lift_L=round(L['lift'], 3), lift_R=round(Rr['lift'], 3),
+                         slide_L=round(L['slide'], 3), slide_R=round(Rr['slide'], 3),
+                         slide_diff_H=round(ds, 4), status=st)
+    D = sm.dense(len(rig.joints)); dom_v = np.argmax(D, axis=1)
+    dom_c = {}; mass = {}
+    for s in ('L', 'R'):
+        ks = [roles[k] for k in (f'upperleg_{s}', f'lowerleg_{s}', f'foot_{s}') if k in roles]
+        dom_c[s] = int(np.isin(dom_v, ks).sum()) if ks else 0
+        mass[s] = float(D[:, ks].sum()) if ks else 0.0
+    tot = dom_c['L'] + dom_c['R']
+    w_asym = abs(dom_c['L'] - dom_c['R']) / tot if tot else 0.0
+    print(f"  weight: đỉnh chân L {dom_c['L']} vs R {dom_c['R']} (chênh {w_asym:.1%}); khối weight L {mass['L']:.0f} vs R {mass['R']:.0f}")
+    W0 = ls.get('rest', {}).get('W0') or _joint_worlds(rig, {})
+    max_lr = 0.0; wname = ''
+    for up, lo in (('upperleg', 'lowerleg'), ('lowerleg', 'foot'), ('foot', 'toe')):
+        if f'{up}_L' in roles and f'{lo}_L' in roles and f'{up}_R' in roles and f'{lo}_R' in roles:
+            ll = float(np.linalg.norm(W0[roles[f'{lo}_L']][:3, 3] - W0[roles[f'{up}_L']][:3, 3]))
+            lr = float(np.linalg.norm(W0[roles[f'{lo}_R']][:3, 3] - W0[roles[f'{up}_R']][:3, 3]))
+            if abs(ll - lr) * 1000 > max_lr:
+                max_lr, wname = abs(ll - lr) * 1000, f'{up}→{lo}'
+    print(f'  dài xương L/R lúc nghỉ: chênh max {max_lr:.1f} mm ({wname})')
+    out['weight'] = dict(dom_L=dom_c['L'], dom_R=dom_c['R'], asym=round(w_asym, 3),
+                         mass_L=round(mass['L'], 1), mass_R=round(mass['R'], 1))
+    out['bonelen'] = dict(diff_mm=round(max_lr, 1), pair=wname)
+    return out
+
+"""VONG 5 (mesh) — kiem tra loi mesh + 3 lenh moi cho rigclaude.py:
+`meshcheck`, `meshfix`, `mesh-report`.
+
+So do that (da do that bang probe_mesh/probe_mesh2/probe_mesh3/probe_mesh5):
+- 15 clip / 4 clip (cung mesh): 14.948 verts / 14.500 tris; dup verts 7.768 (52,0%);
+  dup tris (theo vi tri) 2; non-manifold (sau han) 5; winding (sau han) 10 canh;
+  boundary tho 13.580 (47,6%); dao tho 1.003; dao sau han 1; inv normals 34;
+  self-intersection 0 cap (loc xuyen > 0,5 mm); UV overlap 15 cap.
+- boss1 12_sgyz: boundary tho 24.326 + dao tho 1.781 (KHOP EXACT so lieu cu);
+  inv normals 136; UV overlap 16.
+- boss1 v4_fixed: boundary tho 24.498; boundary sau han 1.744 (2,3%);
+  dao tho 1.819; UV overlap 432; inv normals 18.
+- LHS AutoRigPro: dup verts+UV thua 592; dao tho 544 (so lieu cu 708 do tren
+  bien the file khac — file GLB nay do duoc 544); UV overlap 4.
+- ThanDieu Mixamo: mesh ban nhat — dup tris 328, degen sau han 2.347,
+  non-manifold tho 153 / sau han 378, winding 225, inv normals 394,
+  aspect >20: 2.278 tris (5,28%), UV overlap 648, dao tho 934.
+- Nguong TH_E dat theo cac so tren (xem MESH_TH); nhom E trong
+  rigclaude_test.py dung chung mesh_stats_arrays() o day de so lieu CLI
+  va test suite khop nhau 100%.
+"""
+MESH_TH = dict(
+    dup_verts_pct_warn=0.30, dup_verts_pct_fail=0.50,   # ti le dinh trung vi tri
+    dup_verts_uv_warn=100, dup_verts_uv_fail=500,      # dinh thua that (cung vi tri + cung UV)
+    dup_tris_warn=0, dup_tris_fail=10,                 # tam giac trung (theo vi tri)
+    degen_warn=0, degen_fail=100,                      # mat suy bien dien tich ~0
+    degen_weld_warn=0, degen_weld_fail=100,            # mat sup do sau khi han
+    boundary_raw_warn=10000, boundary_raw_fail=20000,  # canh bien THO (chua han)
+    boundary_weld_pct_warn=0.01, boundary_weld_pct_fail=0.02,  # canh bien SAU HAN (lo that)
+    nonman_raw_warn=0, nonman_raw_fail=50,
+    nonman_weld_warn=0, nonman_weld_fail=20,
+    isolated_warn=0, isolated_fail=10,
+    islands_raw_warn=100, islands_raw_fail=500,
+    islands_weld_warn=5, islands_weld_fail=20,
+    inv_normals_warn=50, inv_normals_fail=200,
+    winding_warn=0, winding_fail=50,
+    selfx_warn=0, selfx_fail=10,                       # cap tam giac tu cat (xuyen > 0,5 mm)
+    uv_missing_warn=0, uv_missing_fail=100,
+    uv_out_warn=0, uv_out_fail=100,
+    uv_zero_warn=10, uv_zero_fail=100,
+    uv_overlap_warn=100, uv_overlap_fail=500,
+    aspect_pct_warn=0.01, aspect_pct_fail=0.03,        # ti le tris aspect > 20
+    texel_ratio_warn=2.0, texel_ratio_fail=4.0,       # ti le texel max/min giua cac prim
+)
+
+
+def _mesh_weld_topology(P, F, eps):
+    """Han dinh theo vi tri (giong SkinMesh): tra (inv, nW, Fw, Ew, Ecount, degen_weld).
+    QUY TAC: mat sup do sau khi han (2 dinh trung nhau) KHONG mang topology —
+    loai khoi Fw truoc khi tinh canh/dao/winding/dup (chi dem 1 lan o degen_weld),
+    neu khong mat suy bien se doi so canh non-manifold/winding len gap nhieu lan
+    (ThanDieu: 2.350 thay vi 378). Fw tra ve da loc sach."""
+    inv = weld_ids(P, eps)
+    nW = int(inv.max()) + 1 if len(inv) else 0
+    Fw_all = inv[F]
+    degen_weld = int(((Fw_all[:, 0] == Fw_all[:, 1]) | (Fw_all[:, 1] == Fw_all[:, 2]) |
+                      (Fw_all[:, 0] == Fw_all[:, 2])).sum())
+    good = (Fw_all[:, 0] != Fw_all[:, 1]) & (Fw_all[:, 1] != Fw_all[:, 2]) & (Fw_all[:, 0] != Fw_all[:, 2])
+    Fw = Fw_all[good]
+    E = np.concatenate([Fw[:, [0, 1]], Fw[:, [1, 2]], Fw[:, [2, 0]]])
+    E = np.sort(E, 1)
+    E = E[E[:, 0] != E[:, 1]]
+    Ew, Ecount = np.unique(E, axis=0, return_counts=True)
+    return inv, nW, Fw, Ew, Ecount, degen_weld, good
+
+
+def _mesh_components(nv, E):
+    """So manh lien thong (union-find) tren do thi dinh-canh E (n,2).
+    Tra (ncomp, max_size, n_single)."""
+    par = np.arange(nv)
+
+    def f(x):
+        r = x
+        while par[r] != r:
+            r = par[r]
+        while par[x] != r:
+            par[x], x = r, par[x]
+        return r
+    for a, b in E:
+        ra, rb = f(int(a)), f(int(b))
+        if ra != rb:
+            par[rb] = ra
+    roots = np.array([f(i) for i in range(nv)])
+    _, sizes = np.unique(roots, return_counts=True)
+    return len(sizes), int(sizes.max()) if len(sizes) else 0, int((sizes == 1).sum())
+
+
+def _mesh_selfx(P, F, depth_min=0.0005, chunk=150000, cap=600000):
+    """Dem cap tam giac TU CAT NHAU (xuyen sau > depth_min, mac dinh 0,5 mm).
+    Phuong phap: cKDTree tren centroid (ban kinh 4x canh trung vi) + tang
+    tam giac lon (emax > 2x trung vi, AABB vs all, vector hoa theo khoi) ->
+    loai cap chung dinh -> loc AABB theo khoi -> SAT 11 truc vector hoa.
+    Chi dem xuyen sau > 0,5 mm nen tiep xuc tai 1 diem/canh (do dinh trung
+    chua han) KHONG bi dem — probe v1 khong loc do dem 3.611 cap cham nhau.
+    Tra dict(hits, checked, candidates, sampled, examples, skipped).
+    Neu thieu scipy: skipped=True, hits=None."""
+    if _KD is None:
+        return dict(hits=None, checked=0, candidates=0, sampled=False, examples=[],
+                    skipped=True, note='thiếu scipy (cKDTree)')
+    v0, v1, v2 = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+    mn = np.minimum(np.minimum(v0, v1), v2)
+    mx = np.maximum(np.maximum(v0, v1), v2)
+    cen = (v0 + v1 + v2) / 3.0
+    emax = np.maximum(np.maximum(np.linalg.norm(v1 - v0, axis=1),
+                                 np.linalg.norm(v2 - v1, axis=1)),
+                      np.linalg.norm(v0 - v2, axis=1))
+    med = float(np.median(emax)) if len(emax) else 0.01
+    tree = _KD(cen)
+    m = tree.sparse_distance_matrix(tree, 4.0 * med, output_type='coo_matrix')
+    A = m.row.astype(np.int64); B = m.col.astype(np.int64)
+    keep = A < B
+    A, B = A[keep], B[keep]
+    big = np.where(emax > 2.0 * med)[0]
+    if len(big):
+        ea, eb = [], []
+        for s in range(0, len(big), 256):
+            bi = big[s:s + 256]
+            ov = (mn[None, :, :] <= mx[bi][:, None, :]) & (mn[bi][:, None, :] <= mx[None, :, :])
+            ov = ov.all(axis=2)
+            jj = np.arange(len(F))[None, :]
+            ov &= jj > bi[:, None]
+            ii, jjj = np.where(ov)
+            if len(ii):
+                ea.append(bi[ii]); eb.append(jjj)
+        if ea:
+            A = np.concatenate([A] + ea); B = np.concatenate([B] + eb)
+            pk = np.unique(A.astype(np.int64) * len(F) + B)
+            A = (pk // len(F)).astype(np.int64); B = (pk % len(F)).astype(np.int64)
+    n_cand = len(A)
+    surv_a, surv_b = [], []
+    for s in range(0, n_cand, 500000):
+        Aa, Bb = A[s:s + 500000], B[s:s + 500000]
+        Fa, Fb = F[Aa], F[Bb]
+        share = np.zeros(len(Aa), bool)
+        for i in range(3):
+            for j in range(3):
+                share |= Fa[:, i] == Fb[:, j]
+        Aa, Bb = Aa[~share], Bb[~share]
+        if len(Aa) == 0:
+            continue
+        ov = np.all((mn[Aa] <= mx[Bb]) & (mn[Bb] <= mx[Aa]), axis=1)
+        surv_a.append(Aa[ov]); surv_b.append(Bb[ov])
+    A = np.concatenate(surv_a) if surv_a else np.zeros(0, np.int64)
+    B = np.concatenate(surv_b) if surv_b else np.zeros(0, np.int64)
+    sampled = False
+    if len(A) > cap:
+        sel = (np.arange(cap) * (len(A) / cap)).astype(int)
+        A, B = A[sel], B[sel]; sampled = True
+    checked = len(A)
+    hits = 0; examples = []
+    if checked:
+        T1 = np.stack([P[F[A, 0]], P[F[A, 1]], P[F[A, 2]]], axis=1)
+        T2 = np.stack([P[F[B, 0]], P[F[B, 1]], P[F[B, 2]]], axis=1)
+        for s in range(0, checked, chunk):
+            a1 = T1[s:s + chunk]; b1 = T2[s:s + chunk]; n = len(a1)
+            e1 = np.stack([a1[:, 1] - a1[:, 0], a1[:, 2] - a1[:, 1], a1[:, 0] - a1[:, 2]], axis=1)
+            e2 = np.stack([b1[:, 1] - b1[:, 0], b1[:, 2] - b1[:, 1], b1[:, 0] - b1[:, 2]], axis=1)
+            n1 = np.cross(a1[:, 1] - a1[:, 0], a1[:, 2] - a1[:, 0])
+            n2 = np.cross(b1[:, 1] - b1[:, 0], b1[:, 2] - b1[:, 0])
+            axes = [n1, n2]
+            for i in range(3):
+                for j in range(3):
+                    axes.append(np.cross(e1[:, i], e2[:, j]))
+            AX = np.stack(axes, axis=1)
+            an = np.linalg.norm(AX, axis=2, keepdims=True)
+            ok = np.ones(n, bool)
+            depth = np.full(n, np.inf)
+            for k in range(11):
+                ax = AX[:, k] / np.maximum(an[:, k, :], 1e-30)
+                p1 = (a1 @ ax[:, :, None])[:, :, 0]
+                p2 = (b1 @ ax[:, :, None])[:, :, 0]
+                lo = np.maximum(p1.min(1), p2.min(1)); hi = np.minimum(p1.max(1), p2.max(1))
+                ovv = hi - lo
+                ok &= ovv > 0
+                depth = np.minimum(depth, np.where(ovv > 0, ovv, np.inf))
+            h = np.where(ok & (depth > depth_min))[0]
+            hits += len(h)
+            for j in h[:3 - len(examples)]:
+                examples.append((int(A[s + j]), int(B[s + j]), round(float(depth[j]) * 1000, 2)))
+    return dict(hits=int(hits), checked=int(checked), candidates=int(n_cand),
+                sampled=bool(sampled), examples=examples, skipped=False)
+
+
+def _mesh_uv_overlap(UV, F, cell_n=64, depth_min=1e-4, chunk=200000):
+    """Dem cap tam giac UV CHONG NHAU (2D SAT, do chong > 1e-4 don vi UV).
+    Loai cap chung dinh + cap UV giong het nhau (mirror co y — tay trai/phai
+    xep chung UV la toi uu hop le, khong phai loi). Tra (hits, candidates)."""
+    u0, u1, u2 = UV[F[:, 0]], UV[F[:, 1]], UV[F[:, 2]]
+    cen = (u0 + u1 + u2) / 3.0
+    lo = cen.min(0); span = np.maximum(cen.max(0) - lo, 1e-12)
+    keys = np.clip(np.floor((cen - lo) / span * cell_n).astype(np.int64), 0, cell_n - 1)
+    order = np.lexsort((keys[:, 1], keys[:, 0]))
+    ks = keys[order]
+    uniq, start = np.unique(ks, axis=0, return_index=True)
+    start = np.concatenate([start, [len(order)]])
+    cand_a, cand_b = [], []
+    for gi in range(len(uniq)):
+        idxs = order[start[gi]:start[gi + 1]]
+        if len(idxs) < 2:
+            continue
+        ii, jj = np.triu_indices(len(idxs), 1)
+        cand_a.append(idxs[ii]); cand_b.append(idxs[jj])
+    if not cand_a:
+        return 0, 0
+    A = np.concatenate(cand_a); B = np.concatenate(cand_b)
+    n_raw = len(A)
+    Fa, Fb = F[A], F[B]
+    share = np.zeros(len(A), bool)
+    for i in range(3):
+        for j in range(3):
+            share |= Fa[:, i] == Fb[:, j]
+    A, B = A[~share], B[~share]
+    if len(A) == 0:
+        return 0, n_raw
+    UA = np.sort(UV[F[A]], axis=1); UB = np.sort(UV[F[B]], axis=1)
+    same = np.all(np.abs(UA - UB) < 1e-9, axis=(1, 2))
+    A, B = A[~same], B[~same]
+    if len(A) == 0:
+        return 0, n_raw
+    T1 = np.stack([UV[F[A, 0]], UV[F[A, 1]], UV[F[A, 2]]], axis=1)
+    T2 = np.stack([UV[F[B, 0]], UV[F[B, 1]], UV[F[B, 2]]], axis=1)
+    hits = 0
+    for s in range(0, len(A), chunk):
+        a1 = T1[s:s + chunk]; b1 = T2[s:s + chunk]; n = len(a1)
+        e1 = np.stack([a1[:, 1] - a1[:, 0], a1[:, 2] - a1[:, 1], a1[:, 0] - a1[:, 2]], axis=1)
+        e2 = np.stack([b1[:, 1] - b1[:, 0], b1[:, 2] - b1[:, 1], b1[:, 0] - b1[:, 2]], axis=1)
+        axes = []
+        for e in (e1, e2):
+            axes.append(np.stack([-e[:, :, 1], e[:, :, 0]], axis=2))
+        AX = np.concatenate(axes, axis=1)
+        an = np.linalg.norm(AX, axis=2, keepdims=True)
+        ok = np.ones(n, bool)
+        depth = np.full(n, np.inf)
+        for k in range(6):
+            ax = AX[:, k] / np.maximum(an[:, k, :], 1e-30)
+            p1 = (a1 @ ax[:, :, None])[:, :, 0]
+            p2 = (b1 @ ax[:, :, None])[:, :, 0]
+            lo = np.maximum(p1.min(1), p2.min(1)); hi = np.minimum(p1.max(1), p2.max(1))
+            ovv = hi - lo
+            ok &= ovv > 0
+            depth = np.minimum(depth, np.where(ovv > 0, ovv, np.inf))
+        hits += int((ok & (depth > depth_min)).sum())
+    return int(hits), int(n_raw)
+
+
+def mesh_stats_arrays(P, F, N, UV, has_uv, weld_eps, weld=None,
+                      do_selfx=True, do_uvoverlap=True, texel_per_prim=None):
+    """Do tat ca chi so mesh tren mang da gop (P/F/N/UV/has_uv theo dinh).
+    weld: (inv, nW, Fw, Ew, Ecount) tinh san (vd. tu SkinMesh) hoac None
+      (tu tinh bang _mesh_weld_topology). texel_per_prim: list (ten, density)
+      neu co san, neu khong thi tra ratio=1.0.
+    Tra dict day du cac chi so (xem MESH_TH)."""
+    t0 = time.time()
+    P = np.asarray(P, float); F = np.asarray(F, np.int64)
+    nv, nt = len(P), len(F)
+    if weld is None:
+        inv, nW, Fw, Ew, Ecount, degen_weld, good_weld = _mesh_weld_topology(P, F, weld_eps)
+    else:
+        inv, nW, Fw, Ew, Ecount, degen_weld, good_weld = weld
+    dup_verts = int(nv - nW)
+    # dinh thua that: cung vi tri + cung UV
+    key2 = np.concatenate([np.round(P / 1e-6).astype(np.int64),
+                           np.round(np.asarray(UV, float) / 1e-6).astype(np.int64)], axis=1)
+    dup_verts_uv = int(nv - len(np.unique(key2, axis=0)))
+    # tam giac trung theo vi tri (tren Fw da loc mat suy bien)
+    Fs = np.sort(Fw, axis=1)
+    _, c = np.unique(Fs, axis=0, return_counts=True)
+    dup_tris = int((c > 1).sum())
+    # hinh hoc mat
+    v0, v1, v2 = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+    cr = np.cross(v1 - v0, v2 - v0)
+    area = 0.5 * np.linalg.norm(cr, axis=1)
+    degen = int((area < 1e-12).sum())
+    # mat hop le cho topology: dien tich > 0 VA khong sup do sau khi han.
+    # (1 loi chi dem 1 lan: mat suy bien da dem o degen/degen_weld, khong dem
+    # lai o canh/dao/aspect/UV-overlap/selfx.)
+    ok = (area >= 1e-12) & good_weld
+    F_ok = F[ok]
+    e01 = np.linalg.norm(v1 - v0, axis=1); e12 = np.linalg.norm(v2 - v1, axis=1); e20 = np.linalg.norm(v0 - v2, axis=1)
+    emax = np.maximum(np.maximum(e01, e12), e20); emin = np.minimum(np.minimum(e01, e12), e20)
+    aspect = emax / np.maximum(emin, 1e-12)
+    aspect_gt20 = int(((aspect > 20) & ok).sum()); aspect_gt50 = int(((aspect > 50) & ok).sum())
+    # canh tho (chua han) — chi tren mat hop le
+    Er = np.sort(np.concatenate([F_ok[:, [0, 1]], F_ok[:, [1, 2]], F_ok[:, [2, 0]]]), axis=1)
+    _, ecr = np.unique(Er, axis=0, return_counts=True)
+    boundary_raw = int((ecr == 1).sum()); nonman_raw = int((ecr > 2).sum())
+    n_edges_raw = len(ecr)
+    # canh sau han (lo that / non-manifold that)
+    boundary_weld = int((Ecount == 1).sum()); nonman_weld = int((Ecount > 2).sum())
+    n_edges_weld = len(Ecount)
+    # dinh co lap
+    used = np.zeros(nv, bool); used[np.unique(F)] = True
+    isolated = int((~used).sum())
+    # dao tho (chi so tho) + dao sau han (phan that)
+    ncomp_raw, imax_raw, _ = _mesh_components(nv, Er)
+    # dao sau han: dung Ew (khong can chay lai union-find neu co san? van chay — re)
+    ncomp_w, imax_w, _ = _mesh_components(nW, Ew)
+    # phap tuyen nguoc: normal dinh trung binh / mat vs normal hinh hoc
+    gn = cr / np.maximum(np.linalg.norm(cr, axis=1, keepdims=True), 1e-30)
+    N = np.asarray(N, float)
+    if N.shape == P.shape and np.linalg.norm(N, axis=1).max() > 0:
+        fn = (N[F[:, 0]] + N[F[:, 1]] + N[F[:, 2]]) / 3.0
+        inv_normals = int((np.einsum('ij,ij->i', fn, gn) < 0).sum())
+    else:
+        inv_normals = -1  # khong co NORMAL
+    # winding: canh chung (sau han) duoc 2 mat duyet cung chieu
+    he = np.concatenate([Fw[:, [0, 1]], Fw[:, [1, 2]], Fw[:, [2, 0]]])
+    he = he[he[:, 0] != he[:, 1]]
+    _, hcnt = np.unique(he, axis=0, return_counts=True)
+    winding = int((hcnt > 1).sum())
+    # UV
+    UV = np.asarray(UV, float)
+    has_uv = np.asarray(has_uv, bool)
+    tri_has_uv = has_uv[F[:, 0]] & has_uv[F[:, 1]] & has_uv[F[:, 2]]
+    uv_missing_tris = int((~tri_has_uv).sum())
+    if tri_has_uv.any():
+        uv_out = int(((UV < -1e-4) | (UV > 1 + 1e-4)).any(axis=1)[has_uv].sum())
+        ua = UV[F_ok[:, 1]] - UV[F_ok[:, 0]]; ub = UV[F_ok[:, 2]] - UV[F_ok[:, 0]]
+        uarea = np.abs(ua[:, 0] * ub[:, 1] - ua[:, 1] * ub[:, 0]) / 2
+        tri_has_uv_ok = tri_has_uv[ok]
+        uv_zero = int(((uarea < 1e-12) & tri_has_uv_ok).sum())
+        uv_overlap_hits, uv_overlap_cand = _mesh_uv_overlap(UV, F_ok) if do_uvoverlap else (0, 0)
+    else:
+        uv_out = 0; uv_zero = 0; uv_overlap_hits, uv_overlap_cand = 0, 0
+    if texel_per_prim and len(texel_per_prim) > 1:
+        dens = [d for _, d in texel_per_prim if d > 0]
+        texel_ratio = float(max(dens) / min(dens)) if len(dens) > 1 else 1.0
+    else:
+        texel_ratio = 1.0
+    sx = _mesh_selfx(P, F_ok) if do_selfx else dict(hits=0, checked=0, candidates=0,
+                                                  sampled=False, examples=[], skipped=True,
+                                                  note='tắt bởi --no-selfx')
+    return dict(verts=int(nv), tris=int(nt), welded_verts=int(nW),
+                dup_verts=dup_verts, dup_verts_pct=round(dup_verts / max(1, nv), 4),
+                dup_verts_uv=dup_verts_uv, dup_tris=dup_tris,
+                degen=degen, degen_weld=degen_weld,
+                boundary_raw=boundary_raw, boundary_raw_pct=round(boundary_raw / max(1, n_edges_raw), 4),
+                boundary_weld=boundary_weld,
+                boundary_weld_pct=round(boundary_weld / max(1, n_edges_weld), 4),
+                nonman_raw=nonman_raw, nonman_weld=nonman_weld,
+                isolated=isolated,
+                islands_raw=int(ncomp_raw), island_max_raw=int(imax_raw),
+                islands_weld=int(ncomp_w), island_max_weld=int(imax_w),
+                inv_normals=int(inv_normals), winding=int(winding),
+                selfx=sx,
+                uv_missing_tris=uv_missing_tris, uv_out=int(uv_out), uv_zero=int(uv_zero),
+                uv_overlap=int(uv_overlap_hits), uv_overlap_candidates=int(uv_overlap_cand),
+                aspect_gt20=int(aspect_gt20), aspect_gt20_pct=round(aspect_gt20 / max(1, nt), 4),
+                aspect_gt50=int(aspect_gt50),
+                texel_ratio=round(texel_ratio, 2),
+                texel_per_prim=texel_per_prim or [],
+                time_s=round(time.time() - t0, 1))
+
+
+def _mesh_arrays_from_glb(glb):
+    """Gop tat ca primitive tam giac (mode 4) cua file thanh mang.
+    Tra (P, F, N, UV, has_uv, prims, texel_per_prim). Da goi dequantize truoc."""
+    g = glb.g
+    allP, allF, allN, allUV, allHU = [], [], [], [], []
+    prims = []; texel = []
+    voff = 0
+    for mi, m in enumerate(g.get('meshes', [])):
+        for pi, p in enumerate(m['primitives']):
+            if p.get('mode', 4) != 4:
+                continue
+            at = p['attributes']
+            if 'POSITION' not in at:
+                continue
+            P = glb.acc(at['POSITION']).astype(float)
+            if 'indices' in p:
+                F = glb.acc(p['indices']).astype(np.int64).ravel().reshape(-1, 3)
+            else:
+                F = np.arange(len(P), dtype=np.int64).reshape(-1, 3)
+            N = glb.acc(at['NORMAL']).astype(float) if 'NORMAL' in at else np.zeros_like(P)
+            if 'TEXCOORD_0' in at:
+                UV = glb.acc(at['TEXCOORD_0']).astype(float)
+                hu = np.ones(len(P), bool)
+            else:
+                UV = np.zeros((len(P), 2)); hu = np.zeros(len(P), bool)
+            v0, v1, v2 = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+            a3 = 0.5 * np.linalg.norm(np.cross(v1 - v0, v2 - v0), axis=1).sum()
+            if hu.any() and a3 > 0:
+                u0, u1, u2 = UV[F[:, 0]], UV[F[:, 1]], UV[F[:, 2]]
+                au = 0.5 * np.abs((u1[:, 0] - u0[:, 0]) * (u2[:, 1] - u0[:, 1]) -
+                                  (u1[:, 1] - u0[:, 1]) * (u2[:, 0] - u0[:, 0])).sum()
+                texel.append((m.get('name', f'mesh{mi}') + f'#{pi}', round(float(np.sqrt(au) / np.sqrt(a3)), 4)))
+            allP.append(P); allF.append(F + voff); allN.append(N); allUV.append(UV); allHU.append(hu)
+            prims.append(dict(mesh=mi, prim=pi, nverts=len(P), ntris=len(F), has_uv=bool(hu.any())))
+            voff += len(P)
+    if not allP:
+        raise SystemExit('mesh: không tìm thấy primitive tam giác nào có POSITION')
+    return (np.concatenate(allP), np.concatenate(allF), np.concatenate(allN),
+            np.concatenate(allUV), np.concatenate(allHU), prims, texel)
+
+
+def mesh_stats(path, do_selfx=True, do_uvoverlap=True):
+    """Do mesh 1 file GLB, tra dict (xem mesh_stats_arrays)."""
+    glb = GLB(path)
+    dequantize_view(glb)
+    P, F, N, UV, HU, prims, texel = _mesh_arrays_from_glb(glb)
+    height = float(np.ptp(P[:, 1])) if len(P) else 1.0
+    eps = max(1e-5 * max(1.0, height), getattr(glb, 'weld_eps_abs', 0.0))
+    st = mesh_stats_arrays(P, F, N, UV, HU, eps, do_selfx=do_selfx,
+                           do_uvoverlap=do_uvoverlap, texel_per_prim=texel)
+    st.update(file=os.path.basename(path), size=os.path.getsize(path),
+              meshes=len(glb.g.get('meshes', [])), prims=len(prims),
+              height=round(height, 4), weld_eps=eps)
+    return st
+
+
+def _mesh_verdict(v, warn, fail, higher_bad=True):
+    bad = (lambda a, b: a > b) if higher_bad else (lambda a, b: a < b)
+    return 'FAIL' if bad(v, fail) else 'WARN' if bad(v, warn) else 'PASS'
+
+
+def cmd_meshcheck(inp, json_path=None, do_selfx=True, verbose=True):
+    """Kiem mesh chi tiet 1 file, in bang + JSON. Nguong = MESH_TH
+    (giong het TH_E trong rigclaude_test.py — dong bo tay khi sua nguong)."""
+    st = mesh_stats(inp, do_selfx=do_selfx)
+    th = MESH_TH
+    rows = [
+        ('dup_verts', f"{st['dup_verts']} ({st['dup_verts_pct']:.1%})", st['dup_verts_pct'],
+         th['dup_verts_pct_warn'], th['dup_verts_pct_fail'], 'đỉnh trùng vị trí (chưa hàn)'),
+        ('dup_verts_uv', f"{st['dup_verts_uv']}", st['dup_verts_uv'],
+         th['dup_verts_uv_warn'], th['dup_verts_uv_fail'], 'đỉnh thừa thật (cùng vị trí + cùng UV)'),
+        ('dup_tris', f"{st['dup_tris']}", st['dup_tris'],
+         th['dup_tris_warn'], th['dup_tris_fail'], 'tam giác trùng (theo vị trí)'),
+        ('degen', f"{st['degen']}", st['degen'],
+         th['degen_warn'], th['degen_fail'], 'mặt suy biến (diện tích ~0)'),
+        ('degen_weld', f"{st['degen_weld']}", st['degen_weld'],
+         th['degen_weld_warn'], th['degen_weld_fail'], 'mặt sụp đổ sau khi hàn'),
+        ('boundary_raw', f"{st['boundary_raw']} ({st['boundary_raw_pct']:.1%})", st['boundary_raw'],
+         th['boundary_raw_warn'], th['boundary_raw_fail'], 'cạnh biên THÔ (chưa hàn, gồm cả UV seam)'),
+        ('boundary_weld', f"{st['boundary_weld']} ({st['boundary_weld_pct']:.1%})", st['boundary_weld_pct'],
+         th['boundary_weld_pct_warn'], th['boundary_weld_pct_fail'], 'cạnh biên SAU HÀN (lỗ hở thật)'),
+        ('nonman_raw', f"{st['nonman_raw']}", st['nonman_raw'],
+         th['nonman_raw_warn'], th['nonman_raw_fail'], 'cạnh non-manifold THÔ'),
+        ('nonman_weld', f"{st['nonman_weld']}", st['nonman_weld'],
+         th['nonman_weld_warn'], th['nonman_weld_fail'], 'cạnh non-manifold SAU HÀN'),
+        ('isolated', f"{st['isolated']}", st['isolated'],
+         th['isolated_warn'], th['isolated_fail'], 'đỉnh cô lập (không thuộc tam giác)'),
+        ('islands_raw', f"{st['islands_raw']}", st['islands_raw'],
+         th['islands_raw_warn'], th['islands_raw_fail'], 'số đảo THÔ (chưa hàn)'),
+        ('islands_weld', f"{st['islands_weld']}", st['islands_weld'],
+         th['islands_weld_warn'], th['islands_weld_fail'], 'số đảo SAU HÀN (mảnh rời thật)'),
+        ('inv_normals', f"{st['inv_normals']}", st['inv_normals'],
+         th['inv_normals_warn'], th['inv_normals_fail'], 'mặt có normal ngược hướng hình học'),
+        ('winding', f"{st['winding']}", st['winding'],
+         th['winding_warn'], th['winding_fail'], 'cạnh winding không nhất quán (sau hàn)'),
+        ('selfx', f"{st['selfx']['hits']} (đã kiểm {st['selfx']['checked']}/{st['selfx']['candidates']})",
+         st['selfx']['hits'] if st['selfx']['hits'] is not None else 0,
+         th['selfx_warn'], th['selfx_fail'], 'cặp tam giác tự cắt (xuyên > 0,5 mm)'),
+        ('uv_missing', f"{st['uv_missing_tris']}", st['uv_missing_tris'],
+         th['uv_missing_warn'], th['uv_missing_fail'], 'tam giác không có UV'),
+        ('uv_out', f"{st['uv_out']}", st['uv_out'],
+         th['uv_out_warn'], th['uv_out_fail'], 'đỉnh UV ngoài [0,1]'),
+        ('uv_zero', f"{st['uv_zero']}", st['uv_zero'],
+         th['uv_zero_warn'], th['uv_zero_fail'], 'tam giác UV diện tích 0'),
+        ('uv_overlap', f"{st['uv_overlap']}", st['uv_overlap'],
+         th['uv_overlap_warn'], th['uv_overlap_fail'], 'cặp tam giác UV chồng nhau (trừ mirror)'),
+        ('aspect', f"{st['aspect_gt20']} ({st['aspect_gt20_pct']:.2%})", st['aspect_gt20_pct'],
+         th['aspect_pct_warn'], th['aspect_pct_fail'], 'tam giác mảnh (tỉ lệ cạnh > 20)'),
+        ('texel', f"{st['texel_ratio']}", st['texel_ratio'],
+         th['texel_ratio_warn'], th['texel_ratio_fail'], 'tỉ lệ texel max/min giữa các primitive'),
+    ]
+    nf = nw = 0
+    if verbose:
+        print(f"== meshcheck {st['file']}  ({st['verts']} verts, {st['tris']} tris, "
+              f"{st['meshes']} mesh / {st['prims']} prim, cao {st['height']} m, {st['time_s']} s)")
+        for cid, val, v, w, fl, desc in rows:
+            s = _mesh_verdict(v, w, fl)
+            nf += s == 'FAIL'; nw += s == 'WARN'
+            print(f"  {s:4s} E.{cid:14s} {val:>22s}  {desc}")
+    st['verdicts'] = {cid: _mesh_verdict(v, w, fl) for cid, _, v, w, fl, _ in rows}
+    st['fails'] = nf; st['warns'] = nw
+    if verbose:
+        print(f"  -> {nf} FAIL / {nw} WARN / {len(rows) - nf - nw} PASS ({len(rows)} mục)")
+    if json_path:
+        json.dump(st, open(json_path, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        print('  JSON:', json_path)
+    return st
+
+
+def cmd_meshfix(inp, out, verbose=True):
+    """Sua mesh tren BAN SAO (khong bao gio ghi de file goc):
+    han dinh trung (weld_ids, eps = 1e-5 * cao), xoa mat suy bien sau han +
+    tam giac trung, tinh lai normal (area-weighted). Do truoc/sau bang
+    mesh_stats. Primitive co morph target hoac khong phai tam giac: bo qua.
+    File da luong tu hoa (KHR_mesh_quantization) se duoc giai luong tu ve
+    float32 khi ghi ra (file to hon, dung so)."""
+    if os.path.abspath(inp) == os.path.abspath(out):
+        raise SystemExit('meshfix: out phải khác inp (chỉ sửa trên BẢN SAO, không ghi đè file gốc)')
+    before = mesh_stats(inp, do_selfx=False, do_uvoverlap=False)
+    glb = GLB(inp)
+    dequantize_view(glb)
+    g = glb.g
+    P_all, _, _, _, _, _, _ = _mesh_arrays_from_glb(glb)
+    height = float(np.ptp(P_all[:, 1])) if len(P_all) else 1.0
+    eps = max(1e-5 * max(1.0, height), getattr(glb, 'weld_eps_abs', 0.0))
+    fixed = dict(prims_fixed=0, prims_skipped=0, verts_before=int(before['verts']),
+                 tris_before=int(before['tris']), degen_removed=0, dup_tris_removed=0,
+                 skipped_reasons=[])
+    for mi, m in enumerate(g.get('meshes', [])):
+        for pi, p in enumerate(m['primitives']):
+            if p.get('mode', 4) != 4:
+                fixed['prims_skipped'] += 1; fixed['skipped_reasons'].append(f'mesh{mi}#{pi}: không phải tam giác'); continue
+            if 'targets' in p:
+                fixed['prims_skipped'] += 1; fixed['skipped_reasons'].append(f'mesh{mi}#{pi}: có morph target'); continue
+            at = p['attributes']
+            if 'POSITION' not in at:
+                fixed['prims_skipped'] += 1; fixed['skipped_reasons'].append(f'mesh{mi}#{pi}: không có POSITION'); continue
+            P = glb.acc(at['POSITION']).astype(float)
+            if 'indices' in p:
+                F = glb.acc(p['indices']).astype(np.int64).ravel().reshape(-1, 3)
+                has_idx = True
+            else:
+                F = np.arange(len(P), dtype=np.int64).reshape(-1, 3); has_idx = False
+            inv = weld_ids(P, eps)
+            _, first_idx = np.unique(inv, return_index=True)  # dai dien dau tien moi id han
+            nW = len(first_idx)
+            F2 = inv[F]
+            good = (F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 0] != F2[:, 2])
+            fixed['degen_removed'] += int((~good).sum())
+            F2 = F2[good]
+            Fs = np.sort(F2, axis=1)
+            _, uniq_idx = np.unique(Fs, axis=0, return_index=True)
+            fixed['dup_tris_removed'] += int(len(F2) - len(uniq_idx))
+            F2 = F2[np.sort(uniq_idx)]
+            # viet lai moi attribute theo dinh dai dien (giu nguyen kieu + normalized)
+            for k, ai in list(at.items()):
+                if k == 'NORMAL':
+                    continue  # tinh lai sau
+                a = g['accessors'][ai]
+                arr = glb.acc(ai).astype(float)  # normalized -> float [0,1]/[-1,1]
+                rep = arr[first_idx]
+                ct = a['componentType']
+                if a.get('normalized'):
+                    dt = np.dtype(CT[ct]); mxv = np.iinfo(dt).max
+                    glb.set_acc(ai, np.round(rep * mxv).astype(dt), ct, normalized=True)
+                else:
+                    glb.set_acc(ai, np.ascontiguousarray(rep).astype(CT[ct]), ct)
+            # tinh lai normal: area-weighted / dinh (giong G.normals trong test)
+            Pn = P[first_idx].astype(np.float64)
+            v0, v1, v2 = Pn[F2[:, 0]], Pn[F2[:, 1]], Pn[F2[:, 2]]
+            cr = np.cross(v1 - v0, v2 - v0)
+            area = 0.5 * np.linalg.norm(cr, axis=1)
+            fn = cr / (np.linalg.norm(cr, axis=1, keepdims=True) + 1e-20)
+            vn = np.zeros_like(Pn); np.add.at(vn, F2.ravel(), np.repeat(fn * area[:, None], 3, 0))
+            vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-20
+            if 'NORMAL' in at:
+                glb.set_acc(at['NORMAL'], vn.astype(np.float32), 5126)
+            # indices
+            if has_idx:
+                ii = p['indices']
+                ct = g['accessors'][ii]['componentType']
+                if nW > 65535:
+                    ct = 5125
+                # save() can mang 2D (n,1) cho accessor SCALAR
+                glb.set_acc(ii, F2.ravel()[:, None].astype(CT[ct]), ct)
+            else:
+                p['indices'] = glb.new_acc(F2.ravel().astype(np.uint32), 5125)
+            fixed['prims_fixed'] += 1
+    total = glb.save(out, 'rigclaude meshfix (weld + dedup + recalc normals)')
+    after = mesh_stats(out, do_selfx=False, do_uvoverlap=False)
+    fixed.update(verts_after=int(after['verts']), tris_after=int(after['tris']),
+                 out=out, out_size=int(total),
+                 after_dup_verts=int(after['dup_verts']), after_dup_tris=int(after['dup_tris']),
+                 after_islands_raw=int(after['islands_raw']),
+                 after_boundary_raw=int(after['boundary_raw']),
+                 after_nonman_weld=int(after['nonman_weld']),
+                 after_winding=int(after['winding']))
+    if verbose:
+        print(f"== meshfix {os.path.basename(inp)} -> {os.path.basename(out)}  (eps hàn {eps:.2e} m)")
+        print(f"  prims sửa: {fixed['prims_fixed']}, bỏ qua: {fixed['prims_skipped']} {fixed['skipped_reasons']}")
+        print(f"  verts: {fixed['verts_before']} -> {fixed['verts_after']} "
+              f"(-{fixed['verts_before'] - fixed['verts_after']})")
+        print(f"  tris: {fixed['tris_before']} -> {fixed['tris_after']} "
+              f"(-{fixed['tris_before'] - fixed['tris_after']}: suy biến {fixed['degen_removed']}, "
+              f"trùng {fixed['dup_tris_removed']})")
+        print(f"  dup_verts: {before['dup_verts']} -> {after['dup_verts']}; "
+              f"dup_tris: {before['dup_tris']} -> {after['dup_tris']}; "
+              f"đảo thô: {before['islands_raw']} -> {after['islands_raw']}; "
+              f"cạnh biên thô: {before['boundary_raw']} -> {after['boundary_raw']}")
+        print(f"  nonmanifold (sau hàn): {before['nonman_weld']} -> {after['nonman_weld']}; "
+              f"winding: {before['winding']} -> {after['winding']}")
+        print(f"  file ra: {out} ({total} B)")
+    fixed['before'] = before; fixed['after'] = after
+    return fixed
+
+
+def cmd_meshreport(files, json_path=None, verbose=True):
+    """Bao cao mesh tong hop nhieu file: bang so sanh + JSON."""
+    rows = []
+    for f in files:
+        try:
+            st = mesh_stats(f, do_selfx=False, do_uvoverlap=False)
+            rows.append(st)
+        except SystemExit as e:
+            print(f'  mesh-report: {f}: {e}')
+    if verbose:
+        print(f"== mesh-report ({len(rows)} file, không đo self-intersection/UV-overlap — chạy meshcheck riêng nếu cần)")
+        print(f"  {'file':38s} {'verts':>7s} {'tris':>6s} {'dupV%':>6s} {'dupT':>4s} "
+              f"{'nonmanW':>7s} {'boundW':>6s} {'đảo thô':>7s} {'invN':>4s} {'wind':>4s} {'aspect%':>7s}")
+        for st in rows:
+            print(f"  {st['file'][:38]:38s} {st['verts']:7d} {st['tris']:6d} {st['dup_verts_pct']:6.1%} "
+                  f"{st['dup_tris']:4d} {st['nonman_weld']:7d} {st['boundary_weld']:6d} "
+                  f"{st['islands_raw']:7d} {st['inv_normals']:4d} {st['winding']:4d} {st['aspect_gt20_pct']:7.2%}")
+    res = dict(files=[{k: st[k] for k in ('file', 'size', 'meshes', 'prims', 'verts', 'tris',
+                                          'dup_verts', 'dup_verts_pct', 'dup_verts_uv', 'dup_tris',
+                                          'degen', 'degen_weld', 'boundary_raw', 'boundary_weld',
+                                          'boundary_weld_pct', 'nonman_raw', 'nonman_weld',
+                                          'isolated', 'islands_raw', 'islands_weld',
+                                          'inv_normals', 'winding', 'uv_missing_tris', 'uv_out',
+                                          'uv_zero', 'aspect_gt20', 'aspect_gt20_pct',
+                                          'texel_ratio')} for st in rows])
+    if json_path:
+        json.dump(res, open(json_path, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        print('  JSON:', json_path)
+    return res
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Phân tích / sửa rig / tối ưu GLB / xuất FBX')
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -2553,6 +4767,77 @@ def main(argv=None):
     th.add_argument('inp'); th.add_argument('outdir'); th.add_argument('--blender')
     rp = sub.add_parser('report', help='báo cáo phân tích đầy đủ (analyze + điểm test)')
     rp.add_argument('inp'); rp.add_argument('--json', nargs='?', const='DEFAULT'); rp.add_argument('--html', nargs='?', const='DEFAULT')
+    lf = sub.add_parser('legfix', help='đo + gợi ý sửa chân từng clip/bên (gối/cổ chân/bàn chân)')
+    lf.add_argument('inp'); lf.add_argument('--apply'); lf.add_argument('--json')
+    lc = sub.add_parser('legcompare', help='so sánh chi tiết 2 chân trái/phải (1 file) hoặc 2 file')
+    lc.add_argument('inp'); lc.add_argument('other', nargs='?'); lc.add_argument('--json')
+    fs = sub.add_parser('footslide', help='đo trượt chân từng clip × từng bên')
+    fs.add_argument('inp'); fs.add_argument('--json')
+    fp = sub.add_parser('footplant', help='đo chân chạm đất / chìm / lơ lửng từng clip × từng bên')
+    fp.add_argument('inp'); fp.add_argument('--json')
+    ga = sub.add_parser('gait', help='đo dáng đi: sải chân, nhịp, đối xứng, hông bob')
+    ga.add_argument('inp'); ga.add_argument('--json')
+    sy = sub.add_parser('symmetry', help='đo đối xứng toàn thân (nghỉ + từng clip)')
+    sy.add_argument('inp'); sy.add_argument('--json')
+    pd = sub.add_parser('pose-diff', help='so 2 tư thế: 2 file ở nghỉ, hoặc cùng 1 clip tại 1 thời điểm')
+    pd.add_argument('a'); pd.add_argument('b'); pd.add_argument('--clip'); pd.add_argument('--time', type=float, default=0.0)
+    pd.add_argument('--json')
+    bt = sub.add_parser('batch-test', help='chạy rigclaude_test hàng loạt nhiều file, bảng điểm so sánh')
+    bt.add_argument('files', nargs='+'); bt.add_argument('--json')
+    cs = sub.add_parser('clipstats', help='thống kê từng clip: hông, gối, nhấc chân, quãng chân')
+    cs.add_argument('inp'); cs.add_argument('--json')
+    bl = sub.add_parser('bonelen', help='đo xương co/giãn từng clip so với tư thế nghỉ')
+    bl.add_argument('inp'); bl.add_argument('--json')
+    af = sub.add_parser('armfix', help='đo + gợi ý sửa tay từng clip/bên (cổ tay đơ, khuỷu, vai)')
+    af.add_argument('inp'); af.add_argument('--apply'); af.add_argument('--json')
+    ac = sub.add_parser('armcompare', help='so sánh chi tiết 2 tay trái/phải')
+    ac.add_argument('inp'); ac.add_argument('--json')
+    wr = sub.add_parser('wrist', help='đo cổ tay từng clip/bên: biên độ xoắn + số key xoay Hand')
+    wr.add_argument('inp'); wr.add_argument('--json')
+    el = sub.add_parser('elbow', help='đo khuỷu từng clip/bên: gập max/biên độ/gập ngược/lệch ngang')
+    el.add_argument('inp'); el.add_argument('--json')
+    sh = sub.add_parser('shoulder', help='đo vai từng clip/bên: góc vung cánh tay + tốc độ tay')
+    sh.add_argument('inp'); sh.add_argument('--json')
+    jt = sub.add_parser('jointtravel', help='đo quãng di chuyển từng khớp × từng clip (khớp nào đơ/bận nhất)')
+    jt.add_argument('inp'); jt.add_argument('--json')
+    ip = sub.add_parser('interp', help='đo interpolation giật từng clip: pop/jerk góc lớn nhất')
+    ip.add_argument('inp'); ip.add_argument('--json')
+    cd_ = sub.add_parser('clipdiff', help='so 2 clip trong 1 file: lệch vị trí khớp khi chuyển clip (pop)')
+    cd_.add_argument('inp'); cd_.add_argument('a', nargs='?'); cd_.add_argument('b', nargs='?')
+    cd_.add_argument('--all', action='store_true'); cd_.add_argument('--json')
+
+    sm_ = sub.add_parser('smooth', help='làm mượt interpolation: trung bình trượt key xoay, đo pop/jerk trước/sau')
+    sm_.add_argument('inp'); sm_.add_argument('--apply'); sm_.add_argument('--window', type=int, default=3); sm_.add_argument('--json')
+    sc = sub.add_parser('secondary', help='đo secondary motion: dư chấn tay/chân, overshoot, lag hông-ngực')
+    sc.add_argument('inp'); sc.add_argument('--json')
+    rt = sub.add_parser('retarget-check', help='kiểm map xương trước khi retarget (phủ chuẩn Mixamo/CMU)')
+    rt.add_argument('inp'); rt.add_argument('--ref', choices=['mixamo', 'cmu'], default='mixamo'); rt.add_argument('--json')
+    pf = sub.add_parser('posfix', help='phát hiện + sửa lỗi position: Hips lệch đơn vị ×100, lật ngược, chìm đất')
+    pf.add_argument('inp'); pf.add_argument('--apply'); pf.add_argument('--json')
+    er = sub.add_parser('export-report', help='xuất báo cáo tổng hợp nhiều file (điểm test + bảng so sánh)')
+    er.add_argument('files', nargs='+'); er.add_argument('--json'); er.add_argument('--html')
+    cr = sub.add_parser('compare-rig', help='so 2 rig: xương thêm/bớt, chiều cao, tư thế nghỉ, tập clip')
+    cr.add_argument('a'); cr.add_argument('b'); cr.add_argument('--json')
+    wm = sub.add_parser('weight-map', help='bản đồ weight theo vùng cơ thể (đỉnh chiếm ưu thế, đỉnh 0 weight)')
+    wm.add_argument('inp'); wm.add_argument('--json')
+    fr = sub.add_parser('fix-report', help='đề xuất sửa theo mức độ ưu tiên P0/P1/P2 (chạy rigclaude_test)')
+    fr.add_argument('inp'); fr.add_argument('--json')
+    lf2 = sub.add_parser('loopfix', help='đo + sửa loop discontinuity: nối frame cuối về tư thế đầu clip')
+    lf2.add_argument('inp'); lf2.add_argument('--apply'); lf2.add_argument('--frames', type=int, default=5); lf2.add_argument('--json')
+    kf = sub.add_parser('keyframes', help='thống kê keyframe từng clip: mật độ, key thừa, timestamp trùng')
+    kf.add_argument('inp'); kf.add_argument('--json')
+    rm = sub.add_parser('rootmotion', help='đo root motion từng clip: Hips đi, dịch ròng, trôi, tốc độ, bob')
+    rm.add_argument('inp'); rm.add_argument('--json')
+    apen = sub.add_parser('armpen', help='đo tay xuyên thân từng clip × từng bên (mật độ đỉnh thân quanh cổ tay, cẳng tay)')
+    apen.add_argument('inp'); apen.add_argument('--json')
+    las = sub.add_parser('legasym', help='so sánh chi tiết chân trái vs phải (gối/cổ chân/nhấc/trượt/weight/dài xương)')
+    las.add_argument('inp'); las.add_argument('--json')
+    mc = sub.add_parser('meshcheck', help='kiểm mesh chi tiết: đỉnh trùng/mặt trùng/non-manifold/lỗ hở/winding/tự cắt/UV/aspect/texel')
+    mc.add_argument('inp'); mc.add_argument('--json'); mc.add_argument('--no-selfx', action='store_true')
+    mf = sub.add_parser('meshfix', help='sửa mesh trên BẢN SAO: hàn đỉnh trùng, xóa mặt suy biến/trùng, tính lại normal')
+    mf.add_argument('inp'); mf.add_argument('out'); mf.add_argument('--json')
+    mr = sub.add_parser('mesh-report', help='báo cáo mesh tổng hợp nhiều file (bảng so sánh + JSON)')
+    mr.add_argument('files', nargs='+'); mr.add_argument('--json')
     A = ap.parse_args(argv)
     ex = lambda s: [e.strip() for e in s.split(',') if e.strip()]
     if A.cmd == 'analyze':
@@ -2615,6 +4900,108 @@ def main(argv=None):
         cmd_thumb(A.inp, A.outdir, A.blender)
     elif A.cmd == 'report':
         cmd_report(A.inp, A.json, A.html)
+    elif A.cmd == 'armfix':
+        res = cmd_armfix(A.inp, A.apply)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'armcompare':
+        res = cmd_armcompare(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'wrist':
+        res = cmd_wrist(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'elbow':
+        res = cmd_elbow(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'shoulder':
+        res = cmd_shoulder(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'jointtravel':
+        res = cmd_jointtravel(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'interp':
+        res = cmd_interp(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'clipdiff':
+        res = cmd_clipdiff(A.inp, A.a, A.b, A.all)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+
+    elif A.cmd == 'legfix':
+        res = cmd_legfix(A.inp, A.apply)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'legcompare':
+        res = cmd_legcompare(A.inp, A.other)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'footslide':
+        res = cmd_footslide(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'footplant':
+        res = cmd_footplant(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'gait':
+        res = cmd_gait(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'symmetry':
+        res = cmd_symmetry(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'pose-diff':
+        res = cmd_posediff(A.a, A.b, A.clip, A.time)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'batch-test':
+        res = cmd_batchtest(A.files, A.json)
+    elif A.cmd == 'clipstats':
+        res = cmd_clipstats(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'bonelen':
+        res = cmd_bonelen(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+
+    elif A.cmd == 'smooth':
+        res = cmd_smooth(A.inp, A.apply, A.window)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'secondary':
+        res = cmd_secondary(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'retarget-check':
+        res = cmd_retargetcheck(A.inp, A.ref)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'posfix':
+        res = cmd_posfix(A.inp, A.apply)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'export-report':
+        res = cmd_exportreport(A.files, A.json, A.html)
+    elif A.cmd == 'compare-rig':
+        res = cmd_comparerig(A.a, A.b)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'weight-map':
+        res = cmd_weightmap(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'fix-report':
+        res = cmd_fixreport(A.inp, A.json)
+    elif A.cmd == 'loopfix':
+        res = cmd_loopfix(A.inp, A.apply, A.frames)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'keyframes':
+        res = cmd_keyframes(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'rootmotion':
+        res = cmd_rootmotion(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+
+    elif A.cmd == 'armpen':
+        res = cmd_armpen(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'legasym':
+        res = cmd_legasym(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+
+    elif A.cmd == 'meshcheck':
+        res = cmd_meshcheck(A.inp, A.json, do_selfx=not A.no_selfx)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'meshfix':
+        res = cmd_meshfix(A.inp, A.out)
+        if A.json: json.dump({k: v for k, v in res.items() if k not in ('before', 'after')}, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'mesh-report':
+        res = cmd_meshreport(A.files, A.json)
 
 
 if __name__ == '__main__':
