@@ -63,6 +63,12 @@ Python của Blender. Lệnh `fbx` gọi Blender ở chế độ nền.
 
   # Vòng mở rộng 5 file (2026-12-03): nhóm N/O/J/B + ext3 thật (18 luật)
   python rigclaude.py motion     in.glb [--json report.json]
+
+  # Fix Rounds (2026-12-03): sửa theo từng vòng chuyên biệt, có hoàn lại
+  python rigclaude.py fix-rounds in.glb out.glb [--rounds R1,R4,R5 | --all]
+                               [--include-warn] [--keep-regressed R1] [--fps 5]
+                               [--json report.json] [--dry-run]
+  python rigclaude.py fix-rounds --list
   python rigclaude.py bonename   in.glb [--json report.json]
   python rigclaude.py loopseam   in.glb [--json report.json]
   python rigclaude.py toescrape  in.glb [--json report.json]
@@ -1271,6 +1277,18 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
     """
     g = glb.g
     if not g.get('skins') or not g.get('animations'): return {}
+    # FIX (Fix Rounds, 2026-12-03): file luong tu hoa (KHR_mesh_quantization)
+    # co POSITION int16 tho — SkinMesh.height tra ve 65534 thay vi ~2 m nen
+    # moi nguong theo H deu sai (R12 khong bao gio kich hoat drift 0,57 m
+    # vi nguong thanh 1310 m; plant khoa chan moi frame vi dai khoa tinh
+    # theo H sai; collide dung lbs() tron ma tran met voi P tho nen khong
+    # thay xuyen). Giai luong tu ve met TRUOC khi dung SkinMesh (giong
+    # rigclaude_test.run()); khong doi gi voi file khong luong tu hoa.
+    # KHONG go khai bao KHR_mesh_quantization khoi extensionsUsed: NORMAL
+    # van la BYTE (5120) — chi hop le khi extension con khai bao (bang
+    # ALLOWED_Q cua bo test); go di se sinh S.MESH_PRIMITIVE_ATTRIBUTE_
+    # INVALID_TYPE moi (file fix chung giu nguyen khai bao va S.valid PASS).
+    dequantize_view(glb)
     rig = Rig(glb); sm = SkinMesh(glb); H = sm.height; nJ = len(rig.joints)
     roles = map_roles(rig.names); J = rig.joints
     W0 = np.stack([rig.world(j, {}, {}) for j in J])
@@ -5108,6 +5126,16 @@ def cmd_meshfix(inp, out, verbose=True):
                 if a.get('normalized'):
                     dt = np.dtype(CT[ct]); mxv = np.iinfo(dt).max
                     glb.set_acc(ai, np.round(rep * mxv).astype(dt), ct, normalized=True)
+                elif ai in glb.over and glb.over[ai][0].dtype == np.float32 and ct != 5126:
+                    # FIX (Fix Rounds R13, 2026-12-03): attribute da duoc GIAI
+                    # LUONG TU ve float32 boi dequantize_view (vd POSITION
+                    # int16 KHR_mesh_quantization -> met). Ep float ve kieu
+                    # int goc se cat thanh 0/1, lam hong toan bo mesh (moi
+                    # tam giac dien tich 0, bo test crash o G.texel). Theo
+                    # dung docstring ham nay: file luong tu hoa duoc giai
+                    # ve float32 (file to hon).
+                    glb.set_acc(ai, np.ascontiguousarray(rep).astype(np.float32), 5126)
+                    a.pop('extensions', None)
                 else:
                     glb.set_acc(ai, np.ascontiguousarray(rep).astype(CT[ct]), ct)
             # tinh lai normal: area-weighted / dinh (giong G.normals trong test)
@@ -5131,6 +5159,17 @@ def cmd_meshfix(inp, out, verbose=True):
             else:
                 p['indices'] = glb.new_acc(F2.ravel().astype(np.uint32), 5125)
             fixed['prims_fixed'] += 1
+    # POSITION da giai luong tu ve float32 o tren -> KHR_mesh_quantization
+    # khong con accessor nao dung nua: bo khoi danh sach extension (keo
+    # validator bao extension du thua). (Kiem qua glb.over vi set_acc chi
+    # ghi override, khong cap nhat componentType trong dict accessor.)
+    if any(p['attributes']['POSITION'] in glb.over
+           and glb.over[p['attributes']['POSITION']][0].dtype == np.float32
+           for m in g.get('meshes', []) for p in m['primitives']
+           if 'POSITION' in p['attributes']):
+        for key in ('extensionsUsed', 'extensionsRequired'):
+            if 'KHR_mesh_quantization' in g.get(key, []):
+                g[key] = [e for e in g[key] if e != 'KHR_mesh_quantization']
     total = glb.save(out, 'rigclaude meshfix (weld + dedup + recalc normals)')
     after = mesh_stats(out, do_selfx=False, do_uvoverlap=False)
     fixed.update(verts_after=int(after['verts']), tris_after=int(after['tris']),
@@ -5908,6 +5947,18 @@ def main(argv=None):
     pc.add_argument('inp'); pc.add_argument('--json')
     st = sub.add_parser('stress', help='6 pose cực đoan QA_Stress + đo biến dạng mesh (blender-skills stress_poses.py)')
     st.add_argument('inp'); st.add_argument('--json')
+    fr_ = sub.add_parser('fix-rounds', help='sửa GLB theo từng vòng chuyên biệt (đo -> sửa -> đo lại -> hoàn lại nếu hồi quy)')
+    fr_.add_argument('inp', nargs='?'); fr_.add_argument('out', nargs='?')
+    fr_.add_argument('--list', action='store_true', help='liệt kê 14 vòng rồi thoát')
+    fr_.add_argument('--rounds', help='chỉ chạy các vòng này, vd --rounds R1,R4,R5')
+    fr_.add_argument('--all', action='store_true', help='chạy cả 14 vòng')
+    fr_.add_argument('--include-warn', action='store_true', help='vào vòng cả khi luật mục tiêu chỉ WARN (mặc định: chỉ FAIL)')
+    fr_.add_argument('--keep-regressed', default='', help='giữ vòng dù hồi quy nhẹ, vd --keep-regressed R1 (ghi rõ vào báo cáo)')
+    fr_.add_argument('--fps', type=int, default=5, help='fps đo test (mặc định 5)')
+    fr_.add_argument('--report', dest='report', default=None, help='ghi báo cáo JSON')
+    fr_.add_argument('--json', dest='json', default=None, help='ghi báo cáo JSON (giống --report)')
+    fr_.add_argument('--keep-intermediate', action='store_true', help='giữ file GLB sau từng vòng (<out>.R1.glb, ...)')
+    fr_.add_argument('--dry-run', action='store_true', help='chỉ đo + báo vòng nào sẽ chạy, không sửa file')
     A = ap.parse_args(argv)
     ex = lambda s: [e.strip() for e in s.split(',') if e.strip()]
     if A.cmd == 'analyze':
@@ -6093,6 +6144,22 @@ def main(argv=None):
         cmd_propclear(A.inp, A.json)
     elif A.cmd == 'stress':
         cmd_stress(A.inp, A.json)
+    elif A.cmd == 'fix-rounds':
+        # Lazy import (tranh vong tron: rigclaude_fix_rounds import rigclaude).
+        import rigclaude_fix_rounds as _fr
+        if A.list:
+            _fr.print_list()
+        else:
+            if not A.inp or not A.out:
+                raise SystemExit('fix-rounds: cần IN.glb OUT.glb (hoặc --list)')
+            _rep, _code = _fr.run_rounds(
+                A.inp, A.out,
+                round_ids=[r.strip() for r in A.rounds.split(',') if r.strip()] if A.rounds else None,
+                all_rounds=A.all, include_warn=A.include_warn,
+                keep_regressed=[r.strip() for r in A.keep_regressed.split(',') if r.strip()],
+                fps=A.fps, report_path=A.report or A.json,
+                keep_intermediate=A.keep_intermediate, dry_run=A.dry_run)
+            raise SystemExit(_code)
 
 
 if __name__ == '__main__':

@@ -223,6 +223,24 @@ thật, ví dụ `python3 rigclaude.py fix file.glb file_fixed.glb`,
 `armfix`, `gait`, `smooth --apply`. Copy lệnh rồi chạy trên máy có Python,
 hoặc gửi file GLB cho Muse chạy hộ (xem `RigPython.html` — mục 10).
 
+**Fix Rounds — sửa theo từng vòng chuyên biệt (CLI, 2026-12-03, engine v1.1, chưa đẩy):**
+lệnh mới `python3 rigclaude.py fix-rounds in.glb out.glb [--rounds R1,R4,R5 | --all]`
+(xem `docs/FIX-ROUNDS.md`): mỗi vòng chỉ sửa 1 loại lỗi, đo lại bằng bộ test
+đầy đủ sau mỗi vòng, vòng nào sinh FAIL mới hoặc làm nhóm tụt > 5 điểm thì
+tự hoàn lại vòng đó. `--list` liệt kê 14 vòng; `--dry-run` chỉ đo + báo vòng
+nào sẽ chạy. Khác `fix` chung ở chỗ `fix` sửa một lượt tất cả, không kiểm hồi
+quy. V1.1 sửa nguyên nhân gốc khiến 0/14 vòng được giữ ở 2A: dequantize file
+KHR_mesh_quantization trước khi sửa (trước đây đo sai chiều cao 65.534 m),
+`_write_clip` chỉ ghi kênh đổi thật (hết phạt P1 −12 vô cớ), miễn veto tụt
+nhóm cho nhóm micro (weight 0.01), sửa crash R3 + guard `IndexError` ở
+`G.texel`. Trên HT2 v2.1 (baseline 88/68), `--all` cuối: **88/69 — mục tiêu
+≥ 70 KHÔNG ĐẠT, thiếu 1 điểm** (R12 + R7 giữ được nhưng cải thiện chồng lấn
+nhau; R1 bị chặn bởi `Q.hand_jitter` 20,4 mm). R4/R5/R8/R13/R14 hoàn lại có
+lý do, R3/R9/R10 không tác dụng, R11 mitten không sửa ngón — xem bảng thật
+ở `docs/FIX-ROUNDS.md` §9.4. UI checkbox từng vòng trong
+`RigPython.html` do đội UI làm riêng (đang làm song song) — trang
+`phân tích.html` này chỉ chẩn đoán, không thêm UI sửa ở đây.
+
 ## 07 — Báo cáo + lịch sử
 
 - **Xuất báo cáo HTML**: 1 file duy nhất, mở offline được, CSS inline: điểm

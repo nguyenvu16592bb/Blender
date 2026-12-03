@@ -2763,9 +2763,16 @@ def check_geometry(glb, sm, rig, R, roles):
         # mật độ texel: độ lệch chuẩn log(uv_area/area)
         ok = (area > 1e-12) & (uarea > 1e-14)
         dens = np.log(np.sqrt(uarea[ok] / area[ok]))
-        spread = float(np.percentile(dens, 95) - np.percentile(dens, 5))
-        R.add('G.texel', G, 'Độ đều mật độ texel (p95−p5, log)', 'PASS' if spread < 2.3 else 'WARN', f'{spread:.2f}',
-              '>2.3 nghĩa là có vùng nét gấp 10 lần vùng khác')
+        # FIX (Fix Rounds, 2026-12-03): neu khong co tam giac nao do duoc
+        # (vd sau meshfix: toan bo UV/dien tich bang 0) thi dens rong va
+        # np.percentile crash IndexError, sap ca lan chay — ghi INFO thay vi crash.
+        if len(dens) == 0:
+            R.add('G.texel', G, 'Độ đều mật độ texel (p95−p5, log)', 'INFO', 'không đo được',
+                  'không có tam giác nào có cả diện tích world và UV > 0')
+        else:
+            spread = float(np.percentile(dens, 95) - np.percentile(dens, 5))
+            R.add('G.texel', G, 'Độ đều mật độ texel (p95−p5, log)', 'PASS' if spread < 2.3 else 'WARN', f'{spread:.2f}',
+                  '>2.3 nghĩa là có vùng nét gấp 10 lần vùng khác')
         # mật độ texel TUYỆT ĐỐI (px/m, ext2): sqrt(uv_area × W×H / world_area),
         # trung vị có trọng số theo diện tích. Kích thước texture đọc từ header
         # JPEG/PNG/WebP (rc.image_px_size, không giải nén pixel).

@@ -67,6 +67,8 @@ td.num,th.num{text-align:right;font-family:var(--mono)}
 #dropZone{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--muted);margin:12px 0}
 #fixProgWrap{height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
 #fixProgBar{height:100%;width:0%;background:var(--acc2);transition:width .3s}
+#frProgWrap{height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+#frProgBar{height:100%;width:0%;background:var(--acc2);transition:width .3s}
 .modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto}
 .modalOverlay.open{display:flex}
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:640px;width:100%;padding:20px 22px}
@@ -93,6 +95,7 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
   <a href="#test"><small>03</small>Auto Test Pro</a>
   <a href="#diag"><small>04</small>Chẩn đoán tự động</a>
   <a href="#fixloop"><small>05</small>Vòng lặp sửa → test lại</a>
+  <a href="#fixrounds"><small>05b</small>Fix Rounds — sửa từng vòng</a>
   <a href="#report"><small>06</small>Đọc report JSON</a>
   <a href="#history"><small>07</small>Lịch sử vòng lặp</a>
   <a href="#apg"><small>08</small>Auto Test Pro Gen AI</a>
@@ -123,7 +126,7 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
     <button id="btnRetryPy">Thử tải lại file .py</button>
     <button id="btnRetryAll">Nạp lại toàn bộ (Pyodide + .py)</button>
   </p>
-  <div class="note">Dự phòng — nạp file .py bằng tay (khi fetch tương đối bị chặn): chọn đúng 9 file rồi bấm "Nạp file đã chọn". Trang dùng <code>FS.writeFile + import</code> (bắt buộc: chạy <code>exec()</code> thô sẽ lỗi <code>NameError: __file__</code> ở <code>rigclaude_test.py</code>).</div>
+  <div class="note">Dự phòng — nạp file .py bằng tay (khi fetch tương đối bị chặn): chọn đúng 10 file rồi bấm "Nạp file đã chọn". Trang dùng <code>FS.writeFile + import</code> (bắt buộc: chạy <code>exec()</code> thô sẽ lỗi <code>NameError: __file__</code> ở <code>rigclaude_test.py</code>).</div>
   <p>
     <label class="why">rigclaude.py <input type="file" id="manualRc" accept=".py,text/x-python"></label><br>
     <label class="why">rigclaude_test.py <input type="file" id="manualTest" accept=".py,text/x-python"></label><br>
@@ -134,6 +137,7 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
     <label class="why">rigclaude_test_ext5.py <input type="file" id="manualExt5" accept=".py,text/x-python"></label><br>
     <label class="why">rigclaude_test_ext6.py <input type="file" id="manualExt6" accept=".py,text/x-python"></label><br>
     <label class="why">rigclaude_test_ext7.py <input type="file" id="manualExt7" accept=".py,text/x-python"></label><br>
+    <label class="why">rigclaude_fix_rounds.py <input type="file" id="manualFr" accept=".py,text/x-python"></label><br>
     <button id="btnManualPy" style="margin-top:8px">Nạp file .py đã chọn</button>
     <span id="manualMsg" class="why"></span>
   </p>
@@ -157,7 +161,7 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
 <!-- 03 -->
 <section id="test">
   <h2><small>03</small>Auto Test Pro — chẩn đoán tự động</h2>
-  <p class="lead">Chạy toàn bộ 43 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH/PH của <code>rigclaude_test.py</code> trên file đang nạp. File boss1 v4 mất khoảng <b>5,3 phút</b> cho 5 nhóm cũ trong trình duyệt (chậm ~5× so với chạy Python trên máy); 16 nhóm mới L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B chạy thêm sau nhóm X, rồi 14 nhóm ext/ext2 (S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2) + 4 nhóm mới VR/KF/VH/PH (ext4/ext5/ext6/ext7) chạy cuối cùng. Trên máy (CPython): Hòa Thượng 2 (15 clip) hết ~82 s cho đủ 21 nhóm (fps 15, không render ảnh; đo thật trên file 15 clip — vòng 5: 81,6 s; 25 nhóm đợt 2 chưa đo lại thời gian trên file 15 clip) — trong trình duyệt sẽ lâu hơn khoảng 5×. Thanh tiến độ hiện nhóm đang chạy, số mục đã xong và thời gian đã trôi; nút Hủy dừng thật sau khi nhóm đang chạy xong. (Bản trình duyệt nạp đủ 9 file .py — ext/ext2/ext3/ext4/ext5/ext6/ext7 — nên chạy đủ 43 nhóm / 718 luật; nếu thiếu file ext nào, nhóm đó chỉ ghi INFO 'không có file' và các nhóm còn lại vẫn chạy.)</p>
+  <p class="lead">Chạy toàn bộ 43 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH/PH của <code>rigclaude_test.py</code> trên file đang nạp. File boss1 v4 mất khoảng <b>5,3 phút</b> cho 5 nhóm cũ trong trình duyệt (chậm ~5× so với chạy Python trên máy); 16 nhóm mới L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B chạy thêm sau nhóm X, rồi 14 nhóm ext/ext2 (S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2) + 4 nhóm mới VR/KF/VH/PH (ext4/ext5/ext6/ext7) chạy cuối cùng. Trên máy (CPython): Hòa Thượng 2 (15 clip) hết ~82 s cho đủ 21 nhóm (fps 15, không render ảnh; đo thật trên file 15 clip — vòng 5: 81,6 s; 25 nhóm đợt 2 chưa đo lại thời gian trên file 15 clip) — trong trình duyệt sẽ lâu hơn khoảng 5×. Thanh tiến độ hiện nhóm đang chạy, số mục đã xong và thời gian đã trôi; nút Hủy dừng thật sau khi nhóm đang chạy xong. (Bản trình duyệt nạp đủ 10 file .py — ext/ext2/ext3/ext4/ext5/ext6/ext7 + rigclaude_fix_rounds.py — nên chạy đủ 43 nhóm / 718 luật; nếu thiếu file ext nào, nhóm đó chỉ ghi INFO 'không có file' và các nhóm còn lại vẫn chạy.)</p>
   <p>
     <button class="primary" id="btnRun">▶ Chạy Auto Test Pro (đủ 43 nhóm)</button>
     <button class="danger" id="btnCancel" disabled>Hủy (dừng sau nhóm đang chạy)</button>
@@ -236,6 +240,42 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
 <tr><td><code>propclear</code></td><td>Đo prop-clearance: vật cầm tay cắm đất / xuyên thân (ext2 — vòng 6)</td><td><code>propclear [--json JSON] inp</code></td><td><code>python3 rigclaude.py propclear boss1_rigged_v4_fixed.glb --json propclear.json</code><br><button class="copy" data-copy="python3 rigclaude.py propclear boss1_rigged_v4_fixed.glb --json propclear.json">Copy</button></td></tr><tr><td><code>stress</code></td><td>6 pose cực đoan QA_Stress (blender-skills) + đo biến dạng mesh từng pose: giãn TB/p99.9, mất thể tích, co vùng (vòng 7 — fix4 f50 giãn TB 23,9%, p99.9 1576%; boss1 f40 14,5%)</td><td><code>stress [--json JSON] inp</code></td><td><code>python3 rigclaude.py stress boss1_rigged_v4_fixed.glb --json stress.json</code><br><button class="copy" data-copy="python3 rigclaude.py stress boss1_rigged_v4_fixed.glb --json stress.json">Copy</button></td></tr></table></div><h3>Bộ tạo lệnh</h3><p class="why">Chọn lệnh, gõ tên file GLB của bạn — trang sinh đúng lệnh để chạy trên máy (Python + numpy, xem mục 09).</p><p><label class="why">Lệnh <select id="cmdPick"><option value="analyze">analyze</option><option value="fix">fix</option><option value="optimize">optimize</option><option value="fbx">fbx</option><option value="all">all</option><option value="diff">diff</option><option value="clean">clean</option><option value="split">split</option><option value="merge">merge</option><option value="rename">rename</option><option value="rescale">rescale</option><option value="recenter">recenter</option><option value="mirror">mirror</option><option value="lod">lod</option><option value="validate-fbx">validate-fbx</option><option value="thumb">thumb</option><option value="report">report</option><option value="legfix">legfix</option><option value="legcompare">legcompare</option><option value="footslide">footslide</option><option value="footplant">footplant</option><option value="gait">gait</option><option value="symmetry">symmetry</option><option value="pose-diff">pose-diff</option><option value="batch-test">batch-test</option><option value="clipstats">clipstats</option><option value="bonelen">bonelen</option><option value="armfix">armfix</option><option value="armcompare">armcompare</option><option value="wrist">wrist</option><option value="elbow">elbow</option><option value="shoulder">shoulder</option><option value="jointtravel">jointtravel</option><option value="interp">interp</option><option value="clipdiff">clipdiff</option><option value="smooth">smooth</option><option value="secondary">secondary</option><option value="retarget-check">retarget-check</option><option value="posfix">posfix</option><option value="export-report">export-report</option><option value="compare-rig">compare-rig</option><option value="weight-map">weight-map</option><option value="fix-report">fix-report</option><option value="loopfix">loopfix</option><option value="keyframes">keyframes</option><option value="rootmotion">rootmotion</option><option value="armpen">armpen</option><option value="legasym">legasym</option><option value="meshcheck">meshcheck</option><option value="meshfix">meshfix</option><option value="mesh-report">mesh-report</option><option value="motion">motion</option><option value="bonename">bonename</option><option value="loopseam">loopseam</option><option value="toescrape">toescrape</option><option value="propclear">propclear</option><option value="stress">stress</option></select></label> <label class="why">File GLB <input id="cmdFile" value="boss1_rigged_v4_fixed.glb" size="34"></label> <button id="btnGenCmd">Sinh lệnh</button></p><pre id="cmdOut">python3 rigclaude.py analyze boss1_rigged_v4_fixed.glb --json report.json</pre><p><button class="copy" data-copy-target="cmdOut">Copy lệnh đã sinh</button></p>
   <h3>So sánh trước / sau</h3>
   <div id="compareTable"><p class="why">Cần ít nhất 2 lần test trên cùng một model (lần trước + lần sau khi sửa) mới hiện bảng so sánh.</p></div>
+</section>
+
+<!-- 05b -->
+<section id="fixrounds">
+  <h2><small>05b</small>Fix Rounds — sửa theo vòng chuyên biệt</h2>
+  <p class="lead">Mỗi vòng chỉ sửa <b>1 loại lỗi</b>, chạy đúng 4 bước <b>đo → sửa → kiểm (đủ 718 luật) → báo cáo</b>; vòng nào gây hồi quy thì <b>hoàn lại vòng đó</b>, các vòng khác vẫn giữ. Khác với fix chung ở mục 05 (sửa một lượt, không kiểm hồi quy): trên Hòa Thượng 2 4-clip v2.1, fix chung sửa được tay xuyên thân (nhóm Y 0 → 70) nhưng sinh 11 FAIL mới và làm <code>V.pop_max</code> tệ hơn 40,9° → 74,0° — bảng dưới đây hiện rõ từng vòng sửa được gì và hồi quy nào. Chi tiết thiết kế: <a href="docs/FIX-ROUNDS.md">docs/FIX-ROUNDS.md</a>. Thứ tự chạy mặc định: R14 → R13 → R9 → R12 → R4 → R5 → R1 → R2 → R3 → R6 → R7 → R8 → R10 (R11 chạy bất cứ lúc nào) — engine chạy theo thứ tự này, không theo thứ tự tick.</p>
+  <div class="note warn" id="frEngineStatus">Đang chờ Pyodide + file .py ở mục 01 nạp xong mới biết engine Fix Rounds có sẵn không.</div>
+  <p class="why">Fix chung (cũ, mục 05) — sửa một lượt, không kiểm hồi quy. Fix Rounds (mới, mục này) — sửa từng vòng, có hoàn lại khi hồi quy. Giữ cả 2 đường; chưa gộp (FIX-ROUNDS.md §8 Q7).</p>
+  <h3>Chọn vòng để chạy</h3>
+  <p>
+    <button id="btnFrAll">Bật tất cả</button>
+    <button id="btnFrNone">Tắt tất cả</button>
+    <label class="why" style="margin-left:8px"><input type="checkbox" id="frIncludeWarn"> Sửa cả WARN (mặc định chỉ vào vòng khi luật mục tiêu FAIL)</label>
+  </p>
+  <div id="frRounds"><p class="why">Đang chuẩn bị danh sách 14 vòng…</p></div>
+  <p>
+    <button class="primary" id="btnFrRunSelected" disabled>▶ Chạy vòng đã chọn</button>
+    <button class="primary" id="btnFrRunAuto" disabled>▶ Chạy auto (vòng nào có luật FAIL thì chạy)</button>
+    <button id="btnFrRunAll" disabled>▶ Chạy tất cả 14 vòng</button>
+    <button class="danger" id="btnFrCancel" disabled>Hủy (dừng sau vòng hiện tại)</button>
+  </p>
+  <p class="why">Hủy có hiệu lực <b>sau khi vòng hiện tại xong</b> — Pyodide chạy trên luồng chính nên không ngắt an toàn được giữa câu lệnh Python đang chạy (FIX-ROUNDS.md §6 Q3). Khi hủy, engine dừng sau vòng hiện tại, giữ bản sau vòng cuối đã xong, báo cáo ghi rõ hủy sau vòng nào.</p>
+  <div id="frProgWrap"><div id="frProgBar"></div></div>
+  <p class="why" id="frProgText">Chưa chạy Fix Rounds. Cần file GLB (mục 02) + engine Fix Rounds sẵn sàng (xem trạng thái trên). Nên chạy Auto Test Pro (mục 03) trước để biết vòng nào có luật FAIL.</p>
+  <p class="why" id="frElapsed"></p>
+  <h3>Báo cáo từng vòng (trước / sau)</h3>
+  <div id="frReport"><p class="why">Chưa có báo cáo — chạy xong 1 vòng là bảng hiện ngay vòng đó (không đợi chạy hết).</p></div>
+  <h3>Tải file đã sửa + lệnh CLI tương đương</h3>
+  <p>
+    <button id="btnFrDownload">⬇ Tải GLB đã sửa (Fix Rounds)</button>
+    <button id="btnFrRetest">Nạp file đã sửa vào mục 02 và chạy test lại</button>
+  </p>
+  <p class="why" id="frExportState">Chưa có file đã sửa từ Fix Rounds — chạy xong ít nhất 1 vòng mới có file để tải (hậu tố <code>_fixrounds.glb</code>).</p>
+  <pre id="frCli">python3 scripts/rigclaude.py fix-rounds file.glb file_fixrounds.glb --rounds R1,R4,R5 --report file_fixrounds_fixrounds.json</pre>
+  <p><button class="copy" data-copy-target="frCli">Copy lệnh CLI</button></p>
+  <p class="why">Giới hạn nói thật (FIX-ROUNDS.md §6): R11 chỉ là cổng kiểm — rig mitten (không có xương ngón, vd Hòa Thượng 2) thì vòng báo "không sửa được" và bỏ qua, không bịa xương ngón. 4 luật false positive đang mở (<code>GEN_3A_forearm_twist</code>, <code>GEN_3A_bake_check</code>, <code>GEN_AS_com_height_guard</code>, <code>root_on_rails</code>) không dùng làm luật vào vòng và không tính là hồi quy. Vải/áo xuyên thân không có vòng sửa (cần mô phỏng vải); nếu R1 làm tệ đi thì R1 bị hoàn lại. File tải về là GLB do Python ghi (cùng cách xuất như mục 05), kiểm magic <code>glTF</code> trước khi hiện nút tải; FBX vẫn cần Blender thật — xem mục 05.</p>
 </section>
 
 <!-- 06 -->
@@ -390,8 +430,8 @@ function renderPySteps(){
   }).join('');
 }
 function renderPyFiles(){
-  $('pyFiles').innerHTML = ['rigclaude.py','rigclaude_test.py','rigclaude_test_ext.py','rigclaude_test_ext2.py','rigclaude_test_ext3.py','rigclaude_test_ext4.py','rigclaude_test_ext5.py','rigclaude_test_ext6.py','rigclaude_test_ext7.py'].map(f=>{
-    const id = {'rigclaude.py':'pf-rc','rigclaude_test.py':'pf-rt','rigclaude_test_ext.py':'pf-e1','rigclaude_test_ext2.py':'pf-e2','rigclaude_test_ext3.py':'pf-e3','rigclaude_test_ext4.py':'pf-e4','rigclaude_test_ext5.py':'pf-e5','rigclaude_test_ext6.py':'pf-e6','rigclaude_test_ext7.py':'pf-e7'}[f];
+  $('pyFiles').innerHTML = ['rigclaude.py','rigclaude_test.py','rigclaude_test_ext.py','rigclaude_test_ext2.py','rigclaude_test_ext3.py','rigclaude_test_ext4.py','rigclaude_test_ext5.py','rigclaude_test_ext6.py','rigclaude_test_ext7.py','rigclaude_fix_rounds.py'].map(f=>{
+    const id = {'rigclaude.py':'pf-rc','rigclaude_test.py':'pf-rt','rigclaude_test_ext.py':'pf-e1','rigclaude_test_ext2.py':'pf-e2','rigclaude_test_ext3.py':'pf-e3','rigclaude_test_ext4.py':'pf-e4','rigclaude_test_ext5.py':'pf-e5','rigclaude_test_ext6.py':'pf-e6','rigclaude_test_ext7.py':'pf-e7','rigclaude_fix_rounds.py':'pf-fr'}[f];
     return `<div class="step wait" id="${id}"><span class="dot"></span><div><b>${f}</b><div class="sub">Chưa nạp — tự fetch từ scripts/${f}</div></div></div>`;
   }).join('');
 }
@@ -572,6 +612,82 @@ def _rc_result():
     return json.dumps({'report': rep, 'images': R.images, 'meta': R.meta}, ensure_ascii=False)
 `;
 
+/* ---- Fix Rounds driver (docs/FIX-ROUNDS.md §4.2) ----
+   UI goi dung API THUC TE cua module scripts/rigclaude_fix_rounds.py:
+   FixRound / ROUNDS (du 14 vong), measure(path, fps=5),
+   apply_round(work_path, rnd, before, opts) -> (RoundResult dict, after_measure).
+   CHU Y: khong phai ban phac thao (glb, round, ctx) trong §4.2 — goi sai
+   kieu do se TypeError (thieu 'opts') va moi vong deu loi (sua 2026-12-03,
+   chặng kiem chung 3). Engine tu snapshot + hoan lai file tai cho nen UI
+   KHONG duoc ghi de /fr_current.glb bang GLB object cu (se xoa mat fix).
+   Moi vong chay dung 1 lan goi apply_round (do -> sua -> kiem -> bao cao +
+   hoan lai neu hoi quy, theo §3.4). _fr_prev giu measure cua ban hien tai
+   de vong sau khoi do lai baseline (giong run_rounds ben CLI). */
+let fixRoundsReady = false, fixRoundsInfo = null;
+const FR_DRIVER_PY = `
+import json as _fr_json, dataclasses as _fr_dc
+def _fr_conv(x):
+    if _fr_dc.is_dataclass(x):
+        return _fr_conv(_fr_dc.asdict(x))
+    if isinstance(x, dict):
+        return {str(k): _fr_conv(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_fr_conv(v) for v in x]
+    if isinstance(x, (str, int, float, bool)) or x is None:
+        return x
+    if hasattr(x, '__dict__'):
+        return _fr_conv(vars(x))
+    return str(x)
+def _fr_probe():
+    try:
+        import rigclaude_fix_rounds as _fr
+    except Exception as e:
+        return _fr_json.dumps({'ok': False, 'error': str(e)})
+    out = {'ok': True, 'has_ROUNDS': hasattr(_fr, 'ROUNDS'), 'has_measure': hasattr(_fr, 'measure'),
+           'has_apply_round': hasattr(_fr, 'apply_round'), 'has_run_rounds': hasattr(_fr, 'run_rounds'),
+           'has_list_rounds': hasattr(_fr, 'list_rounds'), 'round_ids': [],
+           'apply_round_params': [], 'apply_round_sig_ok': False}
+    try:
+        import inspect as _fr_insp
+        out['apply_round_params'] = list(_fr_insp.signature(_fr.apply_round).parameters)
+        out['apply_round_sig_ok'] = out['apply_round_params'] == ['work_path', 'rnd', 'before', 'opts']
+    except Exception as e:
+        out['apply_round_sig_error'] = str(e)
+    try:
+        r = _fr.ROUNDS
+        out['round_ids'] = sorted(r.keys()) if hasattr(r, 'keys') else [x.id for x in r]
+    except Exception as e:
+        out['round_ids_error'] = str(e)
+    return _fr_json.dumps(out)
+def _fr_start():
+    import rigclaude_fix_rounds as _fr, shutil
+    shutil.copyfile('/input.glb', '/fr_current.glb')
+    base = _fr.measure('/input.glb', fps=5)
+    globals()['_fr_prev'] = base
+    return _fr_json.dumps(_fr_conv(base))
+def _fr_round(round_id, include_warn):
+    import rigclaude_fix_rounds as _fr
+    rnd = _fr.ROUNDS[round_id]
+    before = globals().get('_fr_prev')
+    if before is None:
+        before = _fr.measure('/fr_current.glb', fps=5)
+    opts = {'fps': 5, 'include_warn': bool(include_warn)}
+    res, after = _fr.apply_round('/fr_current.glb', rnd, before, opts)
+    globals()['_fr_prev'] = after
+    d = _fr_conv(res)
+    if not isinstance(d, dict):
+        d = {'round_id': round_id, 'status': 'error', 'reason': 'apply_round tra ve kieu khong phai dict: ' + str(type(res))}
+    # Engine da tu snapshot + hoan lai /fr_current.glb tai cho (§3.4):
+    # kept -> file la ban da sua; rolled_back/skipped -> file giu nguyen.
+    d['round_id'] = round_id
+    return _fr_json.dumps(d)
+def _fr_finish():
+    import rigclaude_fix_rounds as _fr, shutil
+    shutil.copyfile('/fr_current.glb', '/output_fixrounds.glb')
+    fin = _fr.measure('/fr_current.glb', fps=5)
+    return _fr_json.dumps(_fr_conv(fin))
+`;
+
 async function initPyodide(){
   if(pyLoading) return; pyLoading = true; pyReady = false;
   renderPySteps(); renderPyFiles();
@@ -609,6 +725,22 @@ async function importPyModules(){
   await pyodide.runPythonAsync('import rigclaude');
   await pyodide.runPythonAsync('import rigclaude_test');
   await pyodide.runPythonAsync(DRIVER_PY);
+  await pyodide.runPythonAsync(FR_DRIVER_PY);
+  // Engine Fix Rounds la tuy chon o buoc import: thieu file thi chi tat Fix Rounds,
+  // khong duoc lam hong test/sua chung (pyReady van bat theo cac file test o autoLoadPyFiles).
+  try{
+    const probe = JSON.parse(await pyodide.runPythonAsync('_fr_probe()'));
+    if(probe.ok && probe.apply_round_sig_ok === false){
+      probe.ok = false;
+      probe.error = 'apply_round() sai chữ ký (cần (work_path, rnd, before, opts), thấy (' + (probe.apply_round_params || []).join(', ') + ')) — UI không gọi được engine';
+    }
+    fixRoundsReady = !!probe.ok && !!probe.has_ROUNDS && !!probe.has_measure && !!probe.has_apply_round && probe.apply_round_sig_ok !== false;
+    fixRoundsInfo = probe;
+  }catch(e){
+    fixRoundsReady = false;
+    fixRoundsInfo = {ok: false, error: String(e && e.message ? e.message : e)};
+  }
+  updateFrEngineStatus();
 }
 function headerLines(code){
   return code.split('\n').slice(0, 4).filter(l=>l.trim().startsWith('#')).slice(0,3).join(' ');
@@ -623,7 +755,8 @@ async function autoLoadPyFiles(){
     {file:'rigclaude_test_ext4.py', id:'pf-e4'},
     {file:'rigclaude_test_ext5.py', id:'pf-e5'},
     {file:'rigclaude_test_ext6.py', id:'pf-e6'},
-    {file:'rigclaude_test_ext7.py', id:'pf-e7'}
+    {file:'rigclaude_test_ext7.py', id:'pf-e7'},
+    {file:'rigclaude_fix_rounds.py', id:'pf-fr'}
   ];
   const loaded = {};
   for(const j of jobs){
@@ -640,38 +773,48 @@ async function autoLoadPyFiles(){
       setStep(j.id,'err',j.file,'LỖI: ' + (e && e.message ? e.message : e) + ' — Dùng ô nạp tay bên dưới.');
     }
   }
-  if(loaded['rigclaude.py'] && loaded['rigclaude_test.py'] && loaded['rigclaude_test_ext.py'] && loaded['rigclaude_test_ext2.py'] && loaded['rigclaude_test_ext3.py'] && loaded['rigclaude_test_ext4.py'] && loaded['rigclaude_test_ext5.py'] && loaded['rigclaude_test_ext6.py'] && loaded['rigclaude_test_ext7.py']){
+  // Du cac file test moi duoc chay Auto Test Pro (pyReady). File thu 10
+  // (rigclaude_fix_rounds.py) chi bat/tat Fix Rounds (muc 05b): thieu file
+  // thi pf-fr bao loi, test van chay binh thuong — khong duoc chan ca trang
+  // chi vi engine dang xay do (doi engine gui file len scripts/).
+  const coreReady = loaded['rigclaude.py'] && loaded['rigclaude_test.py'] && loaded['rigclaude_test_ext.py'] && loaded['rigclaude_test_ext2.py'] && loaded['rigclaude_test_ext3.py'] && loaded['rigclaude_test_ext4.py'] && loaded['rigclaude_test_ext5.py'] && loaded['rigclaude_test_ext6.py'] && loaded['rigclaude_test_ext7.py'];
+  if(coreReady){
     try{
       await importPyModules();
       pyReady = true;
-      $('progText').textContent = 'Pyodide + 9 file .py đã sẵn sàng. Nạp file GLB rồi bấm "Chạy Auto Test Pro".';
+      $('progText').textContent = fixRoundsReady
+        ? 'Pyodide + 10 file .py đã sẵn sàng. Nạp file GLB rồi bấm "Chạy Auto Test Pro".'
+        : 'Pyodide + file test đã sẵn sàng (đủ 43 nhóm / 718 luật) — Fix Rounds chưa chạy được vì thiếu scripts/rigclaude_fix_rounds.py (engine đang xây, xem mục 05b). Nạp file GLB rồi bấm "Chạy Auto Test Pro".';
     }catch(e){
       pyReady = false;
       $('progText').textContent = 'LỖI import: ' + (e && e.message ? e.message : e);
     }
   } else {
-    $('progText').textContent = 'Chưa đủ 9 file .py — xem lỗi ở từng file bên trên, hoặc nạp tay.';
+    $('progText').textContent = 'Chưa đủ 10 file .py — xem lỗi ở từng file bên trên, hoặc nạp tay.';
   }
 }
 async function manualLoadPy(){
   if(!pyodide){ $('manualMsg').textContent = 'Chưa có Pyodide — đợi mục 01 nạp xong đã.'; return; }
   const f1 = $('manualRc').files[0], f2 = $('manualTest').files[0],
         f3 = $('manualExt1').files[0], f4 = $('manualExt2').files[0], f5 = $('manualExt3').files[0],
-        f6 = $('manualExt4').files[0], f7 = $('manualExt5').files[0], f8 = $('manualExt6').files[0], f9 = $('manualExt7').files[0];
-  if(!f1 || !f2){ $('manualMsg').textContent = 'Chọn đủ rigclaude.py + rigclaude_test.py đã (7 file ext có thể nạp sau — nhóm ext/ext2/ext3/ext4/ext5/ext6/ext7 sẽ không chạy nếu thiếu).'; return; }
+        f6 = $('manualExt4').files[0], f7 = $('manualExt5').files[0], f8 = $('manualExt6').files[0], f9 = $('manualExt7').files[0],
+        f10 = $('manualFr').files[0];
+  if(!f1 || !f2){ $('manualMsg').textContent = 'Chọn đủ rigclaude.py + rigclaude_test.py đã (7 file ext + file Fix Rounds có thể nạp sau — nhóm ext/ext2/ext3/ext4/ext5/ext6/ext7 sẽ không chạy nếu thiếu, Fix Rounds không chạy nếu thiếu rigclaude_fix_rounds.py).'; return; }
   try{
     $('manualMsg').textContent = 'Đang nạp …';
     await writePyFile('rigclaude.py', await f1.text());
     setStep('pf-rc','ok','rigclaude.py — đã nạp OK (tay)','Nạp bằng tay từ ' + f1.name);
     await writePyFile('rigclaude_test.py', await f2.text());
     setStep('pf-rt','ok','rigclaude_test.py — đã nạp OK (tay)','Nạp bằng tay từ ' + f2.name);
-    for(const [ff, id, nm] of [['rigclaude_test_ext.py','pf-e1',f3],['rigclaude_test_ext2.py','pf-e2',f4],['rigclaude_test_ext3.py','pf-e3',f5],['rigclaude_test_ext4.py','pf-e4',f6],['rigclaude_test_ext5.py','pf-e5',f7],['rigclaude_test_ext6.py','pf-e6',f8],['rigclaude_test_ext7.py','pf-e7',f9]]){
+    for(const [ff, id, nm] of [['rigclaude_test_ext.py','pf-e1',f3],['rigclaude_test_ext2.py','pf-e2',f4],['rigclaude_test_ext3.py','pf-e3',f5],['rigclaude_test_ext4.py','pf-e4',f6],['rigclaude_test_ext5.py','pf-e5',f7],['rigclaude_test_ext6.py','pf-e6',f8],['rigclaude_test_ext7.py','pf-e7',f9],['rigclaude_fix_rounds.py','pf-fr',f10]]){
       if(nm){ await writePyFile(ff, await nm.text()); setStep(id,'ok',ff+' — đã nạp OK (tay)','Nạp bằng tay từ ' + nm.name); }
     }
     await importPyModules();
     pyReady = true;
-    $('manualMsg').textContent = 'OK — import xong, sẵn sàng chạy test.';
-    $('progText').textContent = 'Pyodide + file .py đã sẵn sàng (nạp tay). Nạp file GLB rồi bấm "Chạy Auto Test Pro".';
+    $('manualMsg').textContent = 'OK — import xong, sẵn sàng chạy test.' + (fixRoundsReady ? ' Fix Rounds cũng sẵn sàng (đủ 10 file).' : ' Fix Rounds chưa chạy được — thiếu rigclaude_fix_rounds.py.');
+    $('progText').textContent = fixRoundsReady
+      ? 'Pyodide + 10 file .py đã sẵn sàng (nạp tay). Nạp file GLB rồi bấm "Chạy Auto Test Pro".'
+      : 'Pyodide + file test đã sẵn sàng (nạp tay) — Fix Rounds chưa chạy được vì thiếu scripts/rigclaude_fix_rounds.py (xem mục 05b). Nạp file GLB rồi bấm "Chạy Auto Test Pro".';
   }catch(e){
     $('manualMsg').textContent = 'LỖI: ' + (e && e.message ? e.message : e);
   }
@@ -683,6 +826,7 @@ function setGlb(bytes, name){
   $('glbInfo').textContent = 'Đã nạp: ' + name + ' (' + (glbSize/1048576).toFixed(2) + ' MB)';
   $('sampleNote').style.display = 'none';
   $('autoCases').innerHTML = '<p class="why">Đã nạp GLB — ca test tự sinh sẽ hiện sau khi chạy xong nhóm S.</p>';
+  updateFrButtons(); updateFrCli();
 }
 $('glbInput').addEventListener('change', async e=>{
   const f = e.target.files[0]; if(!f) return;
@@ -766,7 +910,7 @@ function renderGroupSteps(done){
 }
 async function runAutoTest(){
   if(running) return;
-  if(!pyReady){ $('progText').textContent = 'Chưa sẵn sàng: Pyodide + 9 file .py ở mục 01 chưa nạp xong.'; return; }
+  if(!pyReady){ $('progText').textContent = 'Chưa sẵn sàng: Pyodide + 10 file .py ở mục 01 chưa nạp xong.'; return; }
   if(!glbBytes){ $('progText').textContent = 'Chưa có file GLB — nạp file ở mục 02 đã.'; return; }
   running = true; cancelFlag = false; runT0 = Date.now();
   $('btnRun').disabled = true; $('btnCancel').disabled = false;
@@ -849,6 +993,7 @@ function finishRun(rep, note, source){
   renderHistory();
   saveDiagHistory(rep);
   renderApg();
+  updateFrCounts();
 }
 function groupTableHtml(items){
   const gc = groupCounts(items);
@@ -1041,7 +1186,7 @@ function downloadFixedGlb(){
 async function runFixInBrowser(){
   if(fixRunning) return;
   if(!glbBytes){ $('fixResult').innerHTML = '<div class="note warn">Chưa có file GLB — nạp file ở mục 02 đã.</div>'; return; }
-  if(!pyReady){ $('fixResult').innerHTML = '<div class="note warn">Pyodide chưa sẵn sàng — đợi mục 01 nạp xong (Pyodide + 9 file .py) rồi bấm lại.</div>'; return; }
+  if(!pyReady){ $('fixResult').innerHTML = '<div class="note warn">Pyodide chưa sẵn sàng — đợi mục 01 nạp xong (Pyodide + 10 file .py) rồi bấm lại.</div>'; return; }
   fixRunning = true; $('btnFixInBrowser').disabled = true;
   const t0 = Date.now();
   const timer = setInterval(()=>{ const el = $('fixElapsed'); if(el) el.textContent = 'Thời gian đã trôi: ' + fmtElapsed(Date.now()-t0) + '.'; }, 500);
@@ -1117,6 +1262,251 @@ $('btnExportFbxApg').addEventListener('click', openFbxModal);
 $('btnFbxClose').addEventListener('click', closeFbxModal);
 $('fbxModal').addEventListener('click', e=>{ if(e.target === $('fbxModal')) closeFbxModal(); });
 
+/* ---- Fix Rounds (muc 05b) — docs/FIX-ROUNDS.md §3.1 / §4.2 / §5.2 ----
+   Thu tu mac dinh theo §3.3 (tinh truoc, animation sau, lam muot sau vong doi
+   tu the, COM cuoi). Moi vong goi dung 1 lan _fr_round() -> apply_round()
+   (do -> sua -> kiem -> bao cao + hoan lai neu hoi quy, theo §3.4).
+   % tien do: CHI tinh theo so vong xong / tong vong (moi vong = 3 buoc con
+   do/sua/kiem, nhung 1 lan goi Pyodide la nguyen tu tren luong chinh nen
+   khong co so % con giua vong — khong bia so; buoc trong vong hien bang ten
+   vong + 4 buoc o dong trang thai va bang bao cao). ETA uoc tu thoi gian
+   trung binh/vong da xong. Huy chi co hieu luc GIUA cac vong (Q3). */
+const FIX_ROUNDS = [
+  {id:'R14', name:'Skin weights', target:'Weight sai → mesh rách/biến dạng, strain/flip cao', detect:['A.strain','A.flip','R.*','GEN_R_*'], guard:'A.strain, A.flip, R.*, S.*, G.*'},
+  {id:'R13', name:'Mesh', target:'Đỉnh trùng, mặt suy biến/trùng, normal lật', detect:['E.dup_verts','E.islands_raw','E.*','GEN_E_*'], guard:'E.*, G.*, S.* (UV: U1.*, GEN_E_uv_*)'},
+  {id:'R9', name:'Xuyên đất', target:'Thân/mesh xuyên dưới mặt đất nghỉ', detect:['A.ground','GEN_AS_ground_pen','U.ground_rest'], guard:'A.ground, J.*, U.hips_rest_y, L.ankle_*'},
+  {id:'R12', name:'Root motion', target:'Clip tại chỗ mà Hips dịch ròng (root rò rỉ)', detect:['U.root_drift','N.*','GEN_*_root*'], guard:'U.root_drift, W.*, N.* (trừ root_on_rails — false positive đang mở)'},
+  {id:'R4', name:'Chân trượt / chạm đất', target:'Trượt chân, lún, lơ lửng, mũi chân quét đất', detect:['A.slide','W.slide_loco','W.float_walk','W.float_run','GEN_3A_foot_contact','A.toe_drag','A.limp','L.ankle_*'], guard:'L.ankle_twist_L/R, D.*, W.*, V.*'},
+  {id:'R5', name:'Gối/khuỷu ngược + lệch 2 bên', target:'Gối/khuỷu gập ngược, lệch ngang, L/R lệch nhau', detect:['A.hyper','H.knee','H.elbow','GEN_3A_elbow_hinge','D.knee_flex_max','D.knee_offaxis_max','Z.knee_asym','Z.knee_flex_L','Z.knee_flex_R','L.knee_hyper_*'], guard:'A.hyper, H.knee, D.*, X.bone.*, Z.*'},
+  {id:'R1', name:'Tay xuyên thân', target:'Cẳng tay/bàn tay xuyên vào thân', detect:['Y.arm_pen_L','Y.arm_pen_R','Y.arm_pen_frames','Y.arm_pen_spin','Y.forearm_pen_spin','A.penetration','X.clip.*.handpen'], guard:'V.pop_max, V.jerk_max, M.hand_speed_max, Q.jitter_peak, GEN_PH_garment_pen_time'},
+  {id:'R2', name:'Cổ tay xoắn', target:'Cổ tay xoắn quá giới hạn tự nhiên, tay vặn ngược', detect:['H.wrist_twist','H.palm_rest'], guard:'H.wrist_twist, H.palm_rest, M.*, V.* (GEN_3A_forearm_twist là false positive đang mở — không làm luật vào vòng)'},
+  {id:'R3', name:'Bàn tay + secondary', target:'Lòng bàn tay sai hướng, tay đơ (0 key Hand), tay rung/lag/overshoot', detect:['H.palm_rest','H.hand_body','M.hand_travel_min','Q.hand_jitter','Q.hand_lag','Q.overshoot','Q.hip_chest_lag'], guard:'Q.*, M.*, V.*, H.palm_rest'},
+  {id:'R6', name:'Vòng lặp clip', target:'Đầu–cuối clip lệch nhau, khựng ở mối nối', detect:['U.loop_close','B.*','A.loop_acc'], guard:'V.pop_max, V.jerk_max, A.slide, U.loop_close'},
+  {id:'R7', name:'Pop chuyển clip', target:'Nhảy tư thế khi chuyển clip', detect:['C.pop_max','C.pop_hip','C.pop_wrist','C.pop_fbx','GEN_3A_effector_pop'], guard:'C.*, V.*, B.*'},
+  {id:'R8', name:'Jitter / pop góc', target:'Key giật theo frame, pop góc lớn, key lỗi đơn lẻ', detect:['V.pop_max','V.jerk_max','V.pop_joint_count','V.key_density','Q.jitter_peak','Q.jitter_fbx','N.joint_jerk_max','N.joint_accel_max'], guard:'A.slide, W.*, V.*, Q.*'},
+  {id:'R10', name:'Trọng tâm / cân bằng', target:'COM ra ngoài polygon đỡ, ZMP/Capture Point lệch, tải 2 chân lệch', detect:['J.com_out','J.load_shift','J.knee_load','GEN_PH_zmp_in_polygon','GEN_PH_capture_point','GEN_PH_com_sway_idle','GEN_PH_com_projection_idle','Z.weight_asym'], guard:'J.*, GEN_PH_*, A.ground, W.* (GEN_AS_com_height_guard là false positive đang mở — không làm luật vào vòng)'},
+  {id:'R11', name:'Ngón tay (cổng kiểm)', target:'Ngón tay bất động / sai tư thế — chỉ khi rig có xương ngón', detect:['K.fingers','K.finger','GEN_VH_h09_finger_chain','GEN_VH_h18_tpose_fingers','X.bone.fingers'], guard:'K.*, H.* — rig mitten thì báo "không sửa được", không bịa xương ngón'}
+];
+let frRunning = false, frCancelFlag = false, frFailCounts = {};
+function frRuleMatches(rule, itemId){
+  if(rule.indexOf('*') === -1) return rule === itemId;
+  const re = new RegExp('^' + rule.split('*').map(s=>s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+  return re.test(itemId);
+}
+function renderFrRounds(){
+  const el = $('frRounds'); if(!el) return;
+  el.innerHTML = FIX_ROUNDS.map(r=>{
+    const c = frFailCounts[r.id];
+    const cnt = c ? `<span class="tag" id="fr-count-${r.id}">${c.f} FAIL · ${c.w} WARN</span>` : `<span class="tag" id="fr-count-${r.id}">chưa test</span>`;
+    return `<label style="display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0">
+      <input type="checkbox" class="fr-check" value="${r.id}"> <b>${r.id} — ${esc(r.name)}</b> ${cnt}<br>
+      <span class="why">${esc(r.target)}</span><br>
+      <span class="why">Luật phát hiện: <code>${esc(r.detect.join(', '))}</code></span><br>
+      <span class="why">Luật kề kiểm hồi quy: <code>${esc(r.guard)}</code></span>
+    </label>`;
+  }).join('') + '<p class="why">Số FAIL/WARN lấy từ lần test gần nhất (mục 03 hoặc report JSON mục 06) — chạy Auto Test Pro trước rồi mới thấy số thật; chưa test thì hiện "chưa test".</p>';
+  document.querySelectorAll('.fr-check').forEach(cb=>cb.addEventListener('change', updateFrCli));
+  updateFrCli();
+}
+function updateFrCounts(){
+  frFailCounts = {};
+  const rep = lastRun ? lastRun.rep : null;
+  if(rep && rep.items){
+    for(const r of FIX_ROUNDS){
+      const its = rep.items.filter(i=>r.detect.some(d=>frRuleMatches(d, i.id)));
+      frFailCounts[r.id] = {f: its.filter(i=>i.status==='FAIL').length, w: its.filter(i=>i.status==='WARN').length};
+    }
+  }
+  for(const r of FIX_ROUNDS){
+    const el = $('fr-count-' + r.id);
+    if(el){
+      const c = frFailCounts[r.id];
+      el.textContent = c ? (c.f + ' FAIL · ' + c.w + ' WARN') : 'chưa test';
+    }
+  }
+}
+function updateFrEngineStatus(){
+  const el = $('frEngineStatus'); if(!el) return;
+  if(!pyodide){
+    el.className = 'note warn';
+    el.textContent = 'Đang chờ Pyodide + file .py ở mục 01 nạp xong mới biết engine Fix Rounds có sẵn không.';
+  } else if(fixRoundsReady){
+    const ids = (fixRoundsInfo && fixRoundsInfo.round_ids) || [];
+    const missing = FIX_ROUNDS.map(r=>r.id).filter(id=>ids.indexOf(id) === -1);
+    const extra = ids.filter(id=>FIX_ROUNDS.map(r=>r.id).indexOf(id) === -1);
+    el.className = 'note';
+    el.textContent = 'Engine Fix Rounds đã sẵn sàng: scripts/rigclaude_fix_rounds.py đã nạp, API ROUNDS / measure / apply_round(work_path, rnd, before, opts) khớp engine. Engine khai ' + ids.length + ' vòng: ' + ids.join(', ') + '.'
+      + (missing.length ? ' CẢNH BÁO: engine thiếu vòng ' + missing.join(', ') + ' — vòng đó sẽ lỗi khi chạy.' : '')
+      + (extra.length ? ' Engine có thêm vòng ' + extra.join(', ') + ' (UI chưa liệt kê).' : '')
+      + ((fixRoundsInfo && !fixRoundsInfo.has_run_rounds) ? ' (run_rounds CLI chưa có trong engine — UI chạy từng vòng qua apply_round nên không ảnh hưởng.)' : '');
+  } else {
+    const err = fixRoundsInfo && fixRoundsInfo.error ? ' (' + fixRoundsInfo.error + ')' : '';
+    el.className = 'note warn';
+    el.textContent = 'Fix Rounds CHƯA chạy được — scripts/rigclaude_fix_rounds.py chưa có trong repo / chưa nạp được' + err + '. UI mục này đã sẵn sàng và sẽ tự bật khi file engine xuất hiện (bấm "Thử tải lại file .py" ở mục 01 sau khi đội engine đẩy file lên scripts/). Test và fix chung (mục 03 / 05) vẫn chạy bình thường.';
+  }
+  updateFrButtons();
+}
+function updateFrButtons(){
+  const runBtns = ['btnFrRunSelected','btnFrRunAuto','btnFrRunAll'];
+  const ok = !!glbBytes && !!pyReady && fixRoundsReady && !frRunning;
+  for(const id of runBtns){ const b = $(id); if(b) b.disabled = !ok; }
+  const c = $('btnFrCancel'); if(c) c.disabled = !frRunning;
+  const dl = $('btnFrDownload'); if(dl) dl.disabled = !fixedBytes;
+  const rt = $('btnFrRetest'); if(rt) rt.disabled = !fixedBytes;
+}
+function frSelectedIds(){
+  return FIX_ROUNDS.map(r=>r.id).filter(id=>{
+    const cb = document.querySelector('.fr-check[value="' + id + '"]');
+    return cb && cb.checked;
+  });
+}
+function updateFrCli(){
+  const el = $('frCli'); if(!el) return;
+  const ids = frSelectedIds();
+  const base = baseOf(glbName || 'file.glb');
+  const rounds = ids.length ? ids.join(',') : 'R1,R4,R5';
+  const warn = $('frIncludeWarn') && $('frIncludeWarn').checked ? ' --include-warn' : '';
+  el.textContent = 'python3 scripts/rigclaude.py fix-rounds ' + (glbName || 'file.glb') + ' ' + base + '_fixrounds.glb --rounds ' + rounds + warn + ' --report ' + base + '_fixrounds_fixrounds.json';
+}
+function frDetectText(d, key){
+  if(!d) return '—';
+  const rows = Object.keys(d).map(k=>{
+    const v = d[k];
+    const st = Array.isArray(v) ? v[0] : (v && v.status ? v.status : v);
+    const val = Array.isArray(v) ? v[1] : (v && v.value != null ? v.value : '');
+    return k + ': ' + st + (val !== '' && val != null ? ' ' + val : '');
+  });
+  return rows.length ? rows.join('; ') : '—';
+}
+function renderFrReport(results, baseline, final, cancelledAfter, note){
+  const el = $('frReport'); if(!el) return;
+  const statusVi = {kept:'Giữ', rolled_back:'Hoàn lại', skipped:'Bỏ qua', not_implemented:'Chưa làm được', error:'Lỗi'};
+  const rows = results.map(r=>{
+    const neg = r.group_deltas ? Object.keys(r.group_deltas).filter(g=>r.group_deltas[g] < 0).map(g=>g + ' ' + (r.group_deltas[g] > 0 ? '+' : '') + r.group_deltas[g]).join(', ') : '';
+    const negBad = r.group_deltas ? Object.keys(r.group_deltas).filter(g=>r.group_deltas[g] <= -5).map(g=>g + ' ' + r.group_deltas[g]).join(', ') : '';
+    return `<tr><td><b>${esc(r.round_id)}</b> ${esc((FIX_ROUNDS.find(x=>x.id===r.round_id) || {}).name || '')}</td>
+      <td><span class="st ${r.status==='kept'?'PASS':r.status==='rolled_back'?'FAIL':r.status==='skipped'?'INFO':'WARN'}">${esc(statusVi[r.status] || r.status)}</span></td>
+      <td>${esc(frDetectText(r.detect_before))}<br>→ ${esc(frDetectText(r.detect_after))}</td>
+      <td>${r.new_fails && r.new_fails.length ? '<span class="bad">' + esc(r.new_fails.join(', ')) + '</span>' : '—'}</td>
+      <td>${negBad ? '<span class="bad">' + esc(negBad) + '</span>' : (neg || '—')}</td>
+      <td class="why">${esc(r.reason || '')}</td></tr>`;
+  }).join('');
+  const sum = (baseline && final)
+    ? `<p>Điểm trước: <b>${baseline.score} cũ · ${baseline.score_new != null ? baseline.score_new : '—'} mới</b> · ${baseline.fails} FAIL / ${baseline.warns} WARN → Điểm sau: <b>${final.score} cũ · ${final.score_new != null ? final.score_new : '—'} mới</b> · ${final.fails} FAIL / ${final.warns} WARN. ${cancelledAfter ? 'Đã hủy sau vòng ' + esc(cancelledAfter) + ' — file kết quả là bản sau vòng cuối đã xong.' : ''}</p>`
+    : '';
+  el.innerHTML = (note ? `<div class="note warn">${esc(note)}</div>` : '') + sum +
+    (results.length
+      ? '<div style="overflow:auto"><table><tr><th>Vòng</th><th>Trạng thái</th><th>Luật mục tiêu: trước → sau</th><th>FAIL mới</th><th>Nhóm tụt</th><th>Lý do (hoàn lại / bỏ qua)</th></tr>' + rows + '</table></div>'
+      : '<p class="why">Chưa có vòng nào chạy xong.</p>')
+    + '<p class="why">Chuẩn giữ/hoàn lại (§3.4): giữ khi luật mục tiêu cải thiện + không sinh FAIL mới + không nhóm nào tụt &gt; 5 điểm; vi phạm 1 điều là hoàn lại vòng đó. So sánh theo khóa (id, clip).</p>';
+}
+async function runFixRounds(mode){
+  if(frRunning) return;
+  if(!glbBytes){ $('frProgText').textContent = 'Chưa có file GLB — nạp file ở mục 02 đã.'; return; }
+  if(!pyReady){ $('frProgText').textContent = 'Pyodide chưa sẵn sàng — đợi mục 01 nạp xong rồi bấm lại.'; return; }
+  if(!fixRoundsReady){
+    $('frProgText').textContent = 'Fix Rounds chưa chạy được — scripts/rigclaude_fix_rounds.py chưa nạp được (xem trạng thái engine ở đầu mục 05b).';
+    return;
+  }
+  let roundIds;
+  if(mode === 'all') roundIds = FIX_ROUNDS.map(r=>r.id);
+  else if(mode === 'auto'){
+    if(!lastRun){ $('frProgText').textContent = 'Chạy auto cần biết vòng nào có luật FAIL — chạy Auto Test Pro (mục 03) trước, hoặc dùng "Chạy tất cả".'; return; }
+    roundIds = FIX_ROUNDS.map(r=>r.id).filter(id=>(frFailCounts[id] && frFailCounts[id].f > 0));
+    if(!roundIds.length){ $('frProgText').textContent = 'Không vòng nào có luật mục tiêu FAIL trong lần test gần nhất — không có gì để chạy (thử tick "Sửa cả WARN" rồi bấm "Chạy vòng đã chọn", hoặc chạy Auto Test Pro lại sau khi sửa).'; return; }
+  } else {
+    roundIds = frSelectedIds();
+    if(!roundIds.length){ $('frProgText').textContent = 'Chưa tick vòng nào — tick ít nhất 1 vòng ở danh sách trên rồi bấm lại.'; return; }
+  }
+  const includeWarn = $('frIncludeWarn') ? $('frIncludeWarn').checked : false;
+  frRunning = true; frCancelFlag = false;
+  updateFrButtons();
+  const t0 = Date.now();
+  const timer = setInterval(()=>{
+    const el = $('frElapsed');
+    if(el) el.textContent = 'Thời gian đã trôi: ' + fmtElapsed(Date.now()-t0) + '.';
+  }, 500);
+  const results = [];
+  let baseline = null, final = null, cancelledAfter = null, note = null;
+  const setProg = async (done, text)=>{
+    // % CHI theo vong xong / tong vong (moi vong = 3 buoc con do/sua/kiem,
+    // nhung 1 lan goi Pyodide la nguyen tu — xem ghi chu dau khoi nay).
+    $('frProgBar').style.width = (done/roundIds.length*100) + '%';
+    $('frProgText').textContent = text;
+    await new Promise(r=>setTimeout(r, 50));
+  };
+  try{
+    await setProg(0, 'Đang ghi file GLB vào FS Pyodide (/input.glb) và đo baseline (đủ 718 luật, fps=5)…');
+    pyodide.FS.writeFile('/input.glb', new Uint8Array(glbBytes));
+    baseline = JSON.parse(await pyodide.runPythonAsync('_fr_start()'));
+    renderFrReport(results, baseline, null, null, null);
+    let roundTimes = [];
+    for(let i=0; i<roundIds.length; i++){
+      const rid = roundIds[i];
+      const rdef = FIX_ROUNDS.find(x=>x.id===rid);
+      if(frCancelFlag){ cancelledAfter = results.length ? results[results.length-1].round_id : null; note = 'Đã hủy theo yêu cầu — dừng sau vòng ' + (cancelledAfter || 'chưa chạy vòng nào') + ', giữ bản sau vòng cuối đã xong.'; break; }
+      const avg = roundTimes.length ? (roundTimes.reduce((a,b)=>a+b,0)/roundTimes.length) : null;
+      const eta = avg != null ? (' · ETA ~' + fmtElapsed(avg*(roundIds.length-i)*1000) + ' (' + (roundIds.length-i) + ' vòng còn lại, trung bình ' + Math.round(avg) + ' s/vòng)') : '';
+      await setProg(i, 'Đang chạy vòng ' + rid + ' — ' + (rdef ? rdef.name : '') + ' (' + (i+1) + '/' + roundIds.length + ') — đo → sửa → kiểm → báo cáo' + eta);
+      const rt0 = Date.now();
+      let res;
+      try{
+        res = JSON.parse(await pyodide.runPythonAsync("_fr_round('" + rid + "', " + (includeWarn ? 'True' : 'False') + ")"));
+      }catch(e){
+        res = {round_id: rid, status: 'error', reason: 'LỖI gọi engine: ' + (e && e.message ? e.message : e), detect_before: {}, detect_after: {}, new_fails: [], group_deltas: {}};
+        results.push(res);
+        renderFrReport(results, baseline, null, null, null);
+        note = 'Dừng ở vòng ' + rid + ' do lỗi engine (xem lý do ở bảng) — các vòng trước vẫn giữ, file kết quả là bản sau vòng cuối đã xong (nếu có).';
+        break;
+      }
+      roundTimes.push((Date.now()-rt0)/1000);
+      results.push(res);
+      renderFrReport(results, baseline, null, null, null);
+      await setProg(i+1, 'Xong vòng ' + rid + ' — ' + ({kept:'Giữ', rolled_back:'Hoàn lại', skipped:'Bỏ qua', not_implemented:'Chưa làm được', error:'Lỗi'})[res.status] + ' (' + (i+1) + '/' + roundIds.length + ' vòng). Đã trôi ' + fmtElapsed(Date.now()-t0) + '.');
+      if(frCancelFlag){ cancelledAfter = rid; note = 'Đã hủy theo yêu cầu — dừng sau vòng ' + rid + ', giữ bản sau vòng cuối đã xong.'; break; }
+    }
+    // Do cuoi + lay file ra (ke ca khi huy giua chung: file la ban sau vong cuoi da xong).
+    await setProg(results.length, 'Đang đo cuối (đủ 718 luật, fps=5) và đọc file GLB đã sửa…');
+    try{
+      final = JSON.parse(await pyodide.runPythonAsync('_fr_finish()'));
+    }catch(e){
+      final = null;
+      note = (note ? note + ' ' : '') + 'Đo cuối lỗi: ' + (e && e.message ? e.message : e) + ' — vẫn thử đọc file GLB đã sửa bên dưới.';
+    }
+    const out = pyodide.FS.readFile('/output_fixrounds.glb');
+    if(!out || out.length === 0) throw new Error('File ra rỗng (0 byte) — engine không ghi được /output_fixrounds.glb.');
+    if(!(out[0]===0x67 && out[1]===0x6C && out[2]===0x54 && out[3]===0x46)) throw new Error('File ra không phải GLB (magic đầu file không phải "glTF") — engine ghi file hỏng.');
+    fixedBytes = new Uint8Array(out).buffer;
+    fixedName = baseOf(glbName) + '_fixrounds.glb';
+    $('frProgText').textContent = 'Xong — ' + fixedName + ' (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB, gốc ' + (glbSize/1048576).toFixed(2) + ' MB), magic glTF hợp lệ. Tổng thời gian ' + fmtElapsed(Date.now()-t0) + '. Bấm "Tải GLB đã sửa (Fix Rounds)" để tải về, hoặc "Nạp file đã sửa vào mục 02 và chạy test lại" để so sánh điểm trước/sau.';
+    $('frExportState').textContent = 'Đã có file đã sửa (Fix Rounds): ' + fixedName + ' (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB) — các nút xuất dùng đúng file này (bản mới nhất).';
+    renderFrReport(results, baseline, final, cancelledAfter, note);
+    updateFixExportUI();
+  }catch(e){
+    $('frProgText').textContent = 'LỖI: ' + (e && e.message ? e.message : e);
+    renderFrReport(results, baseline, final, cancelledAfter, (note ? note + ' ' : '') + 'Lỗi: ' + (e && e.message ? e.message : e) + (fixedBytes ? ' File đã sửa trước đó (' + fixedName + ') vẫn giữ nguyên.' : ' Chưa có file đã sửa nào.'));
+  }finally{
+    clearInterval(timer);
+    const el = $('frElapsed'); if(el) el.textContent = 'Tổng thời gian: ' + fmtElapsed(Date.now()-t0) + '.';
+    frRunning = false; frCancelFlag = false;
+    const cb = $('btnFrCancel'); if(cb) cb.textContent = 'Hủy (dừng sau vòng hiện tại)';
+    updateFrButtons(); updateFrCli();
+  }
+}
+$('btnFrRunSelected').addEventListener('click', ()=>runFixRounds('selected'));
+$('btnFrRunAuto').addEventListener('click', ()=>runFixRounds('auto'));
+$('btnFrRunAll').addEventListener('click', ()=>runFixRounds('all'));
+$('btnFrCancel').addEventListener('click', ()=>{
+  frCancelFlag = true;
+  $('frProgText').textContent = 'Đã bấm Hủy — sẽ dừng sau khi vòng hiện tại xong (Pyodide chạy trên luồng chính nên không ngắt được giữa câu lệnh đang chạy).';
+  const cb = $('btnFrCancel'); if(cb) cb.textContent = 'Đã bấm Hủy — dừng sau vòng này…';
+});
+$('btnFrAll').addEventListener('click', ()=>{ document.querySelectorAll('.fr-check').forEach(cb=>{ cb.checked = true; }); updateFrCli(); });
+$('btnFrNone').addEventListener('click', ()=>{ document.querySelectorAll('.fr-check').forEach(cb=>{ cb.checked = false; }); updateFrCli(); });
+$('btnFrDownload').addEventListener('click', downloadFixedGlb);
+$('btnFrRetest').addEventListener('click', retestFixed);
+if($('frIncludeWarn')) $('frIncludeWarn').addEventListener('change', updateFrCli);
+
 /* ---- Doc report JSON ---- */
 $('jsonInput').addEventListener('change', async e=>{
   const f = e.target.files[0]; if(!f) return;
@@ -1145,6 +1535,7 @@ function showJsonRep(i){
   renderCompare();
   saveDiagHistory(rep);
   renderApg();
+  updateFrCounts();
 }
 
 /* ---- Lich su (localStorage) ---- */
@@ -1377,7 +1768,7 @@ const _btnClearDiag = $('btnClearDiagHistory'); if(_btnClearDiag) _btnClearDiag.
 renderApgRules(); renderDiagHistory();
 
 /* ---- Khoi dong ---- */
-renderPySteps(); renderPyFiles(); renderGroupSteps({}); renderHistory(); updateFixExportUI(); renderExportList();
+renderPySteps(); renderPyFiles(); renderGroupSteps({}); renderHistory(); updateFixExportUI(); renderExportList(); renderFrRounds(); updateFrButtons(); updateFrEngineStatus();
 initPyodide();
 </script>
 </body>

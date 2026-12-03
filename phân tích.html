@@ -235,6 +235,7 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
     <button id="btnRemeasure" class="ghost" disabled>Đo lại điểm sau sửa</button>
   </p>
   <p id="fixExportStatus" class="why">Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi trước (mục 06).</p>
+  <div class="note" style="border-left:3px solid #58a6ff;padding:8px 12px;margin:10px 0">Muốn sửa <b>từng vòng chuyên biệt có kiểm hồi quy + hoàn lại</b> (Fix Rounds: đo → sửa → kiểm đủ 718 luật → báo cáo, vòng nào gây hồi quy thì hoàn lại vòng đó)? Mở <a href="RigPython.html#fixrounds">RigPython.html — mục 05b Fix Rounds</a> (chạy bằng Python thật qua Pyodide, 14 vòng R1–R14). Trang này chỉ sửa nhanh bằng JS/three.js trên bản sao (xuất <code>_fixed_pt.glb</code> qua GLTFExporter) — không có vòng sửa chuyên biệt, không kiểm hồi quy toàn bộ test, nên không đặt UI Fix Rounds ở đây.</div>
   <div id="fixResults"></div>
   <div id="beforeAfter"></div>
   <h3>Lệnh rigclaude.py cho lỗi không sửa được trong trình duyệt</h3>
