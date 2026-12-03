@@ -295,7 +295,8 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
    Luật chẩn đoán: 718 luật (347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6 + 60 ext7) trong
    scripts/rigclaude_test.py + rigclaude_test_ext.py + rigclaude_test_ext2.py +
    rigclaude_test_ext3.py (file ext3 thật của Claude Pro, 18 luật) + rigclaude_test_ext4.py (đợt 1a, 96 luật) +
-   rigclaude_test_ext5.py (đợt 1b, 71 luật) + rigclaude_test_ext6.py (đợt 2 BAS, 35 luật);
+   rigclaude_test_ext5.py (đợt 1b, 71 luật) + rigclaude_test_ext6.py (đợt 2 BAS, 35 luật) +
+   rigclaude_test_ext7.py (đợt 3 PHYS, 60 luật);
    12 luật GEN_PT_* do trang này thêm đợt 1 (ACMR, texel, UV gương, prop, nghiêng chân,
    cân bằng, Idle đứng im, clip trùng, GPU, gzip, key dư, STEP) + 40 luật GEN_N/O/J/B
    đợt 2 (chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng) + vòng 6: 2 luật GEN_* mới
@@ -307,7 +308,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmtInt = n => Number(n).toLocaleString('vi-VN');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const RULES_TOTAL = 456, RULES_GEN = 347, RULES_BOSS = 15, RULES_EXT = 31, RULES_EXT2 = 45, RULES_EXT3 = 18;
+const RULES_TOTAL = 718, RULES_GEN = 347, RULES_BOSS = 15, RULES_EXT = 31, RULES_EXT2 = 45, RULES_EXT3 = 18, RULES_EXT4 = 96, RULES_EXT5 = 71, RULES_EXT6 = 35, RULES_EXT7 = 60;
 
 /* ---- Bảng chẩn đoán: map mục đo -> luật thật trong rigclaude_test.py ---- */
 const DIAG = {
@@ -1635,7 +1636,7 @@ function renderResults(items){
       : it.fixable==='cmd' ? '<button class="ghost" data-cmd="'+esc(it.id)+'">Sinh lệnh rigclaude.py</button>' : '';
     h+='<tr><td><b>'+esc(it.name)+'</b>'+(it.clip?'<br><span class="why">Clip: '+esc(it.clip)+'</span>':'')+'</td><td>'+esc(it.value)+'<br><span class="why">'+esc(it.detail||'')+'</span></td><td><span class="badge '+it.status+'">'+it.status+'</span></td><td><b>'+esc(d.rule)+'</b> · '+esc(d.priority)+'<br>'+esc(d.cause)+'<br><span class="why">Sửa: '+esc(d.fix.replace('{f}',state.fileName||'file.glb'))+'</span></td><td>'+fixBtn+'</td></tr>';
   });
-  h+='</table><p class="why">Tổng '+items.length+' mục đo · '+RULES_TOTAL+' luật chẩn đoán ('+RULES_GEN+' GEN + '+RULES_BOSS+' BOSS + '+RULES_EXT+' ext + '+RULES_EXT2+' ext2 + '+RULES_EXT3+' ext3) trong scripts/rigclaude_test.py + rigclaude_test_ext.py + rigclaude_test_ext2.py + rigclaude_test_ext3.py — mỗi FAIL/WARN đều map vào 1 luật thật.</p>';
+  h+='</table><p class="why">Tổng '+items.length+' mục đo · '+RULES_TOTAL+' luật chẩn đoán ('+RULES_GEN+' GEN + '+RULES_BOSS+' BOSS + '+RULES_EXT+' ext + '+RULES_EXT2+' ext2 + '+RULES_EXT3+' ext3 + '+RULES_EXT4+' ext4 + '+RULES_EXT5+' ext5 + '+RULES_EXT6+' ext6 + '+RULES_EXT7+' ext7) trong scripts/rigclaude_test.py + rigclaude_test_ext.py + rigclaude_test_ext2.py + rigclaude_test_ext3.py + rigclaude_test_ext4.py + rigclaude_test_ext5.py + rigclaude_test_ext6.py + rigclaude_test_ext7.py — mỗi FAIL/WARN đều map vào 1 luật thật.</p>';
   $('results').innerHTML=h;
   $('results').querySelectorAll('[data-fix]').forEach(b=>b.addEventListener('click',()=>fixInBrowser(b.dataset.fix)));
   $('results').querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click',()=>genCmd(b.dataset.cmd)));
@@ -1705,14 +1706,32 @@ async function runAnalyzeJS(){
 let pyodide=null, pyReady=false, pyLoading=false;
 const params=new URLSearchParams(location.search);
 const PYODIDE_BASE=params.get('pyodideBase')||'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
-const GROUP_NAMES_PY={S:'Cấu trúc glTF',G:'Hình học',R:'Rig / skin',A:'Animation',P:'Hiệu năng',T:'Vết rách/khe hở',H:'Tay/chân',F:'FBX',X:'Auto Test Pro Gen',L:'Chân',W:'Dáng đi',D:'Biến dạng chi dưới',M:'Tay',V:'Interpolation/giật',C:'Chuyển clip',U:'Position/đơn vị',Q:'Secondary motion',K:'Retarget readiness',Y:'Tay xuyên thân',Z:'Biến dạng chân trái',E:'Mesh',N:'Chuyển động',O:'Tư thế',J:'Tải trọng',B:'Hoạt ảnh mở rộng', S1:'Cấu trúc file mở rộng (ext)', G1:'Hình học mở rộng (ext)', U1:'UV mở rộng (ext)', R1:'Rig mở rộng (ext)', A1:'Animation mở rộng (ext)', C1:'Tương thích engine (ext)', P1:'Hiệu năng mở rộng (ext)', S2:'Định dạng file (ext2)', G2:'Hình học (ext2)', U2:'Texture (ext2)', R2:'Rig (ext2)', A2:'Animation (ext2)', P2:'Hiệu năng (ext2)', C2:'Nền tảng VRChat/Roblox/Unity (ext2)'};
-const GROUP_ORDER_PY=['S','G','R','A','P','T','H','F','X','L','W','D','M','V','C','U','Q','K','Y','Z','E','N','O','J','B', 'S1', 'G1', 'U1', 'R1', 'A1', 'C1', 'P1', 'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2'];
+const GROUP_NAMES_PY={S:'Cấu trúc glTF',G:'Hình học',R:'Rig / skin',A:'Animation',P:'Hiệu năng',T:'Vết rách/khe hở',H:'Tay/chân',F:'FBX',X:'Auto Test Pro Gen',L:'Chân',W:'Dáng đi',D:'Biến dạng chi dưới',M:'Tay',V:'Interpolation/giật',C:'Chuyển clip',U:'Position/đơn vị',Q:'Secondary motion',K:'Retarget readiness',Y:'Tay xuyên thân',Z:'Biến dạng chân trái',E:'Mesh',N:'Chuyển động',O:'Tư thế',J:'Tải trọng',B:'Hoạt ảnh mở rộng', S1:'Cấu trúc file mở rộng (ext)', G1:'Hình học mở rộng (ext)', U1:'UV mở rộng (ext)', R1:'Rig mở rộng (ext)', A1:'Animation mở rộng (ext)', C1:'Tương thích engine (ext)', P1:'Hiệu năng mở rộng (ext)', S2:'Định dạng file (ext2)', G2:'Hình học (ext2)', U2:'Texture (ext2)', R2:'Rig (ext2)', A2:'Animation (ext2)', P2:'Hiệu năng (ext2)', C2:'Nền tảng VRChat/Roblox/Unity (ext2)', VR:'VRM (ext4)', KF:'Face / lip-sync (ext5)', VH:'VRM humanoid (ext5)', PH:'Vật lý chuyển động (ext7)'};
+const GROUP_ORDER_PY=['S','G','R','A','P','T','H','F','X','L','W','D','M','V','C','U','Q','K','Y','Z','E','N','O','J','B', 'S1', 'G1', 'U1', 'R1', 'A1', 'C1', 'P1', 'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2', 'VR', 'KF', 'VH', 'PH'];
 const DRIVER_PY=`
 import rigclaude as _rc, rigclaude_test as _rt, json, os
 try:
     import rigclaude_test_ext as _e1, rigclaude_test_ext2 as _e2, rigclaude_test_ext3 as _e3
 except Exception:
     _e1 = _e2 = _e3 = None
+# ext4/ext5/ext6/ext7: import riêng từng file (như rigclaude_test.py) để 1 file lỗi
+# không kéo sập các file còn lại; thiếu file thì bước X ghi INFO, trang không crash.
+try:
+    import rigclaude_test_ext4 as _e4
+except Exception:
+    _e4 = None
+try:
+    import rigclaude_test_ext5 as _e5
+except Exception:
+    _e5 = None
+try:
+    import rigclaude_test_ext6 as _e6
+except Exception:
+    _e6 = None
+try:
+    import rigclaude_test_ext7 as _e7
+except Exception:
+    _e7 = None
 def _ext_call(mod, fn, R, group, *a):
     # gọi 1 hàm check ext/ext2; thiếu file thì ghi INFO để nhóm không trống không
     if mod is None:
@@ -1720,6 +1739,16 @@ def _ext_call(mod, fn, R, group, *a):
               'Thiếu file rigclaude_test_ext.py / rigclaude_test_ext2.py trong Pyodide FS — nhóm này không chạy')
         return
     getattr(mod, fn)(*a)
+def _extX_call(mod, fn, R, tag, name, missing, *a):
+    # gọi 1 hàm check ext4/5/6/7 trong bước X (y hệt khối X của rigclaude_test.py);
+    # thiếu file hoặc lỗi khi chạy thì ghi INFO nhóm X, trang không crash
+    if mod is None:
+        R.add('X.' + tag, 'X', name, 'INFO', 'không có file', missing)
+        return
+    try:
+        getattr(mod, fn)(*a)
+    except Exception as e:
+        R.add('X.' + tag, 'X', name, 'INFO', 'lỗi khi chạy', str(e)[:200])
 
 _ST = {}
 def _rc_start(path):
@@ -1831,7 +1860,21 @@ def _rc_step(group):
     elif group == 'C2':
         _ext_call(_e2, 'check_compat2_ext', R, 'C2', glb, _ST['sm'], _ST['rig'], R, _ST['roles'])
     elif group == 'X':
-        pass
+        # ext4/5/6/7 chạy cùng bước X (như rigclaude_test.py); seg/dom đã có từ bước R
+        _extX_call(_e4, 'check_ext4', R, 'ext4', 'Bộ test mở rộng ext4 (đợt 1a)',
+                   'Thiếu scripts/rigclaude_test_ext4.py — 96 luật đợt 1a (animationsight + VRM + assimp + trimesh) không chạy',
+                   glb, _ST['sm'], _ST['rig'], R, _ST['roles'], _ST['seg'], _ST['dom'])
+        _extX_call(_e5, 'check_ext5', R, 'ext5', 'Bộ test mở rộng ext5 (đợt 1b)',
+                   'Thiếu scripts/rigclaude_test_ext5.py — 71 luật đợt 1b (cgltf + 3d-animator + glTF-Transform + meshoptimizer + VRM humanoid) không chạy',
+                   glb, _ST['sm'], _ST['rig'], R, _ST['roles'], _ST['seg'], _ST['dom'])
+        _extX_call(_e6, 'check_ext6', R, 'ext6', 'Bộ test mở rộng ext6 (đợt 2)',
+                   'Thiếu scripts/rigclaude_test_ext6.py — 35 luật đợt 2 (BAS-01..38, EL4CTEO/blender-skills MIT) không chạy',
+                   glb, _ST['sm'], _ST['rig'], R, _ST['roles'], _ST['seg'], _ST['dom'])
+        _extX_call(_e7, 'check_physics', R, 'ext7', 'Bộ test mở rộng ext7 (đợt 3)',
+                   'Thiếu scripts/rigclaude_test_ext7.py — 60 luật đợt 3 (PHYS-01..60, vật lý chuyển động) không chạy',
+                   glb, _ST['sm'], _ST['rig'], R, _ST['roles'], _ST['seg'], _ST['dom'])
+    elif group in ('VR', 'KF', 'VH', 'PH'):
+        pass  # nhóm mới của ext4/5/7 — luật đã chạy cùng bước X, bước này chỉ để hiện điểm từng nhóm
     return json.dumps({'items': len(R.items), 'noskin': False})
 def _rc_html():
     _rt.html_report([_ST['R']], '/tmp/phan-tich-python.html')
@@ -1860,7 +1903,7 @@ async function initPyodide(){
         setStep('st-'+pkg,'ok',pkg+' '+v+' — OK','Nạp trong '+((performance.now()-a)/1000).toFixed(1)+' s');
       }catch(e){ setStep('st-'+pkg,'err',pkg,'LỖI: '+(e&&e.message?e.message:e)); }
     }
-    for(const f of ['rigclaude.py','rigclaude_test.py','rigclaude_test_ext.py','rigclaude_test_ext2.py','rigclaude_test_ext3.py']){
+    for(const f of ['rigclaude.py','rigclaude_test.py','rigclaude_test_ext.py','rigclaude_test_ext2.py','rigclaude_test_ext3.py','rigclaude_test_ext4.py','rigclaude_test_ext5.py','rigclaude_test_ext6.py','rigclaude_test_ext7.py']){
       try{ const r=await fetch('scripts/'+f); if(!r.ok) throw new Error('HTTP '+r.status);
         const code=await r.text(); pyodide.FS.writeFile('/'+f, code);
       }catch(e){ $('pyStatus').textContent='LỖI nạp scripts/'+f+': '+e.message+' — mở trang qua HTTP (GitHub Pages) thì fetch tương đối mới chạy; mở file:// sẽ lỗi.'; pyLoading=false; return; }
@@ -1869,7 +1912,7 @@ async function initPyodide(){
     await pyodide.runPythonAsync('import rigclaude');
     await pyodide.runPythonAsync('import rigclaude_test');
     await pyodide.runPythonAsync(DRIVER_PY);
-    pyReady=true; $('pyStatus').textContent='Pyodide + 5 file .py (rigclaude + test + ext/ext2/ext3) đã sẵn sàng — đủ 39 nhóm (bản trình duyệt; bộ đầy đủ 43 nhóm/718 luật chạy trên máy — cần nạp thêm ext4/ext5/ext6/ext7).';
+    pyReady=true; $('pyStatus').textContent='Pyodide + 9 file .py (rigclaude + test + ext/ext2/ext3/ext4/ext5/ext6/ext7) đã sẵn sàng — đủ 43 nhóm / 718 luật.';
   }catch(e){ $('pyStatus').textContent='LỖI Pyodide: '+(e&&e.message?e.message:e)+' — kiểm tra mạng/CDN, hoặc mở với ?pyodideBase=<bundle local>. Phần JS vẫn chạy được.'; }
   finally{ pyLoading=false; }
 }

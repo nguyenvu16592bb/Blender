@@ -261,6 +261,212 @@ THRESHOLDS = {
     'GEN_PH_head_stabilization': 'tỉ số dao động đầu/ngực > 1,1 WARN, > 1,6 FAIL',
     'GEN_PH_trunk_lean': 'nghiêng thân Walk ngoài −5..10° WARN, −15..20° FAIL; Run ngoài 0..20° WARN, −10..30° FAIL',
     'GEN_PH_knee_valgus': 'gối lệch vào trong > 20 mm WARN, > 40 mm FAIL',
+    # --- ext4/5/6 (202 luat; sinh tu dong 2026-12-03 boi
+    # ~/workspace/.shot-loader-verify/extract_thr456.py: trich menh de
+    # nguong tu cause DIAG + muc do tu R.add/R.grade trong code luat;
+    # tai sinh bang script do neu cause/code doi, KHONG sua tay) ---
+    'GEN_AS_ground_pen': 'Khớp chìm dưới sàn > 5 mm là FAIL',
+    'GEN_AS_foot_slide_abs': 'Chân đang planted (cao < 30 mm, tốc độ < 120 mm/s) mà trôi ngang > 50 mm/s là WARN',
+    'GEN_AS_contact_def': 'Định nghĩa contact plant/lift chuẩn (planted: cao < 30 mm và tốc độ < 120 mm/s; on_ground chỉ theo cao độ) (chỉ báo số, không chấm FAIL/WARN)',
+    'GEN_AS_motion_pop': 'Spike gia tốc 1 frame giữa clip: robust z > 12 và gia tốc ≥ 4× vùng lân cận; ≥ 4 khớp cùng dính = pose snap, ít hơn = joint pop là WARN',
+    'GEN_AS_ballistics': 'Bay sai vật lý: fit parabola cho COM ở đoạn bay ≥ 5 frame, tỉ lệ gia tốc rơi / 9,81 ngoài [0,75; 1,3] là WARN',
+    'GEN_AS_root_on_rails': 'Bay mà COM không rơi: đoạn bay ≥ 5 frame mà COM tăng tốc đi lên (r ≤ 0) hoặc gần phẳng (|r| < 0,09 và biên độ dọc < 0,5× độ rơi kỳ vọng) là WARN',
+    'GEN_AS_loop_seam_rel': 'Mối nối loop lệch so với chuyển động điển hình của chính clip: gap cuối–đầu lớn hơn 2× bước frame điển hình là WARN',
+    'GEN_AS_com_dempster': 'Trọng tâm COM tính bằng khối lượng đoạn Dempster (chỉ báo số, không chấm FAIL/WARN)',
+    'GEN_AS_floor_p10': 'Sàn suy luận bằng phân vị 10% của điểm thấp nhất mỗi frame (chỉ báo số, không chấm FAIL/WARN)',
+    'GEN_AS_balance_support': 'Khoảng cách COM tới đế đỡ: 1 điểm tiếp xúc = khoảng cách tới điểm; ≥ 2 điểm = khoảng cách tới đoạn thẳng nối 2 điểm cực trị (chỉ báo số, không chấm FAIL/WARN)',
+    'GEN_AS_angular_geodesic': 'Tốc độ góc từng khớp bằng góc geodesic R·R(f)ᵀ (chỉ báo số, không chấm FAIL/WARN)',
+    'GEN_AS_com_height_guard': 'COM mean ngoài [0,45; 0,65]× chiều cao nhân vật là WARN',
+    'GEN_AS_oneshot_flag': 'Cờ intent oneshot: GLB không khai báo ý đồ clip nên kiểm loop chạy ở chế độ auto là INFO',
+    'GEN_AS_com_weights_unknown': 'Tên khớp không nhận ra được (match < max(3; tổng khớp/4)) nên COM dùng trọng số đều thay vì khối lượng đoạn là WARN',
+    'GEN_VR_vrm01': 'File VRM thiếu extension VRMC_vrm là WARN',
+    'GEN_VR_vrm02': 'Primitive có TANGENT trong file VRM là WARN',
+    'GEN_VR_vrm03': 'specVersion của VRMC_vrm phải đúng "1.0" là FAIL',
+    'GEN_VR_vrm04': 'meta và humanoid là bắt buộc trong VRMC_vrm là FAIL',
+    'GEN_VR_vrm05': 'meta.name không được rỗng (regex ".", ≥ 1 ký tự) là FAIL',
+    'GEN_VR_vrm06': 'meta.authors phải có ít nhất 1 tác giả là FAIL',
+    'GEN_VR_vrm07': 'meta.licenseUrl phải đúng "https://vrm.dev/licenses/1.0/" là FAIL',
+    'GEN_VR_vrm08': 'meta.avatarPermission phải thuộc {onlyAuthor, onlySeparatelyLicensedPerson, everyone} là WARN',
+    'GEN_VR_vrm09': 'meta.commercialUsage phải thuộc {personalNonProfit, personalProfit, corporation} là WARN',
+    'GEN_VR_vrm10': 'meta.creditNotation phải thuộc {required, unnecessary} là WARN',
+    'GEN_VR_vrm11': 'meta.modification phải thuộc {prohibited, allowModification, allowModificationRedistribution} là WARN',
+    'GEN_VR_vrm12': 'Thumbnail chỉ nhận JPEG/PNG là FAIL',
+    'GEN_VR_vrm13': 'Thumbnail nên đúng 1024×1024 là WARN',
+    'GEN_VR_vrm14': 'meta.thumbnailImage trỏ tới image không tồn tại (UNRESOLVED_REFERENCE) là FAIL',
+    'GEN_VR_vrm15': 'Thiếu xương bắt buộc VRM 1.0 (15 slot: hips, spine, head, left/right UpperLeg/LowerLeg/Foot/UpperArm/LowerArm/Hand) là FAIL',
+    'GEN_VR_vrm16': 'Tên slot humanoid lạ là WARN',
+    'GEN_VR_vrm17': 'humanBone trỏ tới node không tồn tại là FAIL',
+    'GEN_VR_vrm18': 'Hai slot humanoid dùng chung 1 node là FAIL',
+    'GEN_VR_vrm19': 'Hierarchy cha-con humanoid sai theo spec VRM 1.0 là FAIL',
+    'GEN_VR_vrm20': 'Scale của node xương humanoid ≤ 0 là FAIL',
+    'GEN_VR_vrm21': 'Preset expression dùng tên lạ (chỉ 18 tên chuẩn: aa, angry, blink, blinkLeft, blinkRight, ee, happy, ih, lookDown, lookLeft, lookRight, lookUp, neutral, oh, ou, relaxed, sad, surprised; key lạ → WARN)',
+    'GEN_VR_vrm22': 'overrideBlink/overrideLookAt/overrideMouth phải thuộc {none, block, blend} là WARN',
+    'GEN_VR_vrm23': 'MorphTargetBind trỏ tới node không có mesh hoặc index vượt số morph target của mesh là FAIL',
+    'GEN_VR_vrm24': 'MorphTargetBind thiếu weight hoặc weight không phải số là FAIL',
+    'GEN_VR_vrm25': 'MaterialColorBind: material không tồn tại hoặc targetValue không đúng 4 số (RGBA) là FAIL',
+    'GEN_VR_vrm26': 'TextureTransformBind: material không tồn tại hoặc scale/offset không đúng 2 số là FAIL',
+    'GEN_VR_vrm27': 'lookAt.type phải thuộc {bone, expression} là WARN',
+    'GEN_VR_vrm28': 'lookAt.offsetFromHeadBone phải đúng 3 số là FAIL',
+    'GEN_VR_vrm29': 'rangeMap: inputMaxValue/outputScale phải là số → FAIL',
+    'GEN_VR_vrm30': 'MeshAnnotation: node không tồn tại (Error) hoặc type không thuộc {auto, both, thirdPersonOnly, firstPersonOnly} (Warning) là FAIL',
+    'GEN_VR_vrm31': 'specVersion của VRMC_springBone phải đúng "1.0" là FAIL',
+    'GEN_VR_vrm32': 'Spring có 0 joint là FAIL',
+    'GEN_VR_vrm33': 'Spring joint trỏ tới node không tồn tại là FAIL',
+    'GEN_VR_vrm34': 'Joint hitRadius/stiffness/gravityPower < 0 là FAIL',
+    'GEN_VR_vrm35': 'Joint dragForce ngoài [0, 1] là FAIL',
+    'GEN_VR_vrm36': 'Joint gravityDir không đúng 3 số là FAIL',
+    'GEN_VR_vrm37': 'Spring center trỏ tới node không tồn tại là FAIL',
+    'GEN_VR_vrm38': 'Spring colliderGroups trỏ tới group không tồn tại hoặc trùng index là FAIL',
+    'GEN_VR_vrm39': 'Collider shape phải đúng 1 trong {sphere, capsule} là FAIL',
+    'GEN_VR_vrm40': 'Collider thiếu node hoặc node không tồn tại là FAIL',
+    'GEN_VR_vrm41': 'Sphere/capsule thiếu offset/radius/tail hoặc sai độ dài (offset/tail đúng 3 số, radius kiểu số; code gốc không đặt min nên radius ≤ 0 vẫn pass — không kiểm thêm) là FAIL',
+    'GEN_VR_vrm42': 'ColliderGroup colliders thiếu/rỗng, trỏ tới collider không tồn tại, hoặc trùng index là FAIL',
+    'GEN_VR_vrm43': 'specVersion của VRMC_materials_mtoon phải đúng "1.0" là FAIL',
+    'GEN_VR_vrm44': 'MToon renderQueueOffsetNumber ngoài [-9, 9] là FAIL',
+    'GEN_VR_vrm45': 'MToon shadeColorFactor/matcapFactor/parametricRimColorFactor/outlineColorFactor không đúng 3 số là FAIL',
+    'GEN_VR_vrm46': 'MToon rimLightingMixFactor ngoài [0, 1] là FAIL',
+    'GEN_VR_vrm47': 'MToon parametricRimFresnelPowerFactor < 0 là FAIL',
+    'GEN_VR_vrm48': 'MToon outlineWidthMode phải thuộc {none, worldCoordinates, screenCoordinates} là WARN',
+    'GEN_VR_vrm49': 'Texture MToon (shadeMultiply/shadingShift/matcap/rimMultiply/outlineWidthMultiply/uvAnimationMask) trỏ tới texture không tồn tại là FAIL',
+    'GEN_VR_vrm50': 'specVersion của VRMC_node_constraint phải đúng "1.0" và constraint là bắt buộc là FAIL',
+    'GEN_VR_vrm51': 'Constraint phải đúng 1 loại trong {roll, aim, rotation} (0 hoặc ≥ 2 loại → ONE_OF_MISMATCH) là FAIL',
+    'GEN_VR_vrm52': 'rollAxis phải thuộc {X, Y, Z} và aimAxis thuộc {PositiveX, NegativeX, PositiveY, NegativeY, PositiveZ, NegativeZ} là FAIL',
+    'GEN_VR_vrm53': 'Constraint weight ngoài [0, 1] là FAIL',
+    'GEN_VR_vrm54': 'Constraint source thiếu hoặc trỏ tới node không tồn tại là FAIL',
+    'GEN_VR_vrm55': 'KHR_texture_transform.rotation ≠ 0 trong file VRM là WARN',
+    'GEN_VR_vrm56': 'KHR_texture_transform.texCoord được đặt trong file VRM là WARN',
+    'GEN_AI_anim_empty': 'Animation không có channel nào là FAIL',
+    'GEN_AI_channel_empty': 'Node animation channel rỗng: sampler có 0 key là FAIL',
+    'GEN_AI_key_beyond_duration': 'Keyframe vượt quá duration + 0,001 s (chỉ xét khi duration > 0) là FAIL',
+    'GEN_AI_morph_channel_empty': 'Morph animation channel rỗng: 0 key là WARN',
+    'GEN_AI_morph_key_beyond_duration': 'Morph keyframe vượt quá duration + 0,001 s là FAIL',
+    'GEN_AI_weight_vertex_oob': 'Weight trỏ đỉnh không tồn tại: số phần tử JOINTS_0/WEIGHTS_0 khác số POSITION của primitive là FAIL',
+    'GEN_AI_face_empty': 'Face rỗng 0 index: primitive TRIANGLES có 0 tam giác là FAIL',
+    'GEN_AI_color_gap': 'Kênh màu đỉnh đứt quãng: có COLOR_n mà thiếu COLOR_{n-1} là WARN',
+    'GEN_AI_mesh_point': 'Mesh suy biến toàn bộ: mọi vị trí đỉnh được face tham chiếu đều bằng nhau chính xác là FAIL',
+    'GEN_AI_uv_constant': 'Mọi UV trong 1 set đều giống hệt nhau là WARN',
+    'GEN_AI_tangent_identical': 'Mọi tangent trong mesh giống hệt nhau là WARN',
+    'GEN_AI_static_track': 'Track animation tĩnh hoàn toàn: mọi key giống hệt nhau là WARN',
+    'GEN_TM_euler': 'Số Euler χ = V − E + F ≠ 2 ở 1 thành phần liên thông là FAIL',
+    'GEN_TM_volume': 'Thể tích có dấu ≤ 0 ở component kín: volume < 0 → normal lật vào trong; |volume| < 1e-13 → mesh phẳng/suy biến là FAIL',
+    'GEN_TM_watertight2': 'Mesh không kín nước theo định nghĩa: mọi cạnh phải xuất hiện ĐÚNG 2 lần (cạnh dùng 1 lần = biên/lỗ, ≥ 3 lần = non-manifold) là FAIL',
+    'GEN_TM_unref_verts': 'Đỉnh không được face nào tham chiếu: > 0 → WARN; > 1% tổng đỉnh → FAIL',
+    'GEN_TM_broken_faces': 'Mặt gãy: mặt của mesh kín phải kề đúng 3 mặt; bậc ≠ 3 → mặt ở biên/lỗ (bậc < 3) hoặc dính non-manifold (bậc > 3) là FAIL',
+    'GEN_TM_vertex_degree': 'Đỉnh có degree 1–2 mặt trên mesh kín nước là WARN',
+    'GEN_TM_vertex_defect': 'Defect đỉnh 2π − Σ góc mặt chứa đỉnh: |defect| > π → WARN; Σ defect ≠ 2πχ (Gauss–Bonnet, sai > 1e-6, chỉ khi kín nước) → FAIL',
+    'GEN_TM_skinny_tri': 'Tam giác suy biến theo chiều cao OBB: chiều cao min = 2·diện tích/|cạnh| < 1e-8 → FAIL (bắt tam giác dài-mảnh mà luật diện tích < 1e-10 của G bỏ sót); góc trong nhỏ nhất < 1° → WARN',
+    'GEN_TM_dihedral': 'Góc nhị diện giữa 2 mặt kề > 150° là WARN',
+    'GEN_TM_center_mass': 'Tâm khối thể tích: NaN/Inf → FAIL; |volume| < 1e-13 → WARN; tâm khối ngoài AABB → FAIL',
+    'GEN_TM_centroid': 'Trọng tâm theo diện tích: ‖centroid − center_mass‖ > 10% đường chéo AABB trên mesh kín nước → WARN',
+    'GEN_TM_body_count': 'Số body kề-đỉnh ≠ số body kề-mặt là WARN',
+    'GEN_TM_facets': 'Nhóm mặt đồng phẳng (radius/span)² > 5000: chỉ báo số facet + facet lớn nhất là INFO',
+    'GEN_TM_mesh_scale': 'Tỉ lệ mesh = đường chéo AABB: ngưỡng tuyệt đối (1e-8, 1e-5…) giả định mét; mesh khác đơn vị thì nhân ngưỡng với scale/1,8 là INFO',
+    'GEN_CG_meshopt_buffer': 'BufferView EXT_meshopt_compression trỏ tới buffer không tồn tại hoặc thiếu là FAIL',
+    'GEN_CG_meshopt_stride': 'Stride meshopt không khớp stride bufferView, hoặc size != stride × count là FAIL',
+    'GEN_CG_meshopt_mode': 'Mode meshopt không hợp lệ; mode attributes: stride phải chia hết cho 4 và ≤ 256; mode triangles: count phải chia hết cho 3 là FAIL',
+    'GEN_CG_meshopt_index_stride': 'Mode triangles/indices: stride chỉ được 2 hoặc 4 byte; filter phải là none → FAIL',
+    'GEN_CG_meshopt_filter': 'Filter meshopt không khớp stride: octahedral → stride 4/8, quaternion → stride 8 là FAIL',
+    'GEN_CG_morph_weights_count': 'mesh.weights_count != số morph target của primitive, hoặc target_names_count != targets_count là FAIL',
+    'GEN_CG_node_weights_count': 'Node có mesh: node.weights_count != số morph target của mesh là FAIL',
+    'GEN_KF_pp_closure': 'Môi không khép kín ở âm p/b/m: mouthClose không đạt ≥ 0.9 và giữ ≥ 40 ms là FAIL',
+    'GEN_KF_jaw_chatter': 'Jaw rung (chatter): 2 đảo chiều liên tiếp, mỗi lần |Δjaw| > 0.12 trong 3 frame là FAIL',
+    'GEN_KF_curve_range': 'Shape ARKit ngoài [0, 1], góc đầu ngoài ±4°, hoặc NaN/vô cực là FAIL',
+    'GEN_KF_max_jaw': 'jawOpen tối đa > 0.95 là FAIL',
+    'GEN_KF_blink_count': '0 blink ở clip dài ≥ 5 s là WARN',
+    'GEN_KF_pp_jaw_clamp': 'Lúc môi khép (mouthClose ≥ 0.9, proxy cho âm p/b/m vì GLB không có phoneme) mà jawOpen > 0.02 là FAIL',
+    'GEN_KF_ff_jaw_clamp': 'Lúc môi gần khép mà jawOpen > 0.10 là FAIL',
+    'GEN_KF_identity_ssim': 'SSIM trong face oval < 0.89 là INFO',
+    'GEN_KF_identity_landmark': 'Sai số landmark (mm, theo khoảng cách mắt 63 mm) lệch baseline là INFO',
+    'GEN_KF_identity_blink': 'Chênh eyeBlink giữa neutral rig và ảnh gốc > 0.15 là INFO',
+    'GEN_KF_dead_channel': 'Kênh blendshape chết: max < 0.05 trong toàn bộ clip là WARN',
+    'GEN_KF_auto_gain': 'Kênh cần auto-gain > ×3.0 mới đạt peak 0.95 (peak < 0.32) là WARN',
+    'GEN_KF_gaze_probe': 'mắt nhìn xuống quá 15° là WARN',
+    'GEN_3A_mesh_fold': 'Morph target gây gập mặt: tam giác có dot < 0, vượt gate max(2×base, 2) là FAIL',
+    'GEN_3A_mesh_tilt': 'Morph target gây nghiêng mặt: dot < 0.5 (> 60° lệch), vượt gate max(2×neutral, 2) là FAIL',
+    'GEN_3A_mesh_sliver': 'Morph target sinh tam giác dẹt (q = 4√3·A/Σℓ² < 0.1), vượt gate max(2×neutral, 2) là FAIL',
+    'GEN_3A_combo_extremes': 'Combo biểu cảm cực đoan (scream/sob/halfblink/wide) gây gập/nghiêng/dẹt vượt gate là FAIL',
+    'GEN_3A_self_intersection': 'Tự cắt (self-intersection): capsule forearm/hand chạm capsule chain khác (slack 35%) là FAIL',
+    'GEN_3A_foot_contact': 'Trượt chân lúc chạm đất (chuẩn đo: floor = p5 cao độ bàn chân; contact khi cao < floor+0.06×chân và tốc độ < 0.35×chân) là FAIL',
+    'GEN_3A_hand_contact': 'Tay tiếp xúc thân sai: trên plateau giữ contact, gap > 2.5 cm hoặc xuyên sâu > 3 cm là FAIL',
+    'GEN_3A_footstep_sync': 'Step event không rơi đúng frame contact chân là INFO',
+    'GEN_3A_weapon_in_body': 'Lưỡi vũ khí nằm trong capsule thân là INFO',
+    'GEN_3A_playback_rate': 'Tốc độ phát lại ngoài [0.85, 1.2] so với tốc độ tự nhiên của clip là INFO',
+    'GEN_3A_cadence_autocorr': 'Nhịp bước đo bằng autocorrelation cao độ bàn chân (cửa sổ chu kỳ stride 0.4–2.5 s, peak > 0.3×ac[0]) (chỉ báo số, không chấm FAIL/WARN)',
+    'GEN_3A_natural_speed': 'Tốc độ tự nhiên của clip (median các cửa sổ 1 s, chống path cong/loop) (chỉ báo số, không chấm FAIL/WARN)',
+    'GEN_3A_bake_check': 'Clip bake sai: ngón chân thấp nhất lệch chuẩn (walk −0.2…+1.5 cm, idle trong ~1 cm, run flight +25–32 cm) là FAIL',
+    'GEN_3A_effector_pop': 'Effector pop: 1 frame tay/chân nhanh hơn ~3× các frame kề là FAIL',
+    'GEN_3A_angular_pop': 'Angular pop: chest jump > 200°/s trong 1 frame là FAIL',
+    'GEN_3A_retarget_check': 'Retarget sai: dot hướng xương nguồn vs đích lệch 1, hoặc hinge khuỷu/gối lệch 0° là INFO',
+    'GEN_3A_ik_reach': 'Vượt tầm IK: chi giãn quá 1.02× độ dài tối đa giải phẫu là FAIL',
+    'GEN_3A_elbow_hinge': 'Hinge khuỷu lệch: trục swing của rotation tương đối ForeArm vs UpperArm lệch khỏi lúc nghỉ > 15° (mocap giữ trong ~15°), > 70° là FAIL',
+    'GEN_3A_forearm_twist': 'Xoắn cẳng tay ngoài vùng tự nhiên −75°…+100° so với mid-prone lúc nghỉ là FAIL',
+    'GEN_3A_pose_probe': 'Tư thế nghỉ lạ: hông thấp như nửa ngồi xổm (87–91% so với đứng ~95%) hoặc facing lệch 50–60° khỏi target là WARN',
+    'GEN_3A_leg_probe': 'Đo chân (chỉ báo số, không chấm FAIL/WARN)',
+    'GEN_3A_subdiv_exactness': 'Subdivision mang shape key sai > 1e-5 × đường chéo bbox là INFO',
+    'GEN_GT_vram_texture': 'VRAM texture ước theo glTF-Transform: tổng vượt ngân sách mobile 256 MB / desktop 512 MB là INFO',
+    'GEN_GT_keyframe_density': 'Keyframe quá dày: > 60 keyframe/giây là WARN',
+    'GEN_MO_image_name_collision': '2 image URI khác nhau nhưng cùng basename là WARN',
+    'GEN_VH_h01_hierarchy': 'Hierarchy cha-con VRM 1.0 sai parent map: xương humanoid tổ tiên gần nhất không phải cha kỳ vọng là FAIL',
+    'GEN_VH_h02_scale_pos': 'Scale xương humanoid ≤ 0 là FAIL',
+    'GEN_VH_h03_scale_uniform': 'Scale node không đồng nhất dương (tpose.md §2.1: positive uniform scale; dung sai tương đối 1e-3 là ĐỀ XUẤT, file mẫu lệch tối đa ~4e-6) là FAIL',
+    'GEN_VH_h04_in_skin': 'Xương humanoid khai báo nhưng không nằm trong skin.joints là FAIL',
+    'GEN_VH_h05_bone_len': 'Độ dài xương humanoid ≤ 1e-4 m là FAIL',
+    'GEN_VH_h06_symmetry': 'Độ dài xương trái/phải lệch nhau (ngưỡng ĐỀ XUẤT: PASS ≤ 5%, WARN 5–15%, FAIL > 15% — hiệu chỉnh bằng file mẫu) là FAIL',
+    'GEN_VH_h07_chain_complete': 'Chuỗi chi thiếu mắt xích giữa là FAIL',
+    'GEN_VH_h08_upperchest': 'upperChest tồn tại mà không có chest là FAIL',
+    'GEN_VH_h09_finger_chain': 'Ngón tay thiếu mắt xích: intermediate/distal có mà proximal vắng là FAIL',
+    'GEN_VH_h10_hips_top': 'Có xương humanoid khác làm tổ tiên của hips là FAIL',
+    'GEN_VH_h11_godot_17': 'Thiếu xương bắt buộc Godot: 15 xương VRM 1.0 + 2 vai là FAIL',
+    'GEN_VH_h12_vrm0x_17': 'File VRM 0.x thiếu xương bắt buộc: 15 xương VRM 1.0 + chest + neck là FAIL',
+    'GEN_VH_h14_tpose_arms': 'T-pose: tay lệch khỏi ngang (ngưỡng ĐỀ XUẤT: ≤ 20° PASS, 20–45° WARN, > 45° FAIL; chỉ chạy khi bật profile VRM) là FAIL',
+    'GEN_VH_h15_tpose_feet': 'T-pose: bàn chân lệch khỏi trục +Z (ngưỡng ĐỀ XUẤT: ≤ 20° PASS, > 20° WARN; chỉ chạy khi bật profile VRM) là WARN',
+    'GEN_VH_h16_tpose_upright': 'T-pose: đứng lệch trục (ngưỡng ĐỀ XUẤT: lệch khỏi mặt phẳng giữa ≤ 2% chiều cao, đối xứng L/R ≤ 3% chiều cao; chỉ chạy khi bật profile VRM) là WARN',
+    'GEN_VH_h17_tpose_hands': 'T-pose: bàn tay lệch khỏi trục X / lòng bàn tay lệch khỏi −Y (ngưỡng ĐỀ XUẤT: ≤ 25° PASS; chỉ chạy khi bật profile VRM) là WARN',
+    'GEN_VH_h18_tpose_fingers': 'T-pose: ngón tay lệch khỏi trục X, ngón cái lệch khỏi đường chéo 45° X/+Z (ngưỡng ĐỀ XUẤT: ≤ 25° PASS; chỉ chạy khi bật profile VRM) là WARN',
+    'GEN_VH_h19_feet_ground': 'T-pose: bàn chân không chạm đất Y = 0 (|minY| > 5 mm; chỉ chạy khi bật profile VRM) là WARN',
+    'GEN_VH_uvrm01_facing': 'Model không quay mặt về +Z dot ≥ 0.8, forward = up; dưới 0.8 là Critical → FAIL',
+    'GEN_VH_uvrm02_tpose_dot': 'T-pose tay không ngang NGƯỠNG THẬT: dot ≥ 0.8 và dot ≥ 0.8, tức lệch tối đa ~37°; thay cho góc đề xuất H-14 là FAIL',
+    'GEN_VH_uvrm03_posefreeze': 'Node có local rotation ≠ identity hoặc scale ≠ (1,1,1), hoặc blendshape mà mesh không có skinning là WARN',
+    'GEN_VH_uvrm04_jaw': 'Có xương hàm Jaw là WARN',
+    'GEN_VH_uvrm10_name_chars': 'Tên material/texture/mesh/skinnedmesh dài > 64 ký tự (khác ext3 C.name_len đếm BYTE > 63 — không đổi ngưỡng ext3) là FAIL',
+    'GEN_VH_h20_name_map': 'Xương không map được slot VRM nào là INFO',
+    'GEN_VH_h21_required_weight': 'Xương bắt buộc không có đỉnh nào weight > 0 là FAIL',
+    'GEN_VH_h22_slot_unique': '2 node khác nhau chuẩn hoá về cùng 1 slot VRM là FAIL',
+    'GEN_BAS_floating_near': 'Mảnh rời gần thân (≤ 2 mm) nhưng không chạm là WARN',
+    'GEN_BAS_inside_out': 'Island kín có signed volume âm là FAIL',
+    'GEN_BAS_wire_edges': 'Cạnh stray 0 mặt là WARN',
+    'GEN_BAS_loose_verts': 'Đỉnh rời không thuộc tam giác/cạnh nào là WARN',
+    'GEN_BAS_ground_z': 'Asset tĩnh không chạm đất (|minY| > 2 mm lúc nghỉ, Y-up GLB = Z Blender) là WARN',
+    'GEN_BAS_back_to_back': 'Cặp tam giác cùng tâm, pháp tuyến ngược nhau là WARN',
+    'GEN_BAS_enclosed_part': 'Mảnh kín nằm hẳn trong mảnh khác là INFO',
+    'GEN_BAS_inner_open_verts': 'Lỗ hở nhỏ nằm trong thân (vòng boundary kín, bbox < 5% chiều cao) là FAIL',
+    'GEN_BAS_negative_scale': 'Node có scale âm (det < 0) là FAIL',
+    'GEN_BAS_uv1_overlap': 'UV1 (lightmap) chồng nhau là WARN',
+    'GEN_BAS_texel_spread': 'Chênh mật độ texel giữa các island: 1 vùng mờ hơn vùng khác nhiều lần dù texel trung bình đạt là FAIL',
+    'GEN_BAS_texel_consistency': 'Texel density 1 mesh lệch median cả file > 25% là WARN',
+    'GEN_BAS_image_colorspace': 'Cùng 1 ảnh vừa làm màu vừa làm data là FAIL',
+    'GEN_BAS_image_missing_uri': 'Image có URI trỏ tới file không tồn tại là FAIL',
+    'GEN_BAS_material_empty_slot': 'Mặt trỏ slot material rỗng/không tồn tại là FAIL',
+    'GEN_BAS_material_unused_slot': 'Material trong materials[] không primitive nào dùng là WARN',
+    'GEN_BAS_unused_objects': 'Object thừa là INFO',
+    'GEN_BAS_default_name': 'Tên mặc định Blender (Cube/Armature...) là WARN',
+    'GEN_BAS_name_dup_suffix': 'Tên dính hậu tố.001 là WARN',
+    'GEN_BAS_origin_far': 'Gốc (origin) xa tâm mesh > 2× kích thước mesh là WARN',
+    'GEN_BAS_shared_mesh': '2+ node dùng chung 1 mesh là WARN',
+    'GEN_BAS_zero_length_bone': 'Xương dài < 1e-5 m là FAIL',
+    'GEN_BAS_profile_r15_missing': 'Thiếu xương Roblox R15 là FAIL',
+    'GEN_BAS_profile_unreal_missing': 'Thiếu xương UE Mannequin là WARN',
+    'GEN_BAS_retarget_map': 'Bộ phận chính không map được sang chuẩn retarget (hips/tay/chân/đầu) là WARN',
+    'GEN_KF_morph_zero': 'Morph target không biến dạng (max |delta| < 1e-6) là WARN',
+    'GEN_KF_arkit_missing': 'Thiếu shape ARKit-52 là INFO',
+    'GEN_KF_viseme_missing': 'Thiếu viseme là INFO',
+    'GEN_KF_morph_mirror': 'Morph *Left thiếu *Right tương ứng là WARN',
+    'GEN_KF_morph_garment_match': 'Tên morph của áo không khớp tên morph của thân là WARN',
+    'GEN_BAS_garment_poke': 'Thân xuyên qua áo ở frame mẫu (poke > 0,5% đỉnh được áo che) là WARN',
+    'GEN_BAS_static_clip': 'Clip không có chuyển động mà tên là Walk/Attack → WARN',
+    'GEN_BAS_anim_foreign_target': 'Animation channel trỏ node không có trong scene là FAIL',
+    'GEN_BAS_lod_chain': 'Chuỗi LOD sai tỉ lệ (không ≈ 0,5/0,25/0,125) hoặc thiếu số là WARN',
+    'GEN_BAS_budget_platform': 'Vượt ngân sách nền tảng là WARN',
 }
 
 
@@ -349,29 +555,9 @@ def main():
     ext7 = e7['DIAG_RULES_EXT7_AB'] + e7['DIAG_RULES_EXT7_CD'] + e7['DIAG_RULES_EXT7_EF']
     print(f'DIAG_RULES={len(diag)} BOSS={len(boss)} EXT={len(ext)} EXT2={len(ext2)} EXT3={len(ext3)} EXT4={len(ext4)} EXT5={len(ext5)} EXT6={len(ext6)} EXT7={len(ext7)}')
 
-    # --- diagnosis_rules.json (9 danh sách) ---
-    rules_json = []
-    for r in diag:
-        rid = rule_id(r)
-        rules_json.append(dict(rule=rid, prefix=r['prefix'], group=group_of(rid, r['prefix']),
-                               cause=r['cause'], fix=r['fix'], priority=r['priority']))
-    for b in boss:
-        rules_json.append(dict(rule=b['rule'], prefix=b['cid'], group=b['cid'].split('.')[0],
-                               cause=b['cause'], fix=b['fix'], priority=b['priority'],
-                               cond=b.get('cond', ''), cid=b['cid']))
-    for r in ext + ext2 + ext3 + ext4 + ext5 + ext6 + ext7:
-        rid = rule_id(r)
-        rules_json.append(dict(rule=rid, prefix=r.get('prefix', rid), group=group_of(rid, r.get('prefix', rid)),
-                               cause=r['cause'], fix=r['fix'], priority=r['priority']))
-    out = dict(source='scripts/rigclaude_test.py + rigclaude_test_ext.py + rigclaude_test_ext2.py + rigclaude_test_ext3.py + rigclaude_test_ext4.py + rigclaude_test_ext5.py + rigclaude_test_ext6.py + rigclaude_test_ext7.py (DIAG_RULES + BOSS_RULES + EXT + EXT2 + EXT3 + EXT4 + EXT5 + EXT6 + EXT7)',
-               note='Chẩn đoán rule-based theo số đo — KHÔNG gọi API AI. Tái sinh bằng .phantich-build/expand2/gen_diag_all.py.',
-               total=len(rules_json), gen=len(diag), boss=len(boss), ext=len(ext), ext2=len(ext2), ext3=len(ext3),
-               ext4=len(ext4), ext5=len(ext5), ext6=len(ext6), ext7=len(ext7),
-               rules=rules_json)
-    json.dump(out, open(JSON_OUT, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
-    print(f'{JSON_OUT}: {len(rules_json)} luật ({len(diag)} GEN + {len(boss)} BOSS + {len(ext)} ext + {len(ext2)} ext2 + {len(ext3)} ext3 + {len(ext4)} ext4 + {len(ext5)} ext5 + {len(ext6)} ext6 + {len(ext7)} ext7)')
-
-    # --- RigPython.html DIAG_RULES_ALL (giữ entry cũ, thêm mới) ---
+    # --- RigPython.html cu: doc truoc de lay threshold da co ---
+    # (chi thay the noi dung DIAG_RULES_ALL o duoi; khong dong GROUP_ORDER /
+    # import / jobs cua loader — xem diff sau khi chay de kiem chung)
     html = open(HTML, encoding='utf-8').read()
     m = re.search(r'const DIAG_RULES_ALL = \[(.*?)\];', html, re.S)
     old = json.loads('[' + m.group(1) + ']')
@@ -387,6 +573,37 @@ def main():
             e = dict(e, rule=rid)
         old_by_rule[rid] = e
     print(f'DIAG_RULES_ALL cũ: {len(old)} entry')
+    # threshold dung chung cho ca JSON va HTML: THRESHOLDS (gom ca ext4/5/6
+    # moi) uu tien hon threshold cu trong HTML (2 ben da khop nhau o luat cu).
+    thr_map = {rid: e.get('threshold', '') for rid, e in old_by_rule.items() if e.get('threshold')}
+    thr_map.update(THRESHOLDS)
+
+    # --- diagnosis_rules.json (9 danh sách) ---
+    rules_json = []
+    for r in diag:
+        rid = rule_id(r)
+        rules_json.append(dict(rule=rid, prefix=r['prefix'], group=group_of(rid, r['prefix']),
+                               cause=r['cause'], fix=r['fix'], priority=r['priority'],
+                               threshold=thr_map.get(rid, '')))
+    for b in boss:
+        rules_json.append(dict(rule=b['rule'], prefix=b['cid'], group=b['cid'].split('.')[0],
+                               cause=b['cause'], fix=b['fix'], priority=b['priority'],
+                               cond=b.get('cond', ''), cid=b['cid'],
+                               threshold=thr_map.get(b['rule'], '')))
+    for r in ext + ext2 + ext3 + ext4 + ext5 + ext6 + ext7:
+        rid = rule_id(r)
+        rules_json.append(dict(rule=rid, prefix=r.get('prefix', rid), group=group_of(rid, r.get('prefix', rid)),
+                               cause=r['cause'], fix=r['fix'], priority=r['priority'],
+                               threshold=thr_map.get(rid, '')))
+    out = dict(source='scripts/rigclaude_test.py + rigclaude_test_ext.py + rigclaude_test_ext2.py + rigclaude_test_ext3.py + rigclaude_test_ext4.py + rigclaude_test_ext5.py + rigclaude_test_ext6.py + rigclaude_test_ext7.py (DIAG_RULES + BOSS_RULES + EXT + EXT2 + EXT3 + EXT4 + EXT5 + EXT6 + EXT7)',
+               note='Chẩn đoán rule-based theo số đo — KHÔNG gọi API AI. Tái sinh bằng .phantich-build/expand2/gen_diag_all.py.',
+               total=len(rules_json), gen=len(diag), boss=len(boss), ext=len(ext), ext2=len(ext2), ext3=len(ext3),
+               ext4=len(ext4), ext5=len(ext5), ext6=len(ext6), ext7=len(ext7),
+               rules=rules_json)
+    json.dump(out, open(JSON_OUT, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    print(f'{JSON_OUT}: {len(rules_json)} luật ({len(diag)} GEN + {len(boss)} BOSS + {len(ext)} ext + {len(ext2)} ext2 + {len(ext3)} ext3 + {len(ext4)} ext4 + {len(ext5)} ext5 + {len(ext6)} ext6 + {len(ext7)} ext7)')
+
+    # --- RigPython.html DIAG_RULES_ALL (giữ entry cũ, thêm mới; html/old đã đọc ở trên) ---
 
     new_arr = []
     missing_threshold = []
@@ -395,11 +612,11 @@ def main():
         if rid in old_by_rule:
             e = old_by_rule[rid]
             # backfill threshold cho entry cũ đang trống (vd 12 luật GEN_PT_* bị mất ở lần chạy lỗi)
-            if not e.get('threshold') and rid in THRESHOLDS:
-                e = dict(e, threshold=THRESHOLDS[rid])
+            if not e.get('threshold') and rid in thr_map:
+                e = dict(e, threshold=thr_map[rid])
             new_arr.append(e)
         else:
-            th = THRESHOLDS.get(rid)
+            th = thr_map.get(rid)
             if th is None:
                 missing_threshold.append(rid)
                 th = ''
