@@ -2,7 +2,7 @@
 
 Bộ test + sửa rig/animation cho file GLB đã rig: `scripts/rigclaude.py`
 (phân tích / sửa / tối ưu / xuất FBX) và `scripts/rigclaude_test.py`
-(bộ test 463 mục trên file Hòa Thượng 2 (15 clip), 21 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E). Chạy được 2 cách: trong trình duyệt
+(bộ test 463 mục trên file Hòa Thượng 2 (15 clip), 39 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2). Chạy được 2 cách: trong trình duyệt
 (Pyodide, trang `RigPython.html`) hoặc nhờ Muse chạy hộ trên máy chủ.
 
 ## 0. Hai cách chạy
@@ -12,7 +12,7 @@ Bộ test + sửa rig/animation cho file GLB đã rig: `scripts/rigclaude.py`
 Mở `RigPython.html` qua HTTP (GitHub Pages hoặc `python -m http.server`),
 không mở bằng `file://`. Trang tự nạp Pyodide v0.26.4 (CDN jsDelivr) +
 `scripts/rigclaude.py` + `scripts/rigclaude_test.py`, rồi bấm
-**Auto Test Pro** để chạy đủ 21 nhóm ngay trong trình duyệt.
+**Auto Test Pro** để chạy đủ 39 nhóm ngay trong trình duyệt.
 
 Đã kiểm chứng thật: Pyodide v0.26.4, Python 3.12.1, numpy 1.26.4 /
 scipy 1.12.0 / Pillow 10.2.0 / matplotlib 3.5.2 đều nạp OK; full suite
@@ -30,7 +30,7 @@ Gửi file GLB vào khung chat Muse kèm 1 dòng (mẫu trong `RigPython.html`,
 mục 09), ví dụ:
 
 ```text
-Test giúp file boss1 này: chạy rigclaude_test.py đủ 21 nhóm (cấu trúc/hình học/rig/animation/hiệu năng/vết rách/tay-chân/FBX/ca tự sinh/chân/dáng đi/biến dạng chi dưới/tay/giật/chuyển clip/position/secondary/retarget/tay xuyên thân khi xoay/đá/biến dạng chân trái/lỗi mesh),
+Test giúp file boss1 này: chạy rigclaude_test.py đủ 39 nhóm (cấu trúc/hình học/rig/animation/hiệu năng/vết rách/tay-chân/FBX/ca tự sinh/chân/dáng đi/biến dạng chi dưới/tay/giật/chuyển clip/position/secondary/retarget/tay xuyên thân khi xoay/đá/biến dạng chân trái/lỗi mesh/chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng/cấu trúc-hình học-UV-rig-animation-tương thích-hiệu năng mở rộng ext + định dạng-hình học-texture-rig-animation-hiệu năng-nền tảng ext2),
 rồi sửa các lỗi FAIL bằng rigclaude.py fix và tối ưu dung lượng bằng optimize, trả lại file GLB đã sửa + báo cáo.
 ```
 
@@ -216,9 +216,9 @@ venv chỉ-numpy và Pyodide):
   tester: v4_fixed 89/178/25/6 (219 mục), v4_opt 89/179/25/6 (220 mục),
   v2 63/133/42/35 (220 mục).
 
-## Phụ lục A — Bảng tra cứu toàn bộ ca test (21 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E)
+## Phụ lục A — Bảng tra cứu toàn bộ ca test (39 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2)
 
-Phần chính của guide (mục 2) mô tả 5 nhóm gốc S/G/R/A/P. Vòng mở rộng 1 thêm 4 nhóm T/H/F/X; vòng mở rộng 2 thêm 6 nhóm L/W/D/M/V/C; vòng mở rộng 3 thêm 3 nhóm U/Q/K; vòng mở rộng 4 (gấp) thêm 2 nhóm Y/Z; vòng mở rộng 5 thêm 1 nhóm E (Mesh) — tổng 21 nhóm. Điểm mới có trọng số (xem mục "Điểm và ngưỡng" — điểm cũ chỉ S/G/R/A/P, điểm mới = S 0,09 · G 0,09 · R 0,09 · A 0,10 · P 0,04 · T 0,05 · H 0,05 · X 0,05 · L 0,05 · W 0,04 · D 0,04 · M 0,05 · V 0,03 · C 0,03 · U 0,06 · Q 0,04 · K 0,04 · Y 0,02 · Z 0,02 · E 0,02; khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Chi tiết 12 nhóm mới: xem Phụ lục E.
+Phần chính của guide (mục 2) mô tả 5 nhóm gốc S/G/R/A/P. Vòng mở rộng 1 thêm 4 nhóm T/H/F/X; vòng mở rộng 2 thêm 6 nhóm L/W/D/M/V/C; vòng mở rộng 3 thêm 3 nhóm U/Q/K; vòng mở rộng 4 (gấp) thêm 2 nhóm Y/Z; vòng mở rộng 5 thêm 1 nhóm E (Mesh); đợt 2 phân tích.html thêm 4 nhóm N/O/J/B (chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng); vòng 6 thêm 14 nhóm ext/ext2 (S1/G1/U1/R1/A1/C1/P1 + S2/G2/U2/R2/A2/P2/C2) và nối file ext3 thật của Claude Pro (18 luật, dùng chung nhóm gốc S/R/A/P/C — S3/R3/A3/P3/C3 chỉ là tên mục trong file thật) — tổng 39 nhóm. Điểm mới có trọng số (xem mục "Điểm và ngưỡng" — điểm cũ chỉ S/G/R/A/P, điểm mới = S 0,09 · G 0,09 · R 0,09 · A 0,10 · P 0,04 · T 0,05 · H 0,05 · X 0,05 · L 0,05 · W 0,04 · D 0,04 · M 0,05 · V 0,03 · C 0,03 · U 0,06 · Q 0,04 · K 0,04 · Y 0,02 · Z 0,02 · E 0,02 · N 0,04 · O 0,04 · J 0,03 · B 0,03; khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Chi tiết 12 nhóm mới: xem Phụ lục E; chi tiết 4 nhóm N/O/J/B: xem Phụ lục G; chi tiết 14 nhóm ext/ext2 + ext3: xem Phụ lục H.
 
 Số mục đo thật trên boss1 (mặc định `--type biped`, không `--fbx`): **v4_fixed 330 mục** (S 2 / G 14 / R 15 / A 177 / P 11 / T 4 / H 6 / F 1 / X 100), **v4_opt 331 mục** (S 3 — thêm mục `S.quant` INFO vì file đã lượng tử hoá), **v2 331 mục**, **v4_opt_sharp 334 mục** (X.region 12 thay vì 9 vì file có 2 primitive). Chạy kèm `--fbx file.fbx`: F có 6 mục thật thay vì 1 mục `F.na` INFO nên tổng là **335 mục** trên v4_fixed — điểm cũ vẫn 89, điểm mới vẫn 96.
 
@@ -451,6 +451,70 @@ Nhóm A có 15 loại chỉ số × 14 clip = 177 mục (riêng `A.loop`/`A.loop
 | `X.region.legs_y<0.12\|0.16\|0.20>` | Khe chân từng mức y | WARN 5 / FAIL 6 tia (mỗi mức) | Thêm tấm che apron, weight Hips |
 | `X.region.apron_y<...>` | Tấm che phủ khe chân từng mức y (chỉ khi có tấm che) | WARN 0,80 / FAIL 0,50 | Kéo rộng tấm che trong Blender |
 
+### N — Chuyển động
+
+Đo tốc độ/gia tốc/jerk từng khớp trên mẫu @30 fps (góc từng khớp so với nghỉ + vị trí world từng khớp), 9 mục/clip. Trọng số 0,04.
+
+| Ca test | Nội dung | Ngưỡng (WARN / FAIL) | Lệnh sửa |
+|---------|----------|----------------------|----------|
+| `N.joint_speed` | Khớp xoay quá nhanh (> 450°/giây) — key thưa hoặc mocap lỗi, nhìn như giật. | Khớp xoay quá nhanh (> 450°/giây) — key thưa hoặc mocap lỗi, nhìn như giật. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.foot_speed` | Bàn chân di chuyển quá nhanh (> 2.500 mm/giây) — bước chân không khớp tốc độ thân. | Bàn chân di chuyển quá nhanh (> 2.500 mm/giây) — bước chân không khớp tốc độ thân. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.joint_accel` | Gia tốc góc khớp quá lớn (> 15.000°/s²) — khớp tăng tốc đột ngột, chuyển động không tự nhiên. | Gia tốc góc khớp quá lớn (> 15.000°/s²) — khớp tăng tốc đột ngột, chuyển động không tự nhiên. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.joint_jerk` | Jerk góc quá lớn (> 500.000°/s³) — gia tốc đổi chiều liên tiếp trong vài frame, key nhiễu. | Jerk góc quá lớn (> 500.000°/s³) — gia tốc đổi chiều liên tiếp trong vài frame, key nhiễu. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.knee_range_asym` | Biên độ gập gối 2 chân lệch nhau > 15° lúc Walk/Run — dáng đi khập khiễng. | Biên độ gập gối 2 chân lệch nhau > 15° lúc Walk/Run — dáng đi khập khiễng. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.cadence_dev` | Nhịp bước lệch khỏi dải chuẩn (Walk 90–130, Run 150–190 bước/phút) > 20 bước/phút — đi/chạy quá chậm hoặc quá vội. | Nhịp bước lệch khỏi dải chuẩn (Walk 90–130, Run 150–190 bước/phút) > 20 bước/phút — đi/chạy quá chậm hoặc quá vội. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.root_vs_step` | Hips vẫn trôi trong khi cả 2 chân đang chạm đất — root motion không khớp bước chân, nhân vật trượt. | Hips vẫn trôi trong khi cả 2 chân đang chạm đất — root motion không khớp bước chân, nhân vật trượt. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.hand_speed_asym` | Tốc độ 2 tay lệch nhau > 30% — 1 tay vung mạnh, 1 tay đơ. | Tốc độ 2 tay lệch nhau > 30% — 1 tay vung mạnh, 1 tay đơ. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.hips_accel` | Gia tốc Hips quá lớn (> 30 m/s² ≈ 3g) — hông giật mạnh, clip có thể bị key lỗi. | Gia tốc Hips quá lớn (> 30 m/s² ≈ 3g) — hông giật mạnh, clip có thể bị key lỗi. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `N.` | Chuyển động bất thường theo số đo nhóm N — xem chi tiết từng mục. | Chuyển động bất thường theo số đo nhóm N — xem chi tiết từng mục. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+### O — Tư thế
+
+Tư thế nghỉ đo trên pose đã dừng mọi action (so với T-pose chuẩn); cân bằng đo trên từng clip đứng/thở. Trọng số 0,04.
+
+| Ca test | Nội dung | Ngưỡng (WARN / FAIL) | Lệnh sửa |
+|---------|----------|----------------------|----------|
+| `O.rest_knee` | Gối gập sẵn > 10° ở tư thế nghỉ — tư thế nghỉ không trung tính, clip nào cũng bắt đầu từ chân hơi chùng. | Gối gập sẵn > 10° ở tư thế nghỉ — tư thế nghỉ không trung tính, clip nào cũng bắt đầu từ chân hơi chùng. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.rest_elbow` | Khuỷu gập sẵn > 15° ở tư thế nghỉ — tay nghỉ không buông thẳng tự nhiên. | Khuỷu gập sẵn > 15° ở tư thế nghỉ — tay nghỉ không buông thẳng tự nhiên. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.rest_spine` | Cột sống nghiêng > 12° ở tư thế nghỉ — nhân vật đứng gù/còng sẵn. | Cột sống nghiêng > 12° ở tư thế nghỉ — nhân vật đứng gù/còng sẵn. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.rest_head` | Đầu nghiêng > 10° ở tư thế nghỉ — đầu không thẳng trục cột sống. | Đầu nghiêng > 10° ở tư thế nghỉ — đầu không thẳng trục cột sống. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.rest_shoulder_hip` | Vai hoặc hông lệch cao độ 2 bên > 20 mm ở tư thế nghỉ — khung xương nghỉ đã lệch. | Vai hoặc hông lệch cao độ 2 bên > 20 mm ở tư thế nghỉ — khung xương nghỉ đã lệch. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.rest_arm_sym` | Tay trái/phải không đối xứng ở tư thế nghỉ (lệch gương > 30 mm) — 1 tay đặt sai. | Tay trái/phải không đối xứng ở tư thế nghỉ (lệch gương > 30 mm) — 1 tay đặt sai. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.balance_rest` | Trọng tâm lúc nghỉ lệch khỏi đoạn nối 2 bàn chân > 50 mm — đứng đã mất thăng bằng. | Trọng tâm lúc nghỉ lệch khỏi đoạn nối 2 bàn chân > 50 mm — đứng đã mất thăng bằng. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.balance_clip` | Trọng tâm lệch khỏi đoạn nối 2 bàn chân > 50 mm trong clip đứng yên — nhân vật như sắp ngã. | Trọng tâm lệch khỏi đoạn nối 2 bàn chân > 50 mm trong clip đứng yên — nhân vật như sắp ngã. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.spine_bend` | Cột sống cong > 30° trong clip — cúi/gập quá mức, áo choàng và thân dễ biến dạng. | Cột sống cong > 30° trong clip — cúi/gập quá mức, áo choàng và thân dễ biến dạng. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.shoulder_tilt` | Vai lệch cao độ 2 bên > 50 mm trong clip — thân nghiêng lệch khi cử động. | Vai lệch cao độ 2 bên > 50 mm trong clip — thân nghiêng lệch khi cử động. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `O.` | Tư thế bất thường theo số đo nhóm O — xem chi tiết từng mục. | Tư thế bất thường theo số đo nhóm O — xem chi tiết từng mục. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+### J — Tải trọng
+
+Ước tính tải từ vị trí trọng tâm (Hips XZ) so với 2 bàn chân — công thức xem Phụ lục G. Trọng số 0,03.
+
+| Ca test | Nội dung | Ngưỡng (WARN / FAIL) | Lệnh sửa |
+|---------|----------|----------------------|----------|
+| `J.load_split` | Chênh tải 2 chân > 30 điểm % lúc cả 2 chân chạm đất — gần như toàn bộ trọng lượng dồn 1 chân. | Chênh tải 2 chân > 30 điểm % lúc cả 2 chân chạm đất — gần như toàn bộ trọng lượng dồn 1 chân. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.load_leg_max` | 1 chân chịu > 70% tải lúc cả 2 chân chạm đất — chân đó quá tải. | 1 chân chịu > 70% tải lúc cả 2 chân chạm đất — chân đó quá tải. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.knee_load` | Chỉ số tải gối > 0,5 (share × sin(góc gập)) — gối vừa gập sâu vừa chịu nhiều tải, dễ đau gối khi diễn lâu. | Chỉ số tải gối > 0,5 (share × sin(góc gập)) — gối vừa gập sâu vừa chịu nhiều tải, dễ đau gối khi diễn lâu. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.knee_joint_max` | Có khớp (gối/hông) chịu tải vượt ngưỡng — khớp đó là điểm yếu của tư thế này. | Có khớp (gối/hông) chịu tải vượt ngưỡng — khớp đó là điểm yếu của tư thế này. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.deep_stance` | Giữ gối gập > 90° khi chân chạm đất quá 1 giây — tấn sâu quá tải gối. | Giữ gối gập > 90° khi chân chạm đất quá 1 giây — tấn sâu quá tải gối. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.land_shock` | Sốc đáp > 20 m/s² khi chân chạm đất — đáp cứng, khớp chịu xung lực lớn. | Sốc đáp > 20 m/s² khi chân chạm đất — đáp cứng, khớp chịu xung lực lớn. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.com_out` | Trọng tâm lệch khỏi điểm giữa 2 chân > 15% chiều cao — thân đổ ra ngoài đế chân. | Trọng tâm lệch khỏi điểm giữa 2 chân > 15% chiều cao — thân đổ ra ngoài đế chân. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.load_shift` | Tải chuyển từ chân này sang chân kia quá nhanh (> 200%/giây) — trọng tâm đảo đột ngột, như vấp. | Tải chuyển từ chân này sang chân kia quá nhanh (> 200%/giây) — trọng tâm đảo đột ngột, như vấp. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.double_support` | Clip đứng yên mà gần như không có frame nào cả 2 chân cùng chạm đất — chân lơ lửng, trọng tâm không có đế đỡ. | Clip đứng yên mà gần như không có frame nào cả 2 chân cùng chạm đất — chân lơ lửng, trọng tâm không có đế đỡ. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `J.` | Tải trọng bất thường theo số đo nhóm J — xem chi tiết từng mục. | Tải trọng bất thường theo số đo nhóm J — xem chi tiết từng mục. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+### B — Hoạt ảnh mở rộng
+
+Loop, mở đầu/kết thúc clip, Idle đứng im, clip trùng, tốc độ vượt mức người thật. Trọng số 0,03.
+
+| Ca test | Nội dung | Ngưỡng (WARN / FAIL) | Lệnh sửa |
+|---------|----------|----------------------|----------|
+| `B.loop_feet` | Bàn chân đầu–cuối clip loop lệch > 50 mm — loop không khép, chạy lặp sẽ giật 1 cái mỗi vòng. | Bàn chân đầu–cuối clip loop lệch > 50 mm — loop không khép, chạy lặp sẽ giật 1 cái mỗi vòng. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `B.clip_start` | Clip mở đầu đột ngột: khớp đã chạy > 1.500 mm/giây trong 0,2 s đầu — bật clip lên là giật. | Clip mở đầu đột ngột: khớp đã chạy > 1.500 mm/giây trong 0,2 s đầu — bật clip lên là giật. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `B.clip_end` | Clip kết thúc đột ngột: khớp vẫn chạy > 1.500 mm/giây trong 0,2 s cuối — dừng clip là giật. | Clip kết thúc đột ngột: khớp vẫn chạy > 1.500 mm/giây trong 0,2 s cuối — dừng clip là giật. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `B.idle_still` | Clip Idle nhưng Hips bob < 10 mm — đứng im gần như tuyệt đối, không phải idle thở, nhìn như tượng. | Clip Idle nhưng Hips bob < 10 mm — đứng im gần như tuyệt đối, không phải idle thở, nhìn như tượng. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `B.clip_dup` | 2 clip trùng nhau (tư thế đầu + cuối lệch < 20 mm, thời lượng gần bằng nhau) — 1 clip thừa. | 2 clip trùng nhau (tư thế đầu + cuối lệch < 20 mm, thời lượng gần bằng nhau) — 1 clip thừa. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `B.joint_speed_human` | Tay/chân chạy > 8.000 mm/giây — nhanh hơn mức thường thấy, có thể clip bị tua nhanh; trên 15.000 mm/giây thì vượt cả cú đá xoáy mạnh nhất của người thật. | Tay/chân chạy > 8.000 mm/giây — nhanh hơn mức thường thấy, có thể clip bị tua nhanh; trên 15.000 mm/giây thì vượt cả cú đá xoáy mạnh nhất của người thật. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `B.clip_static` | Clip (không phải Idle) mà khớp di chuyển tối đa < 50 mm cả clip — clip gần như tĩnh, thừa. | Clip (không phải Idle) mà khớp di chuyển tối đa < 50 mm cả clip — clip gần như tĩnh, thừa. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `B.short_clips` | Có clip ngắn hơn 0,5 giây — quá ngắn để dùng làm animation hoàn chỉnh. | Có clip ngắn hơn 0,5 giây — quá ngắn để dùng làm animation hoàn chỉnh. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
+| `B.` | Hoạt ảnh bất thường theo số đo nhóm B — xem chi tiết từng mục. | Hoạt ảnh bất thường theo số đo nhóm B — xem chi tiết từng mục. | `python3 rigclaude.py fix {f} {f}_fixed.glb` (sửa animation/rig theo chẩn đoán từng mục; xem `fix` trong Phụ lục B) |
 ### Ngưỡng theo loại nhân vật (`--type`)
 
 | Loại | strain/flip/xuyên thân/gập ngược | ROM | Nhóm H |
@@ -459,9 +523,9 @@ Nhóm A có 15 loại chỉ số × 14 clip = 177 mục (riêng `A.loop`/`A.loop
 | `monster` | ×1,5 | ×1,2 | tay/chân riêng |
 | `quadruped` | như biped | như biped | tách fore (chân trước = tay) / hind (chân sau): `H.elbow_fore`, `H.knee_hind`, `H.ankle_walk_fore/hind` |
 
-## Phụ lục B — Toàn bộ luật chẩn đoán (247 luật: 232 GEN_* + 15 BOSS_*)
+## Phụ lục B — Toàn bộ luật chẩn đoán (456 luật: 347 GEN_* + 15 BOSS_* + 31 ext + 45 ext2 + 18 ext3)
 
-Mỗi mục FAIL/WARN trong report JSON đều có trường `diagnosis` {rule, cause, fix, priority} — chẩn đoán là **rule-based theo số đo, chạy hoàn toàn trong trình duyệt, KHÔNG gọi API AI, KHÔNG cần key**. Luật `BOSS_*` được thử trước (chỉ kích hoạt khi số đo vượt ngưỡng nhận diện ghi trong bảng), rồi luật chung theo tiền tố id dài nhất. Ưu tiên: P0 = sửa trước (vỡ hình thấy ngay / sai cấu trúc), P1 = sửa sau đó, P2 = sửa sau cùng. `{f}` trong lệnh sửa là tên file GLB thật. Bảng dưới trích đúng từ `DIAG_RULES` + `BOSS_RULES` trong `scripts/rigclaude_test.py` — 72 luật gốc (67 GEN_* + 5 BOSS_*) cộng 81 luật vòng 2 (75 GEN_* nhóm L/W/D/M/V/C + 6 HT2_*), 56 luật vòng 3 (54 GEN_* nhóm U/Q/K + 2 HT2_*, đã trừ 3 luật trùng) và 16 luật vòng 4 (14 GEN_* nhóm Y/Z + 2 HT2_*) và 22 luật vòng 5 (22 GEN_* nhóm E), tổng **247 luật**. Luật vòng 2–5: xem Phụ lục F (bảng đầy đủ theo nhóm).
+Mỗi mục FAIL/WARN trong report JSON đều có trường `diagnosis` {rule, cause, fix, priority} — chẩn đoán là **rule-based theo số đo, chạy hoàn toàn trong trình duyệt, KHÔNG gọi API AI, KHÔNG cần key**. Luật `BOSS_*` được thử trước (chỉ kích hoạt khi số đo vượt ngưỡng nhận diện ghi trong bảng), rồi luật chung theo tiền tố id dài nhất. Ưu tiên: P0 = sửa trước (vỡ hình thấy ngay / sai cấu trúc), P1 = sửa sau đó, P2 = sửa sau cùng. `{f}` trong lệnh sửa là tên file GLB thật. Bảng dưới trích đúng từ `DIAG_RULES` + `BOSS_RULES` trong `scripts/rigclaude_test.py` — 72 luật gốc (67 GEN_* + 5 BOSS_*) cộng 81 luật vòng 2 (75 GEN_* nhóm L/W/D/M/V/C + 6 HT2_*), 56 luật vòng 3 (54 GEN_* nhóm U/Q/K + 2 HT2_*, đã trừ 3 luật trùng) và 16 luật vòng 4 (14 GEN_* nhóm Y/Z + 2 HT2_*) và 22 luật vòng 5 (22 GEN_* nhóm E) và 52 luật đợt 1+2 phân tích.html (12 GEN_* nhóm PT + 40 GEN_* nhóm N/O/J/B) và 78 luật vòng 6 (2 GEN_* mới `G.texel_density`/`W.float_run` + 30 luật ext trong `DIAG_RULES_EXT` + 28 luật ext2 trong `DIAG_RULES_EXT2` + 18 luật ext3 thật trong `DIAG_RULES_EXT3`) và 70 luật vòng 7 (13 `GEN_*` blender-skills + 40 `GEN_*` Khronos nhóm S/G/R + 1 `GEN_U1_image_npot` + 16 `GEN_S2_glb_*` container), tổng **456 luật**. Luật vòng 2–5: xem Phụ lục F (bảng đầy đủ theo nhóm); luật N/O/J/B: xem Phụ lục F vòng 6 + Phụ lục G; luật ext/ext2/ext3: xem Phụ lục H.
 
 | Luật | Nhóm | Ưu tiên | Ngưỡng / điều kiện | Nguyên nhân | Lệnh sửa |
 |------|------|---------|-------------------|-------------|----------|
@@ -684,7 +748,7 @@ python3 scripts/rigclaude.py report boss1_rigged_v4_opt.glb --json report.json -
 Ra `report.json` 4.831 B + `report.html` 2.195 B (điểm test + phân tích, không render ảnh frame lỗi như `rigclaude_test.py --html`).
 ## Phụ lục D — 34 lệnh mới (vòng 2 + vòng 3 + vòng 4 + vòng 5)
 
-Vòng 2 thêm 18 lệnh, vòng 3 thêm 11 lệnh, vòng 4 thêm 2 lệnh, vòng 5 thêm 3 lệnh mesh — tổng `rigclaude.py` có **51 lệnh** (17 cũ + 34 mới).
+Vòng 2 thêm 18 lệnh, vòng 3 thêm 11 lệnh, vòng 4 thêm 2 lệnh, vòng 5 thêm 3 lệnh mesh, vòng 6 thêm 5 lệnh (motion/bonename/loopseam/toescrape/propclear), vòng 7 thêm 1 lệnh (stress) — tổng `rigclaude.py` có **57 lệnh** (17 cũ + 40 mới).
 Mỗi lệnh đều chạy thật trên file Hòa Thượng 2 (`hoathuong2_rigged_15clips.glb`, 15 clip, 33 xương,
 cao 1,998 m). Số đo dưới đây là kết quả thật.
 
@@ -827,11 +891,11 @@ Kết luận: `meshfix` vòng 5 chỉ an toàn cho bước hàn/xóa mặt trùn
 vòng sau phải giữ UV theo đỉnh gốc (không gộp UV seam) và không tính lại normal khi winding còn lẫn.
 
 
-## Phụ lục F — 175 luật chẩn đoán mới (vòng 2 + vòng 3 + vòng 4 + vòng 5)
+## Phụ lục F — 372 luật chẩn đoán mới (vòng 2 + vòng 3 + vòng 4 + vòng 5 + đợt 2 + vòng 6 + vòng 7)
 
 Vòng 2 thêm 81 luật (75 `GEN_*` nhóm L/W/D/M/V/C + 6 `HT2_*`); vòng 3 thêm 56 luật
 (54 `GEN_*` nhóm U/Q/K + 2 `HT2_*` — đã trừ 3 luật trùng `L.toe_sink`/`W.stride_walk`/`C.pop_wrist`);
-vòng 4 thêm 16 luật (14 `GEN_*` nhóm Y/Z + 2 `HT2_*`); vòng 5 thêm 22 luật (22 `GEN_*` nhóm E). Tổng 247 luật (232 GEN_* + 15 BOSS_*). Mỗi luật đều có
+vòng 4 thêm 16 luật (14 `GEN_*` nhóm Y/Z + 2 `HT2_*`); vòng 5 thêm 22 luật (22 `GEN_*` nhóm E); đợt 2 phân tích.html thêm 40 luật (36 `GEN_*` nhóm N/O/J/B + 4 luật fallback chung `GEN_N`/`GEN_O`/`GEN_J`/`GEN_B`) — cộng 12 luật `GEN_PT_*` đợt 1; vòng 6 thêm 78 luật (2 `GEN_*` mới `G.texel_density`/`W.float_run` + 30 luật ext + 28 luật ext2 + 18 luật ext3 thật); vòng 7 thêm 70 luật (13 `GEN_*` blender-skills + 40 `GEN_*` Khronos nhóm S/G/R + 1 `GEN_U1_image_npot` + 16 `GEN_S2_glb_*` container). Tổng 456 luật (347 GEN_* + 15 BOSS_* + 31 ext + 45 ext2 + 18 ext3). Mỗi luật đều có
 `diagnosis` {rule, cause, fix, priority} và khớp theo tiền tố id dài nhất trong `diagnose()`.
 
 ### Vòng 3 — nhóm U (18 luật)
@@ -955,3 +1019,379 @@ vòng 4 thêm 16 luật (14 `GEN_*` nhóm Y/Z + 2 `HT2_*`); vòng 5 thêm 22 lu�
 - `rigclaude_test_report.html` — báo cáo test đầy đủ (ma trận clip ×
   chỉ số, ảnh frame vỡ nặng nhất): v2 63, v4_fixed 89, v4_opt 89.
 - `studio.html` — Studio chính (link RigClaude ở header).
+
+### Đợt 2 phân tích.html — nhóm N/O/J/B (40 luật)
+
+| Luật | Nhóm | Ưu tiên | Ngưỡng / điều kiện |
+|------|------|---------|-------------------|
+| `GEN_N_joint_speed` | N | P1 sửa sau đó | Khớp xoay quá nhanh (> 450°/giây) — key thưa hoặc mocap lỗi, nhìn như giật. |
+| `GEN_N_foot_speed` | N | P1 sửa sau đó | Bàn chân di chuyển quá nhanh (> 2.500 mm/giây) — bước chân không khớp tốc độ thân. |
+| `GEN_N_joint_accel` | N | P1 sửa sau đó | Gia tốc góc khớp quá lớn (> 15.000°/s²) — khớp tăng tốc đột ngột, chuyển động không tự nhiên. |
+| `GEN_N_joint_jerk` | N | P1 sửa sau đó | Jerk góc quá lớn (> 500.000°/s³) — gia tốc đổi chiều liên tiếp trong vài frame, key nhiễu. |
+| `GEN_N_knee_range_asym` | N | P1 sửa sau đó | Biên độ gập gối 2 chân lệch nhau > 15° lúc Walk/Run — dáng đi khập khiễng. |
+| `GEN_N_cadence_dev` | N | P2 sửa sau cùng | Nhịp bước lệch khỏi dải chuẩn (Walk 90–130, Run 150–190 bước/phút) > 20 bước/phút — đi/chạy quá chậm hoặc quá vội. |
+| `GEN_N_root_vs_step` | N | P1 sửa sau đó | Hips vẫn trôi trong khi cả 2 chân đang chạm đất — root motion không khớp bước chân, nhân vật trượt. |
+| `GEN_N_hand_speed_asym` | N | P1 sửa sau đó | Tốc độ 2 tay lệch nhau > 30% — 1 tay vung mạnh, 1 tay đơ. |
+| `GEN_N_hips_accel` | N | P1 sửa sau đó | Gia tốc Hips quá lớn (> 30 m/s² ≈ 3g) — hông giật mạnh, clip có thể bị key lỗi. |
+| `GEN_N` | N | P2 sửa sau cùng | Chuyển động bất thường theo số đo nhóm N — xem chi tiết từng mục. |
+| `GEN_O_rest_knee` | O | P1 sửa sau đó | Gối gập sẵn > 10° ở tư thế nghỉ — tư thế nghỉ không trung tính, clip nào cũng bắt đầu từ chân hơi chùng. |
+| `GEN_O_rest_elbow` | O | P2 sửa sau cùng | Khuỷu gập sẵn > 15° ở tư thế nghỉ — tay nghỉ không buông thẳng tự nhiên. |
+| `GEN_O_rest_spine` | O | P1 sửa sau đó | Cột sống nghiêng > 12° ở tư thế nghỉ — nhân vật đứng gù/còng sẵn. |
+| `GEN_O_rest_head` | O | P2 sửa sau cùng | Đầu nghiêng > 10° ở tư thế nghỉ — đầu không thẳng trục cột sống. |
+| `GEN_O_rest_shoulder_hip` | O | P1 sửa sau đó | Vai hoặc hông lệch cao độ 2 bên > 20 mm ở tư thế nghỉ — khung xương nghỉ đã lệch. |
+| `GEN_O_rest_arm_sym` | O | P1 sửa sau đó | Tay trái/phải không đối xứng ở tư thế nghỉ (lệch gương > 30 mm) — 1 tay đặt sai. |
+| `GEN_O_balance_rest` | O | P1 sửa sau đó | Trọng tâm lúc nghỉ lệch khỏi đoạn nối 2 bàn chân > 50 mm — đứng đã mất thăng bằng. |
+| `GEN_O_balance_clip` | O | P1 sửa sau đó | Trọng tâm lệch khỏi đoạn nối 2 bàn chân > 50 mm trong clip đứng yên — nhân vật như sắp ngã. |
+| `GEN_O_spine_bend` | O | P1 sửa sau đó | Cột sống cong > 30° trong clip — cúi/gập quá mức, áo choàng và thân dễ biến dạng. |
+| `GEN_O_shoulder_tilt` | O | P2 sửa sau cùng | Vai lệch cao độ 2 bên > 50 mm trong clip — thân nghiêng lệch khi cử động. |
+| `GEN_O` | O | P2 sửa sau cùng | Tư thế bất thường theo số đo nhóm O — xem chi tiết từng mục. |
+| `GEN_J_load_split` | J | P1 sửa sau đó | Chênh tải 2 chân > 30 điểm % lúc cả 2 chân chạm đất — gần như toàn bộ trọng lượng dồn 1 chân. |
+| `GEN_J_load_leg_max` | J | P1 sửa sau đó | 1 chân chịu > 70% tải lúc cả 2 chân chạm đất — chân đó quá tải. |
+| `GEN_J_knee_load` | J | P1 sửa sau đó | Chỉ số tải gối > 0,5 (share × sin(góc gập)) — gối vừa gập sâu vừa chịu nhiều tải, dễ đau gối khi diễn lâu. |
+| `GEN_J_knee_joint_max` | J | P1 sửa sau đó | Có khớp (gối/hông) chịu tải vượt ngưỡng — khớp đó là điểm yếu của tư thế này. |
+| `GEN_J_deep_stance` | J | P1 sửa sau đó | Giữ gối gập > 90° khi chân chạm đất quá 1 giây — tấn sâu quá tải gối. |
+| `GEN_J_land_shock` | J | P1 sửa sau đó | Sốc đáp > 20 m/s² khi chân chạm đất — đáp cứng, khớp chịu xung lực lớn. |
+| `GEN_J_com_out` | J | P1 sửa sau đó | Trọng tâm lệch khỏi điểm giữa 2 chân > 15% chiều cao — thân đổ ra ngoài đế chân. |
+| `GEN_J_load_shift` | J | P1 sửa sau đó | Tải chuyển từ chân này sang chân kia quá nhanh (> 200%/giây) — trọng tâm đảo đột ngột, như vấp. |
+| `GEN_J_double_support` | J | P0 sửa trước | Clip đứng yên mà gần như không có frame nào cả 2 chân cùng chạm đất — chân lơ lửng, trọng tâm không có đế đỡ. |
+| `GEN_J` | J | P2 sửa sau cùng | Tải trọng bất thường theo số đo nhóm J — xem chi tiết từng mục. |
+| `GEN_B_loop_feet` | B | P1 sửa sau đó | Bàn chân đầu–cuối clip loop lệch > 50 mm — loop không khép, chạy lặp sẽ giật 1 cái mỗi vòng. |
+| `GEN_B_clip_start` | B | P1 sửa sau đó | Clip mở đầu đột ngột: khớp đã chạy > 1.500 mm/giây trong 0,2 s đầu — bật clip lên là giật. |
+| `GEN_B_clip_end` | B | P1 sửa sau đó | Clip kết thúc đột ngột: khớp vẫn chạy > 1.500 mm/giây trong 0,2 s cuối — dừng clip là giật. |
+| `GEN_B_idle_still` | B | P2 sửa sau cùng | Clip Idle nhưng Hips bob < 10 mm — đứng im gần như tuyệt đối, không phải idle thở, nhìn như tượng. |
+| `GEN_B_clip_dup` | B | P2 sửa sau cùng | 2 clip trùng nhau (tư thế đầu + cuối lệch < 20 mm, thời lượng gần bằng nhau) — 1 clip thừa. |
+| `GEN_B_joint_speed_human` | B | P1 sửa sau đó | Tay/chân chạy > 8.000 mm/giây — nhanh hơn mức thường thấy, có thể clip bị tua nhanh; trên 15.000 mm/giây thì vượt cả cú đá xoáy mạnh nhất của người thật. |
+| `GEN_B_clip_static` | B | P2 sửa sau cùng | Clip (không phải Idle) mà khớp di chuyển tối đa < 50 mm cả clip — clip gần như tĩnh, thừa. |
+| `GEN_B_short_clips` | B | P2 sửa sau cùng | Có clip ngắn hơn 0,5 giây — quá ngắn để dùng làm animation hoàn chỉnh. |
+| `GEN_B` | B | P2 sửa sau cùng | Hoạt ảnh bất thường theo số đo nhóm B — xem chi tiết từng mục. |
+
+## Phụ lục G — Nhóm kiểm tra mới N/O/J/B (đợt 2 phân tích.html)
+
+4 nhóm mới, 36 mục kiểm tra (N 9 + O 10 + J 9 + B 8), 40 luật `GEN_N/O/J/B_*`
+(36 luật riêng + 4 luật fallback chung `GEN_N`/`GEN_O`/`GEN_J`/`GEN_B`), cùng
+ngưỡng với 4 nhóm JS (h/i/j/k) trong `phân tích.html` — 2 bên khớp nhau.
+Trọng số điểm mới: N 0,04 · O 0,04 · J 0,03 · B 0,03.
+
+### Công thức tải trọng (nhóm J) — mô hình đơn giản, ghi rõ để kiểm lại được
+
+- Tải mỗi chân ≈ tỉ lệ nghịch khoảng cách ngang từ trọng tâm (Hips XZ) tới bàn
+  chân: `share_L = d_R / (d_L + d_R)`, `d` = khoảng cách XZ Hips → bàn chân.
+  Trọng tâm càng gần chân nào thì chân đó chịu càng nhiều.
+  Chênh tải = `|share_L − share_R| × 100` điểm %.
+- Chỉ số tải khớp = share chân × sin(góc gập khớp) — khớp nào chịu tải lớn nhất
+  là khớp có chỉ số này cao nhất (gối/khuỷu/hông).
+- Sốc đáp ≈ gia tốc dọc Hips khi chân vừa chạm đất (frame chân chuyển từ lơ
+  lửng → chạm đất).
+- Tấn sâu: gối gập > 90° trong lúc chân chạm đất, đo thời gian giữ liên tục.
+- Gập hông dùng proxy góc đùi so với thẳng đứng xuống (mẫu 15 fps không có
+  chest); `J.double_support` và `O.balance_clip` chỉ chấm clip Idle/đứng/thở
+  (clip đá/xoay lệch trọng tâm là cố ý, không phải lỗi).
+
+### Kết quả đo thật trên 2 file mẫu 4 clip (full suite, `--json --html --images 0`)
+
+| File | Điểm cũ (S/G/R/A/P) | Điểm mới 21 nhóm | Điểm mới 25 nhóm | Điểm mới 39 nhóm (full3, 456 luật) | N | O | J | B |
+|------|--------------------:|-----------------:|-----------------:|----------------------------------:|---:|---:|---:|---:|
+| Hòa Thượng 2 fix4 (33 xương, 4 clip) | 71 | 63 | **64** | **68** (legacy 79) | 41 | 100 | 64 | 50 |
+| Lệnh Hồ Sung 4 clip (41 xương, 4 clip) | 66 | 70 | **69** | **73** (legacy 74) | 65 | 73 | 50 | 55 |
+| boss1 v4_fixed (22 xương) | — | — | — | **78** (legacy 91) | — | — | — | — |
+
+Lỗi thật nhóm mới bắt được (đã chạy thật, không bịa): fix4 — tốc độ góc
+1.509°/s FAIL, gia tốc 45.284°/s² FAIL, jerk 1.120.933°/s³ FAIL, tốc độ bàn
+chân 3.458 mm/s WARN, clip mở đầu 5.089 mm/s FAIL, Idle đứng im 0,0 mm FAIL,
+tốc độ tay/chân 10.570 mm/s WARN, chỉ số tải gối 0,78 FAIL
+(gối R @ ToanPhongCuoc). LHS — root motion trôi 52% frame FAIL, lệch nhịp
+29 bước/phút WARN (Run_FBX 121 vs chuẩn 150–190), trọng tâm Idle_FBX lệch
+105 mm FAIL, chênh tải 68 điểm % FAIL (DocCo), chân chịu tải tối đa 84% WARN,
+loop Run_FBX lệch 617 mm FAIL, Idle_FBX bob 3,3 mm FAIL, double-support 0%
+FAIL (Idle_FBX không có frame nào cả 2 chân cùng chạm đất — chân lơ lửng).
+
+Lưu ý hiệu chuẩn: `N.cadence` chỉ chấm clip di chuyển ≥ 1,5 s (clip Walk
+1 s của LHS chỉ bắt được 1 bước nên nhịp đo 60 là artefact, không chấm);
+`TH_B.speed` WARN/FAIL 8.000/15.000 mm/s — chân đá xoáy 10.570 mm/s là mức
+người thật plaus được nên không đặt ngưỡng 6.000/10.000 như bản nháp đầu.
+
+
+## Phụ lục H — Nhóm mở rộng ext/ext2/ext3 + optimize/FBX + đối chiếu 3 bộ kiểm thử ngoài
+
+### H.1 — Tổng số luật cuối cùng (đếm bằng AST, không đếm bằng mắt)
+
+| File | Luật |
+|------|-----:|
+| `scripts/rigclaude_test.py` — `DIAG_RULES` (GEN_*) | 347 |
+| `scripts/rigclaude_test.py` — `BOSS_RULES` | 15 |
+| `scripts/rigclaude_test_ext.py` — `DIAG_RULES_EXT` | 31 |
+| `scripts/rigclaude_test_ext2.py` — `DIAG_RULES_EXT2` | 45 |
+| `scripts/rigclaude_test_ext3.py` — file thật Claude Pro, 18 luật (`R.add` + `R.grade`) | 18 |
+| **Tổng** | **456** |
+
+Số học: 347 + 15 + 31 + 45 + 18 = **456 luật**, 39 nhóm, 57 lệnh (`rigclaude.py --help` = 57 = `add_parser` 57 = CMDS_GEN 57 trong RigPython.html).
+
+**Ghi chú về con số 304 (user giữ lại, tin 06:02 + nhắc lại 06:18/06:20):** 304 là số user đưa lúc 06:02 khi nói ext3 có "304 luật mới" — đếm thật trên file ext3 thật (216 dòng, md5 `6cb11b6e2d78503e6298d7735a61a0ab`) chỉ có **18 luật**, số 304 **chưa xác minh được từ file** và **KHÔNG dùng làm số luật của riêng ext3**. 304 được giữ làm **mục tiêu tổng số luật thật của cả bộ 5 file** — và đã đạt/vượt: tổng thật **456 luật, vượt mục tiêu 304 là 152 luật**. Không ghi 304 là số luật thật ở bất kỳ chỗ nào khác ngoài mục này.
+
+### H.2 — ext/ext2/ext3 (vòng 6)
+
+- **ext (`rigclaude_test_ext.py`, 31 luật, 7 nhóm S1/G1/U1/R1/A1/C1/P1):** cấu trúc file mở rộng (chunk JSON/BIN, node rỗng, STEP), hình học mở rộng (tam giác tí hon/khổng lồ, cạnh dài, số mesh), UV mở rộng (phủ UV, UV mirror, seam UV, material thiếu texture, ảnh NPOT), rig mở rộng (weight chéo, bind vs rest, influence trung bình, xương độ dài 0), animation mở rộng (mật độ key, phủ track, trộn nội suy, key trùng), tương thích (glTF version, extension lạ, morph, xương/skin, số material), hiệu năng (draw call, byte animation/texture, đỉnh/draw call).
+- **ext2 (`rigclaude_test_ext2.py`, 45 luật, 7 nhóm S2/G2/U2/R2/A2/P2/C2):** định dạng file (chunk GLB/header, URI ngoài, object không dùng, index 32-bit thừa, số node, 16 mã container GLB Khronos), hình học (mảnh rác, z-fighting, đỉnh gai nhọn), texture (viền đảo UV, normal map cần TANGENT, độ sáng nền, kích thước texture), rig (gối/khuỷu gập sẵn, weight đối xứng, tổng weight, xương twist, khớp xẹp, tư thế cực đoan ngoài ROM, Idle trôi gốc), animation (khớp bị xẹp, clip mở/kết đột ngột, Idle đứng im, clip trùng nhau), hiệu năng (gzip thật, bộ nhớ GPU, bộ nhớ animation), nền tảng (VRChat/Roblox 20.000 tris + 4 xương/đỉnh — **INFO + ghi rõ "chưa xác minh"**, Unity Humanoid, prop-clearance C2.prop_ground/C2.prop_body).
+- **ext3 (`rigclaude_test_ext3.py`, file thật của Claude Pro — DÙNG NGUYÊN, không viết lại, 18 luật):** `S.name_ascii`, `S.name_chars`, `S.anim_nonjoint`, `S.anim_neg_time`, `S.anim_span`, `C.name_len`, `R.ibm_shear`, `R.weight_tiny8`, `R.roll_chain`, `A.toe_drag`, `A.limp`, `A.head_wobble`, `A.stiff_spine`, `A.loop_acc`, `A.capsule`, `A.prop_spin`, `P.joints_per_prim`, `C.rest_pose_type`. 4 hàm `check_struct3` (S3), `check_rig3` (R3), `check_anim3` (A3), `check_perf3` (P3+C3). `rigclaude_test.py` import + gọi 4 hàm trong `run()` (thiếu file thì ghi INFO, không hỏng lần chạy). 7 luật A3 chạy theo từng clip nên số mục kiểm nhân lên theo số clip — báo cáo số mục thực tế, không gộp thành "luật".
+
+### H.3 — Optimize/fix theo công thức GLB Claude Pro + chuẩn FBX của mình
+
+- **Optimize:** KHR_mesh_quantization BẬT mặc định (`--no-quantize` để tắt khi engine báo lỗi), mục tiêu nén đỉnh 56 → 24 byte/đỉnh (đo thật: fix4 52,0 → 21,0 B/đỉnh, 1,61 → 0,83 MB −48%; LHS 52,2 → 21,2 B/đỉnh, 1,30 → 0,94 MB), `--tex N` downscale texture về cạnh N, `--drop-clip <tên>` bỏ clip theo tên, `--symmetrize` **mặc định TẮT** (làm đối xứng weight khiến mesh biến dạng nặng hơn). KHÔNG dùng meshopt.
+- **Fix:** chỉ làm lại skin weights — KHÔNG động mesh/UV/texture/animation. Cờ `--weights-only`, `--symmetrize` (mặc định TẮT), `--lock` cho vùng không xương (đuôi/áo choàng — cần tra tọa độ trong Blender, không tự đoán tọa độ).
+- **Hồi quy đã bắt:** `fix_animation` sửa keyframe mà không nối lại vòng lặp → loop pop hỏng cả 3 clip loop của fix4 (Idle 0° → 10,71°, Run 0° → 64,67°, Walk 0° → 29,84°). Mitigation đã kiểm chứng: `loopfix --apply` sau `fix` → lệch đầu-cuối về 0 mm, loopseam 1,0×/0,5×/0,2× PASS. Pipeline khuyến nghị: `fix` → `loopfix` → `optimize` (hoặc `--no-anim-fix`).
+- **FBX:** Claude Pro **CHƯA TỪNG xuất FBX thành công** (máy họ không có Blender — nhắc 3 lần), không có file .fbx nào, không nêu phiên bản/trục/đơn vị/bake — **KHÔNG có chuẩn FBX để copy**. Chuẩn FBX là của mình, xem `docs/FBX-EXPORT.md` (Blender 5.1.2 thật trên VM, FBX 7400, validate-fbx HỢP LỆ: 33 xương, 4 clip, 33 cluster skin).
+
+### H.4 — Điểm full suite cuối (full3, 39 nhóm, 456 luật, `--json --html --images 0`, 3m16s)
+
+| File | Điểm cũ (legacy) | Điểm mới 39 nhóm | FAIL / WARN | Mục |
+|------|-----------------:|-----------------:|------------:|----:|
+| Hòa Thượng 2 fix4 (33 xương, 4 clip) | 79 | **68** | 15 / 24 | 483 |
+| Lệnh Hồ Sung 4 clip (41 xương, 4 clip) | 74 | **73** | 19 / 32 | 482 |
+| boss1 v4_fixed (22 xương) | 91 | **78** | 7 / 31 | 665 |
+
+Lưu ý: điểm legacy TĂNG so với full2 (fix4 71→79, LHS 66→74) vì 57 luật mới thêm vào nhóm legacy S/G/R đa số PASS, làm loãng công thức legacy — KHÔNG phải file tốt lên. Điểm score_new (68/73/78) mới là điểm so sánh được trên 39 nhóm.
+
+### H.5 — Đối chiếu axis-foundry v0.3.0 (MIT, github.com/lastmanupinc-hub/AXIS-Foundry)
+
+Bộ này có **38 luật** (37 hàm `rule_*` trong `engine/axis_foundry/validation/validator.py` + 1 grade weight_quality từ `weight_quality.py`; `ALL_RULES` chỉ liệt kê 15 luật chạy theo thứ tự, còn lại là luật deform/export/platform/provenance). Logic đo được **viết lại trên dữ liệu GLB của mình bằng numpy, KHÔNG import code của họ**.
+
+| Luật axis-foundry | Trạng thái trong bộ mình | Ghi chú |
+|---|---|---|
+| `deform_no_single_bone_dominance` (>90% đỉnh) | Gộp mới → `GEN_R_bone_dominance` | WARN nếu 1 xương >90% đỉnh |
+| `deform_bone_coverage` (≥20% xương có ảnh hưởng) | Gộp mới → `GEN_R_bone_coverage` | WARN nếu <20%; liệt kê xương chết |
+| `deform_symmetric_influence` (>5:1 theo số đỉnh) | Gộp mới → `GEN_R_sym_influence` | 6 cặp tay/chân; khác với đối xứng weight |
+| `export_vertex_count_reasonable` (0→FAIL, >500k→WARN) | Gộp mới → `GEN_P_vertex_count` | mobile/VR <100k, desktop ~300k |
+| `export_mesh_quality_grade` (A–F) | Gộp mới → `GEN_G_mesh_quality` | manifold 15% + kín nước 10% + normal 25% + aspect 25% + cô lập 25%; D=WARN, F=FAIL |
+| `weight_quality_grade` (A–F, 5 điểm con) | Gộp mới → `GEN_R_weight_quality` | chuẩn hóa/influence/phủ/entropy/đối xứng, mỗi 20% |
+| `platform_supported` + `retarget_mapping_valid` (Unity/Unreal/Godot ≥15, Roblox ≥6 + humanoid bắt buộc) | Gộp mới → `GEN_C2_platform_bones` (nhóm C2, không phải C — C local là chuyển clip, C2 mới là nhóm nền tảng) | FAIL nếu thiếu xương; GLB không có object retarget riêng — dùng phép map tên xương sang tên chuẩn AXIS làm mapping |
+| `rig_single_root`, `rig_root_bone_exists`, `rig_bone_count_matches`, `rig_bone_parents_valid`, `rig_no_duplicate_bones` | Gộp mới → `GEN_S_rig_structure` | FAIL nếu không đúng 1 root / root không tồn tại / trùng tên / trùng chỉ số khớp / vòng lặp parent |
+| `humanoid_required_bones_present`, `humanoid_bone_hierarchy` | Gộp mới → `GEN_R_humanoid_chain` | 20 xương bắt buộc AXIS + chuỗi Hips→Spine→Chest→Neck→Head… |
+| `deform_weights_normalized` | Đã có (`R.weights` + `GEN_R_weights_non_normalized`) | Không gộp trùng |
+| `deform_no_unweighted_vertices` | Đã có (`R.unweighted`) | Không gộp trùng |
+| `deform_max_influences_respected` | Đã có (`R.influences`, tối đa 4 xương/đỉnh) | Không gộp trùng |
+| `export_mesh_manifold` | Đã có (`G.nonmanifold` + thành phần trong `GEN_G_mesh_quality`) | Không gộp trùng |
+| `export_mesh_has_normals`, `export_mesh_has_uvs`, `export_materials_present`, `mesh_has_geometry`, `rig_has_bones` | Đã có (nhóm S/G) | Không gộp trùng |
+| `materials_count_matches`, `max_vertex_count`, `min_bone_coverage_ratio` | Đã có (dạng khác trong nhóm S/P) | Không gộp trùng |
+| `rig_hash_present`, `export_rig_hash_present`, `export_skinning_hash_present`, `export_skinning_present`, `export_stage_check` | Không gộp | Kiểm hash/stage của hệ thống contract riêng — file GLB không có hash đó |
+| `contract_has_identity`, `contract_stage_is_set`, `contract_stage_progression` | Không gộp | Kiểm contract pipeline, không phải kiểm file GLB |
+| `provenance_*` (7 luật: source hash, pipeline steps, chain intact, tool versions, build timestamp…) | Không gộp | Kiểm hệ thống provenance của riêng axis-foundry, không phải kiểm file GLB |
+
+Kết quả chạy thử 9 luật mới trên 3 file mẫu: fix4 — dominance Hips 28,8% PASS, coverage 84,8% PASS, sym PASS, verts 14.948 PASS, **mesh_quality 0,584 grade D → WARN**, weight_quality 0,944 grade A PASS, platform 20/20 PASS, rig_structure PASS, chain 20/20 PASS. LHS — dominance Head 46,6% PASS, coverage 82,9% PASS, sym PASS, verts 14.310 PASS, **mesh_quality 0,594 grade D → WARN**, weight_quality 0,925 grade A PASS, platform 20/20 PASS, chain 20/20 PASS. boss1 — dominance Chest 39,8% PASS, coverage 95,5% PASS, sym ~1,00 PASS, verts 38.956 PASS, mesh_quality 0,799 grade B PASS, weight_quality 0,976 grade A PASS, **platform FAIL (thiếu Spine2, 19/20)**, **humanoid_chain 19/20 FAIL (thiếu Spine2 — boss1 chỉ có Spine + Chest; Unity thực tế chỉ cần Spine+Chest nên FAIL này là theo chuẩn 20 xương AXIS, đã ghi rõ trong detail)**.
+
+### H.6 — Đối chiếu EL4CTEO/blender-skills (MIT, github.com/EL4CTEO/blender-skills, Blender 5.3)
+
+4 script: `skills/blender-asset-qa/scripts/qa_check.py` (434 dòng), `skills/blender-character-rigging/scripts/rig_check.py` (186 dòng), `skills/blender-character-rigging/scripts/stress_poses.py` (131 dòng), `skills/blender-animation/scripts/loop_check.py` (126 dòng). Script của họ chạy TRONG Blender (bpy) — bộ mình đo trên file GLB bằng numpy, nên **viết lại logic đo trên dữ liệu GLB, không import code họ**.
+
+| Mục blender-skills | Trạng thái trong bộ mình | Ghi chú |
+|---|---|---|
+| Root bone không ở gốc (>1e-3 m) → WARN | Gộp mới → `GEN_R_root_origin` | Đo XZ khi root là Hips (Y là chiều cao hông) + kiểm thêm node armature |
+| Transform armature chưa apply (scale/lệch xoay >1e-4) → ERROR | Gộp mới → `GEN_S_armature_transform` | Kiểm ở cấp object/armature, khác luật "xương có scale" |
+| Xương deform còn constraint đang bật → WARN | Gộp mới → `GEN_R_deform_constraint` | GLB không lưu constraint — chỉ đo gián tiếp qua tên xương control/IK còn sót; ghi rõ giới hạn |
+| Weight trên xương root → ERROR (Roblox) | Gộp mới → `GEN_R_weight_root` | Chỉ tính root không phải Hips |
+| Weight trên xương non-deform | Gộp mới → `GEN_R_weight_nondeform` | Non-deform ≈ root + xương `*_End` |
+| Vertex group mồ côi (orphan) | Gộp mới → `GEN_R_orphan_groups` | Nhóm không có xương tương ứng |
+| Roll mirror lệch (trục Z, >0.05) → WARN | Gộp mới → `GEN_R_roll_mirror` | Dùng cột Z của bind matrix |
+| Xương L/R không có bạn mirror → WARN | Gộp mới → `GEN_R_mirror_mate` | Tên mirror qua .L/.R, _L/_R, Left/Right |
+| Bất đối xứng weight từng đỉnh mirror (KD-tree, mẫu 1/2000, sai số vị trí 1e-3, chênh >0,1) | Gộp mới → `GEN_R_mirror_weight` | Mạnh hơn luật đối xứng đếm influence |
+| >300 xương deform → WARN | Gộp mới → `GEN_R_deform_count` | Deform ≈ xương có ảnh hưởng (GLB không lưu cờ use_deform) |
+| Stress pose QA_Stress (6 pose cực đoan) | Gộp mới → lệnh `stress` trong `rigclaude.py` | FK từ rest pose + skinning LBS; ngưỡng stress là của mình (script gốc không có ngưỡng số) |
+| Loop pop từng xương (>0,5° hoặc >0,001 m) + phân loại kink/dip + root-motion | Gộp mới → `GEN_A_loop_pop`, `GEN_A_loop_kink`, `GEN_A_loop_dip` | Vận tốc góc có dấu qua 4 bước quanh điểm nối; bỏ qua di chuyển X/Y của root |
+| Profile game/render/print/roblox (mức ERROR/WARN khác nhau theo mục đích) | Gộp mới → cờ `--profile` trong `rigclaude_test.py` | Mặc định None = giữ mức cũ; ngons: GLB luôn triangulated nên KHÔNG áp dụng được |
+| Mặt suy biến <1e-10; cạnh dài 0 <1e-7; đỉnh trùng trong 1e-5 (KD-tree) | Đã có (chuẩn hóa ngưỡng theo qa_check.py) | Áp cho `G.degenerate`, `G.duplicate`, `G.loose` |
+| Roblox 20.000 tam giác | Đã có (`C2.roblox_tris`) | Đối chiếu khớp |
+| `qa_check.py` flag `zf` (z-fighting), `fl`/`inv`/`inc` (normal), `nm` (non-manifold), `bd` (boundary), `dg` (degenerate), `dup` (duplicate), `ng` (ngons), `sc` (scale), `uv` (UV overlap >5%), `wt` (weight), `mt` (material) | Đã có phần lớn (nhóm G/U/R) | Ngons không áp dụng trên GLB triangulated; UV overlap đã có ở U1 |
+
+Kết quả chạy thử trên 3 file mẫu: fix4 — armature PASS, **root_origin WARN 59,4 mm**, orphan WARN 2 xương trống, roll PASS, mirror_mate PASS, mirror_weight PASS 0/4 (chỉ 4/1150 đỉnh mẫu có bạn mirror — độ phủ thấp), deform_count PASS 28 xương; loop Idle sạch, **Run kink 6 xương**, **Walk kink 10 xương**, pop 0. LHS — armature PASS, **root_origin WARN 112,0 mm**, **orphan WARN 4 xương trống**, **roll_mirror WARN 4 cặp** (đùi phải roll lệch ~32° so với trái — lỗi thật), mirror_mate PASS, **mirror_weight WARN 2/10**; loop **Idle_FBX pop 41 xương (worst 3,66°)**, **Run_FBX pop 41 xương (worst 95,55°, 727,6 mm), kink 41 (146,96°)** — clip KHÔNG khép vòng (Hips lệch 32,42° ở điểm nối). boss1 — mọi luật R mới PASS trừ **mirror_weight WARN 15/113**; loops sạch hết. Stress pose (sau sửa 2 bug: role forearm→lowerarm, max stretch dùng p99.9): fix4 f1 PASS, f10–f50 FAIL (p99.9 giãn 242–1576% — artefact LBS candy-wrap ở pose cực đoan, không phải lỗi đo); LHS f1 PASS, f10–f50 FAIL (104–632%); boss1 f1 PASS, f10–f50 FAIL (398–793%).
+
+### H.7 — Đối chiếu Khronos glTF-Validator (Apache-2.0, github.com/KhronosGroup/glTF-Validator, Dart)
+
+**Ground truth đếm từ `lib/src/errors.dart` (KHÔNG dùng số trong tin/catalog): tổng 170 mã** (DataError 33, IoError 1, SchemaError 16, SemanticError 53, LinkError 51, GlbError 16) — tin nói 171/SemanticError 54 là SAI (53 thật). **Catalog file `~/workspace/gltf-validator-study/ISSUE-CATALOG.md` chỉ liệt kê 142/170 — thiếu 28 mã** (gồm `ACCESSOR_ANIMATION_SAMPLER_OUTPUT_NON_NORMALIZED_QUATERNION`, `ANIMATION_SAMPLER_INPUT_ACCESSOR_WITHOUT_BOUNDS`, `ANIMATION_SAMPLER_INPUT_ACCESSOR_INVALID_FORMAT`, `ANIMATION_SAMPLER_OUTPUT_ACCESSOR_INVALID_COUNT`, `MESH_PRIMITIVE_TANGENT_WITHOUT_NORMAL`, `MESH_PRIMITIVE_JOINTS_WEIGHTS_MISMATCH`, `MESH_PRIMITIVE_POSITION_ACCESSOR_WITHOUT_BOUNDS`, `NODE_LOOP`, `DUPLICATE_ELEMENTS`, `EMPTY_ENTITY`, `IO_ERROR`, …). Bảng dưới dùng 170 mã thật từ errors.dart.
+
+**3 đính chính quan trọng (đọc từ source Dart, khác suy đoán ban đầu):**
+1. `ACCESSOR_MIN/MAX_MISMATCH` chỉ được KHAI BÁO trong errors.dart, **bản này KHÔNG có checker nào phát ra** — JSON ghi số thập phân làm tròn (vd 0.04166667 = 1/24) trong khi dữ liệu là float32 nên lệch ~1e-9..6e-8 là làm tròn bình thường. Luật mình dùng dung sai 1e-6 tương đối, chỉ FAIL khi lệch thật.
+2. `ACCESSOR_INVALID_IBM` thật là kiểm **hàng cuối ma trận IBM = (0,0,0,1)** — KHÔNG phải "không khả nghịch / det≈0" như tin dặn.
+3. Ngưỡng tổng weight `0.0039216` (1/255) chỉ là hằng **KHÔNG DÙNG trong bản này** (chỉ khai báo ở errors.dart:44, không chỗ nào gọi) — ngưỡng thật là float32 **2e-7/xương** (cộng từng bước doubleToSingle). `docs/validation.schema.json` là schema của **BÁO CÁO validator** (info/issues/mimeType/uri/validatedAt/validatorVersion), **KHÔNG phải schema glTF** — mục kiểm schema làm bằng tay 5 mã hay gặp. `IMAGE_NPOT_DIMENSIONS` được khai báo nhưng bản này KHÔNG phát ra ở đâu — luật mình làm theo ý nghĩa tên mã (WARN, vì NPOT mất mipmapping trên WebGL1/GPU cũ, user chạy trên điện thoại).
+
+**Validator chính thức đã chạy** (`@gltf-transform/cli validate` 4.5.1): cả 3 file **0 error**. boss1: 1 warning `MESH_PRIMITIVE_GENERATED_TANGENT_SPACE`. fix4: warnings `MESH_PRIMITIVE_GENERATED_TANGENT_SPACE` + `NODE_SKINNED_MESH_NON_ROOT`; info `NODE_EMPTY`. LHS: warnings `MESH_PRIMITIVE_GENERATED_TANGENT_SPACE` + `NODE_SKINNED_MESH_NON_ROOT`; info `UNUSED_OBJECT` ×3 + `NODE_EMPTY`. Luật min/max của mình PASS cả 3 file như validator (lệch làm tròn float32 lớn nhất 6,4e-08 < dung sai 1e-6).
+
+**Thống kê bảng đối chiếu: 170 mã — gộp mới 57 (trong đó 3 đo lại đúng chuẩn từ luật cũ: `ACCESSOR_WEIGHTS_NON_NORMALIZED`, `ACCESSOR_JOINTS_INDEX_OOB`, `NODE_SKINNED_MESH_NON_ROOT`), đã có 4 (chỉ đối chiếu), gộp một phần 2, không gộp 107.** Mức độ (Error/Warning/Information/Hint) lấy đúng từ errors.dart; map sang bộ mình: Error→FAIL, Warning→WARN, Information→INFO, Hint→INFO.
+
+| Mã Khronos | Nhóm | Mức | Trạng thái |
+|---|---|---|---|
+| `ACCESSOR_ANIMATION_INPUT_NEGATIVE` | DataError | Error | Đã có: ext3 `S.anim_neg_time` (thời gian key âm) |
+| `ACCESSOR_ANIMATION_INPUT_NON_INCREASING` | DataError | Error | Gộp mới → `GEN_S_anim_input_non_increasing` |
+| `ACCESSOR_ANIMATION_SAMPLER_OUTPUT_NON_NORMALIZED_QUATERNION` | DataError | Error | Gộp mới → `GEN_S_quat_non_unit` |
+| `ACCESSOR_ELEMENT_OUT_OF_MAX_BOUND` | DataError | Error | Gộp một phần: đếm phần tử ngoài biên trong detail của `GEN_S_accessor_max_mismatch` (không tách luật riêng) |
+| `ACCESSOR_ELEMENT_OUT_OF_MIN_BOUND` | DataError | Error | Gộp một phần: đếm phần tử ngoài biên trong detail của `GEN_S_accessor_min_mismatch` (không tách luật riêng) |
+| `ACCESSOR_INDEX_OOB` | DataError | Error | Gộp mới → `GEN_S_index_oob` |
+| `ACCESSOR_INDEX_PRIMITIVE_RESTART` | DataError | Error | Gộp mới → `GEN_S_index_primitive_restart` |
+| `ACCESSOR_INDEX_TRIANGLE_DEGENERATE` | DataError | Information | Gộp mới → `GEN_S_index_triangle_degenerate` |
+| `ACCESSOR_INVALID_FLOAT` | DataError | Error | Gộp mới → `GEN_S_invalid_float` |
+| `ACCESSOR_INVALID_IBM` | DataError | Error | Gộp mới → `GEN_S_accessor_invalid_ibm` |
+| `ACCESSOR_INVALID_SIGN` | DataError | Error | Gộp mới → `GEN_S_invalid_sign` |
+| `ACCESSOR_JOINTS_INDEX_DUPLICATE` | DataError | Error | Gộp mới → `GEN_R_joints_index_duplicate` |
+| `ACCESSOR_JOINTS_INDEX_OOB` | DataError | Error | Gộp mới → `GEN_R_joints_index_oob` — Đã có (cũ `S.ACCESSOR_JOINTS_INDEX`) — nay có thêm `GEN_R_joints_index_oob` đo theo số khớp skin nhỏ nhất |
+| `ACCESSOR_JOINTS_USED_ZERO_WEIGHT` | DataError | Warning | Gộp mới → `GEN_R_joints_used_zero_weight` |
+| `ACCESSOR_MAX_MISMATCH` | DataError | Error | Gộp mới → `GEN_S_accessor_max_mismatch` |
+| `ACCESSOR_MIN_MISMATCH` | DataError | Error | Gộp mới → `GEN_S_accessor_min_mismatch` |
+| `ACCESSOR_NON_CLAMPED` | DataError | Error | Gộp mới → `GEN_S_non_clamped` |
+| `ACCESSOR_SPARSE_INDEX_OOB` | DataError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ACCESSOR_SPARSE_INDICES_NON_INCREASING` | DataError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ACCESSOR_VECTOR3_NON_UNIT` | DataError | Error | Gộp mới → `GEN_S_vec3_non_unit` |
+| `ACCESSOR_WEIGHTS_NEGATIVE` | DataError | Error | Gộp mới → `GEN_R_weights_negative` |
+| `ACCESSOR_WEIGHTS_NON_NORMALIZED` | DataError | Error | Gộp mới → `GEN_R_weights_non_normalized` — Đã có (cũ `S.ACCESSOR_WEIGHTS_NON_NORMALIZED`, ngưỡng khác) — nay có thêm `GEN_R_weights_non_normalized` đo đúng ngưỡng Khronos (2e-7/xương) |
+| `BUFFER_BYTE_LENGTH_MISMATCH` | DataError | Error | Không gộp: file mẫu là GLB tự chứa, không URI/buffer ngoài; loader đã từ chối file hỏng trước khi test. |
+| `BUFFER_GLB_CHUNK_TOO_BIG` | DataError | Warning | Không gộp: file mẫu là GLB tự chứa, không URI/buffer ngoài; loader đã từ chối file hỏng trước khi test. |
+| `DATA_URI_GLB` | DataError | Warning | Không gộp: file mẫu là GLB tự chứa, không URI/buffer ngoài; loader đã từ chối file hỏng trước khi test. |
+| `IMAGE_DATA_INVALID` | DataError | Error | Không gộp: cần giải mã ảnh đầy đủ — bộ local chỉ đọc header ảnh (`image_px_size`: kích thước/NPOT). |
+| `IMAGE_FEATURES_UNSUPPORTED` | DataError | Warning | Không gộp: cần giải mã ảnh đầy đủ — bộ local chỉ đọc header ảnh (`image_px_size`: kích thước/NPOT). |
+| `IMAGE_MIME_TYPE_INVALID` | DataError | Error | Không gộp: cần giải mã ảnh đầy đủ — bộ local chỉ đọc header ảnh (`image_px_size`: kích thước/NPOT). |
+| `IMAGE_NON_ENABLED_MIME_TYPE` | DataError | Error | Không gộp: cần giải mã ảnh đầy đủ — bộ local chỉ đọc header ảnh (`image_px_size`: kích thước/NPOT). |
+| `IMAGE_NPOT_DIMENSIONS` | DataError | Information | Gộp mới → `GEN_U1_image_npot` |
+| `IMAGE_UNEXPECTED_EOS` | DataError | Error | Không gộp: cần giải mã ảnh đầy đủ — bộ local chỉ đọc header ảnh (`image_px_size`: kích thước/NPOT). |
+| `IMAGE_UNRECOGNIZED_FORMAT` | DataError | Warning | Không gộp: cần giải mã ảnh đầy đủ — bộ local chỉ đọc header ảnh (`image_px_size`: kích thước/NPOT). |
+| `URI_GLB` | DataError | Information | Không gộp: file mẫu là GLB tự chứa, không URI/buffer ngoài; loader đã từ chối file hỏng trước khi test. |
+| `GLB_CHUNK_LENGTH_UNALIGNED` | GlbError | Error | Gộp mới → `GEN_S2_glb_chunk_length_unaligned` |
+| `GLB_CHUNK_TOO_BIG` | GlbError | Error | Gộp mới → `GEN_S2_glb_chunk_too_big` |
+| `GLB_DUPLICATE_CHUNK` | GlbError | Error | Gộp mới → `GEN_S2_glb_duplicate_chunk` |
+| `GLB_EMPTY_BIN_CHUNK` | GlbError | Information | Gộp mới → `GEN_S2_glb_empty_bin_chunk` |
+| `GLB_EMPTY_CHUNK` | GlbError | Error | Gộp mới → `GEN_S2_glb_empty_chunk` |
+| `GLB_EXTRA_DATA` | GlbError | Warning | Gộp mới → `GEN_S2_glb_extra_data` |
+| `GLB_INVALID_MAGIC` | GlbError | Error | Gộp mới → `GEN_S2_glb_invalid_magic` |
+| `GLB_INVALID_VERSION` | GlbError | Error | Gộp mới → `GEN_S2_glb_invalid_version` |
+| `GLB_LENGTH_MISMATCH` | GlbError | Error | Gộp mới → `GEN_S2_glb_length_mismatch` |
+| `GLB_LENGTH_TOO_SMALL` | GlbError | Error | Gộp mới → `GEN_S2_glb_length_too_small` |
+| `GLB_UNEXPECTED_BIN_CHUNK` | GlbError | Error | Gộp mới → `GEN_S2_glb_unexpected_bin_chunk` |
+| `GLB_UNEXPECTED_END_OF_CHUNK_DATA` | GlbError | Error | Gộp mới → `GEN_S2_glb_unexpected_end_of_chunk_data` |
+| `GLB_UNEXPECTED_END_OF_CHUNK_HEADER` | GlbError | Error | Gộp mới → `GEN_S2_glb_unexpected_end_of_chunk_header` |
+| `GLB_UNEXPECTED_END_OF_HEADER` | GlbError | Error | Gộp mới → `GEN_S2_glb_unexpected_end_of_header` |
+| `GLB_UNEXPECTED_FIRST_CHUNK` | GlbError | Error | Gộp mới → `GEN_S2_glb_unexpected_first_chunk` |
+| `GLB_UNKNOWN_CHUNK_TYPE` | GlbError | Warning | Gộp mới → `GEN_S2_glb_unknown_chunk_type` |
+| `IO_ERROR` | IoError | Error | Không gộp: lỗi đọc file/JSON hỏng — loader từ chối trước khi chạy test, không phải luật chẩn đoán. |
+| `ACCESSOR_SMALL_BYTESTRIDE` | LinkError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ACCESSOR_TOO_LONG` | LinkError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ACCESSOR_TOTAL_OFFSET_ALIGNMENT` | LinkError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ACCESSOR_USAGE_OVERRIDE` | LinkError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ANIMATION_CHANNEL_TARGET_NODE_MATRIX` | LinkError | Error | Không gộp: kiểm target/sampler animation — target node skin/matrix hiếm gặp ở file rig. |
+| `ANIMATION_CHANNEL_TARGET_NODE_WEIGHTS_NO_MORPHS` | LinkError | Error | Không gộp: kiểm target/sampler animation — target node skin/matrix hiếm gặp ở file rig. |
+| `ANIMATION_DUPLICATE_TARGETS` | LinkError | Error | Đã có: `S.ANIMATION_DUPLICATE_TARGETS` (v2 có 924 mục) |
+| `ANIMATION_SAMPLER_ACCESSOR_WITH_BYTESTRIDE` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `ANIMATION_SAMPLER_INPUT_ACCESSOR_INVALID_FORMAT` | LinkError | Error | Gộp mới → `GEN_S_anim_input_invalid_format` |
+| `ANIMATION_SAMPLER_INPUT_ACCESSOR_TOO_FEW_ELEMENTS` | LinkError | Error | Không gộp: kiểm target/sampler animation — target node skin/matrix hiếm gặp ở file rig. |
+| `ANIMATION_SAMPLER_INPUT_ACCESSOR_WITHOUT_BOUNDS` | LinkError | Error | Gộp mới → `GEN_S_anim_input_without_bounds` |
+| `ANIMATION_SAMPLER_OUTPUT_ACCESSOR_INVALID_COUNT` | LinkError | Error | Gộp mới → `GEN_S_anim_output_invalid_count` |
+| `ANIMATION_SAMPLER_OUTPUT_ACCESSOR_INVALID_FORMAT` | LinkError | Error | Gộp mới → `GEN_S_anim_output_invalid_format` |
+| `BUFFER_MISSING_GLB_DATA` | LinkError | Error | Không gộp: file mẫu là GLB tự chứa, không URI/buffer ngoài; loader đã từ chối file hỏng trước khi test. |
+| `BUFFER_VIEW_TARGET_MISSING` | LinkError | Hint | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `BUFFER_VIEW_TARGET_OVERRIDE` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `BUFFER_VIEW_TOO_LONG` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `IMAGE_BUFFER_VIEW_WITH_BYTESTRIDE` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `INCOMPLETE_EXTENSION_SUPPORT` | LinkError | Error | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `INVALID_IBM_ACCESSOR_COUNT` | LinkError | Error | Gộp mới → `GEN_S_skin_ibm_count` |
+| `KHR_MATERIALS_VARIANTS_NON_UNIQUE_VARIANT` | LinkError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `MESH_PRIMITIVE_ACCESSOR_UNALIGNED` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `MESH_PRIMITIVE_ACCESSOR_WITHOUT_BYTESTRIDE` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `MESH_PRIMITIVE_ATTRIBUTES_ACCESSOR_INVALID_FORMAT` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `MESH_PRIMITIVE_ATTRIBUTES_ACCESSOR_UNSIGNED_INT` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `MESH_PRIMITIVE_GENERATED_TANGENT_SPACE` | LinkError | Warning | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_INCOMPATIBLE_MODE` | LinkError | Warning | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_INDICES_ACCESSOR_INVALID_FORMAT` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `MESH_PRIMITIVE_INDICES_ACCESSOR_WITH_BYTESTRIDE` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `MESH_PRIMITIVE_MORPH_TARGET_INVALID_ATTRIBUTE_COUNT` | LinkError | Error | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_MORPH_TARGET_NO_BASE_ACCESSOR` | LinkError | Error | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_NO_TANGENT_SPACE` | LinkError | Error | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_POSITION_ACCESSOR_WITHOUT_BOUNDS` | LinkError | Error | Gộp mới → `GEN_S_mesh_position_without_bounds` |
+| `MESH_PRIMITIVE_TOO_FEW_TEXCOORDS` | LinkError | Error | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_UNEQUAL_ACCESSOR_COUNT` | LinkError | Error | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `NODE_LOOP` | LinkError | Error | Gộp mới → `GEN_S_node_loop` |
+| `NODE_PARENT_OVERRIDE` | LinkError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `NODE_SKINNED_MESH_WITHOUT_SKIN` | LinkError | Warning | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `NODE_SKIN_WITH_NON_SKINNED_MESH` | LinkError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `NODE_WEIGHTS_INVALID` | LinkError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `SCENE_NON_ROOT_NODE` | LinkError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `SKIN_IBM_ACCESSOR_WITH_BYTESTRIDE` | LinkError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `SKIN_IBM_INVALID_FORMAT` | LinkError | Error | Gộp mới → `GEN_S_skin_ibm_format` |
+| `TEXTURE_INVALID_IMAGE_MIME_TYPE` | LinkError | Error | Không gộp: cần giải mã ảnh đầy đủ — bộ local chỉ đọc header ảnh (`image_px_size`: kích thước/NPOT). |
+| `UNDECLARED_EXTENSION` | LinkError | Error | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `UNEXPECTED_EXTENSION_OBJECT` | LinkError | Error | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `UNRESOLVED_REFERENCE` | LinkError | Error | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `UNSUPPORTED_EXTENSION` | LinkError | Information | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `UNUSED_MESH_TANGENT` | LinkError | Information | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `UNUSED_MESH_WEIGHTS` | LinkError | Information | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `UNUSED_OBJECT` | LinkError | Information | Đã có: `S.unused` (accessor không dùng) |
+| `ARRAY_LENGTH_NOT_IN_LIST` | SchemaError | Error | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `ARRAY_TYPE_MISMATCH` | SchemaError | Error | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `DUPLICATE_ELEMENTS` | SchemaError | Error | Gộp mới → `GEN_S_schema_duplicate_elements` |
+| `EMPTY_ENTITY` | SchemaError | Error | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `INVALID_INDEX` | SchemaError | Error | Gộp mới → `GEN_S_schema_invalid_index` |
+| `INVALID_JSON` | SchemaError | Error | Không gộp: lỗi đọc file/JSON hỏng — loader từ chối trước khi chạy test, không phải luật chẩn đoán. |
+| `INVALID_URI` | SchemaError | Error | Không gộp: file mẫu là GLB tự chứa, không URI/buffer ngoài; loader đã từ chối file hỏng trước khi test. |
+| `ONE_OF_MISMATCH` | SchemaError | Error | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `PATTERN_MISMATCH` | SchemaError | Error | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `TYPE_MISMATCH` | SchemaError | Error | Gộp mới → `GEN_S_schema_type_mismatch` |
+| `UNDEFINED_PROPERTY` | SchemaError | Error | Gộp mới → `GEN_S_schema_undefined_property` |
+| `UNEXPECTED_PROPERTY` | SchemaError | Warning | Gộp mới → `GEN_S_schema_unexpected_property` |
+| `UNSATISFIED_DEPENDENCY` | SchemaError | Error | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `VALUE_MULTIPLE_OF` | SchemaError | Error | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `VALUE_NOT_IN_LIST` | SchemaError | Warning | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `VALUE_NOT_IN_RANGE` | SchemaError | Error | Không gộp: kiểm schema chi tiết — chỉ gộp 5 mã hay gặp (TYPE/UNEXPECTED/INVALID_INDEX/DUPLICATE/UNDEFINED); các mã này cần schema glTF đầy đủ, chưa implement. |
+| `ACCESSOR_MATRIX_ALIGNMENT` | SemanticError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ACCESSOR_NORMALIZED_INVALID` | SemanticError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ACCESSOR_OFFSET_ALIGNMENT` | SemanticError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ACCESSOR_SPARSE_COUNT_OUT_OF_RANGE` | SemanticError | Error | Không gộp: kiểm layout/sparse accessor — file mẫu không dùng sparse, file xuất Blender đã đúng alignment. |
+| `ANIMATION_CHANNEL_TARGET_NODE_SKIN` | SemanticError | Warning | Không gộp: kiểm target/sampler animation — target node skin/matrix hiếm gặp ở file rig. |
+| `ASSET_MIN_VERSION_GREATER_THAN_VERSION` | SemanticError | Error | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `BUFFER_DATA_URI_MIME_TYPE_INVALID` | SemanticError | Error | Không gộp: cần giải mã ảnh đầy đủ — bộ local chỉ đọc header ảnh (`image_px_size`: kích thước/NPOT). |
+| `BUFFER_VIEW_INVALID_BYTE_STRIDE` | SemanticError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `BUFFER_VIEW_TOO_BIG_BYTE_STRIDE` | SemanticError | Error | Không gộp: kiểm stride/alignment/format accessor — file xuất Blender đã chuẩn. |
+| `CAMERA_XMAG_YMAG_NEGATIVE` | SemanticError | Warning | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `CAMERA_XMAG_YMAG_ZERO` | SemanticError | Error | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `CAMERA_YFOV_GEQUAL_PI` | SemanticError | Warning | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `CAMERA_ZFAR_LEQUAL_ZNEAR` | SemanticError | Error | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `EXTRA_PROPERTY` | SemanticError | Information | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `INVALID_EXTENSION_NAME_FORMAT` | SemanticError | Warning | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `INVALID_GL_VALUE` | SemanticError | Error | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `KHR_ANIMATION_POINTER_ANIMATION_CHANNEL_TARGET_NODE` | SemanticError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_ANIMATION_POINTER_ANIMATION_CHANNEL_TARGET_PATH` | SemanticError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_LIGHTS_PUNCTUAL_LIGHT_SPOT_ANGLES` | SemanticError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_MATERIALS_ANISOTROPY_ANISOTROPY_TEXTURE_TEXCOORD` | SemanticError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_MATERIALS_CLEARCOAT_CLEARCOAT_NORMAL_TEXTURE_TEXCOORD` | SemanticError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_MATERIALS_DISPERSION_NO_VOLUME` | SemanticError | Warning | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_MATERIALS_EMISSIVE_STRENGTH_ZERO_FACTOR` | SemanticError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_MATERIALS_IRIDESCENCE_THICKNESS_RANGE_WITHOUT_TEXTURE` | SemanticError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_MATERIALS_IRIDESCENCE_THICKNESS_TEXTURE_UNUSED` | SemanticError | Error | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_MATERIALS_VOLUME_DOUBLE_SIDED` | SemanticError | Warning | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `KHR_MATERIALS_VOLUME_NO_TRANSMISSION` | SemanticError | Warning | Không gộp: chỉ áp dụng khi file dùng extension KHR tương ứng — file mẫu không dùng. |
+| `MATERIAL_ALPHA_CUTOFF_INVALID_MODE` | SemanticError | Warning | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `MESH_INVALID_WEIGHTS_COUNT` | SemanticError | Error | Gộp mới → `GEN_G_mesh_invalid_weights_count` |
+| `MESH_PRIMITIVES_UNEQUAL_TARGETS_COUNT` | SemanticError | Error | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_INDEXED_SEMANTIC_CONTINUITY` | SemanticError | Error | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_INVALID_ATTRIBUTE` | SemanticError | Error | Không gộp: kiểm primitive/morph — file mẫu không dùng morph; tangent tự sinh chỉ là cảnh báo, không phải lỗi file. |
+| `MESH_PRIMITIVE_JOINTS_WEIGHTS_MISMATCH` | SemanticError | Error | Gộp mới → `GEN_R_mesh_joints_weights_mismatch` |
+| `MESH_PRIMITIVE_NO_POSITION` | SemanticError | Warning | Gộp mới → `GEN_G_mesh_no_position` |
+| `MESH_PRIMITIVE_TANGENT_WITHOUT_NORMAL` | SemanticError | Error | Gộp mới → `GEN_G_mesh_tangent_without_normal` |
+| `MULTIPLE_EXTENSIONS` | SemanticError | Warning | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `NODE_EMPTY` | SemanticError | Information | Đã có: `GEN_S1_node_empty` (ext1 — node rỗng) |
+| `NODE_MATRIX_DEFAULT` | SemanticError | Information | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `NODE_MATRIX_NON_TRS` | SemanticError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `NODE_MATRIX_TRS` | SemanticError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `NODE_SKINNED_MESH_LOCAL_TRANSFORMS` | SemanticError | Warning | Gộp mới → `GEN_R_skinned_mesh_local_transforms` |
+| `NODE_SKINNED_MESH_NON_ROOT` | SemanticError | Information | Gộp mới → `GEN_R_skinned_mesh_non_root` — Đã có (cũ `S.NODE_SKINNED_MESH_NON_ROOT`, đo lẫn parent-transforms) — nay tách thành 3 luật R mới đúng nghĩa Khronos |
+| `NODE_SKINNED_MESH_PARENT_TRANSFORMS` | SemanticError | Warning | Gộp mới → `GEN_R_skinned_mesh_parent_transforms` |
+| `NODE_SKIN_NO_SCENE` | SemanticError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
+| `NON_OBJECT_EXTRAS` | SemanticError | Information | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `NON_RELATIVE_URI` | SemanticError | Warning | Không gộp: file mẫu là GLB tự chứa, không URI/buffer ngoài; loader đã từ chối file hỏng trước khi test. |
+| `NON_REQUIRED_EXTENSION` | SemanticError | Error | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+| `ROTATION_NON_UNIT` | SemanticError | Error | Gộp mới → `GEN_S_node_rotation_non_unit` |
+| `SKIN_NO_COMMON_ROOT` | SemanticError | Error | Gộp mới → `GEN_R_skin_no_common_root` |
+| `SKIN_SKELETON_INVALID` | SemanticError | Error | Gộp mới → `GEN_R_skin_skeleton_invalid` |
+| `UNKNOWN_ASSET_MAJOR_VERSION` | SemanticError | Error | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `UNKNOWN_ASSET_MINOR_VERSION` | SemanticError | Warning | Không gộp: kiểm camera/material/version asset — file rig không có camera; asset version đã là 2.0. |
+| `UNUSED_EXTENSION_REQUIRED` | SemanticError | Error | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
+
+### H.8 — Ghi chú đồng bộ số liệu
+
+- Lệnh: `rigclaude.py --help` 57 = `add_parser` 57 = CMDS_GEN 57 = cmdPick 57 option = bảng lệnh 57 dòng (RigPython.html).
+- Nhóm: 39 mã (25 gốc S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B + 7 ext1 S1/G1/U1/R1/A1/C1/P1 + 7 ext2 S2/G2/U2/R2/A2/P2/C2). GROUP_WEIGHTS có 38 key — nhóm F KHÔNG có key vì lấy trọng số động F_WEIGHT 0,08 khi `fbx_applies` (đúng thiết kế).
+- Luật: 456 = 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 (đếm bằng AST qua `gen_diag_all.py`).
+- Các ghi chú lịch sử giữ nguyên có chủ đích: rigclaude.html "(vòng 5 đo: 21 nhóm, 247 luật)", RigPython.html dòng 147/306 ("~82 s cho đủ 21 nhóm… 25 nhóm đợt 2 chưa đo lại thời gian").

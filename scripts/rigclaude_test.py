@@ -5,7 +5,7 @@
 """
 rigclaude_test.py — bộ test mở rộng cho nhân vật đã rig (GLB) + Auto Test Pro Gen (APG).
 
-Kiểm tra 21 nhóm, mỗi mục trả PASS / WARN / FAIL / INFO kèm số đo:
+Kiểm tra 25 nhóm, mỗi mục trả PASS / WARN / FAIL / INFO kèm số đo:
   S  Cấu trúc glTF   (mô phỏng các mã lỗi của Khronos glTF-Validator)
   G  Hình học        (tam giác suy biến, non-manifold, lỗ hở, lật mặt, normal, UV, tỉ lệ, gốc toạ độ)
   R  Rig / skin      (vai trò xương humanoid, đối xứng L/R, weight, seam, gán nhầm, bind pose)
@@ -29,6 +29,10 @@ Kiểm tra 21 nhóm, mỗi mục trả PASS / WARN / FAIL / INFO kèm số đo:
   Y  Tay xuyên thân khi xoay/đá (mật độ đỉnh thân quanh cổ tay, tỉ lệ frame, cẳng tay)
   Z  Biến dạng chân trái (đối chiếu L/R: gối/cổ chân, nhấc/trượt, weight, dài xương)
   E  Mesh (đỉnh trùng/mặt trùng/non-manifold/lỗ hở/winding/tự cắt/UV/aspect/texel)
+  N  Chuyển động (tốc độ/gia tốc/jerk khớp, đối xứng chuyển động, nhịp, root motion vs bước chân)
+  O  Tư thế (nghỉ trung tính, cân bằng trọng tâm, cong cột sống, lệch vai/hông, nghiêng đầu)
+  J  Tải trọng (chia tải 2 chân theo khoảng cách trọng tâm–bàn chân, tải gối/hông, tấn sâu, sốc đáp)
+  B  Hoạt ảnh mở rộng (khớp vòng lặp, mở đầu/kết thúc đột ngột, Idle đứng im, clip trùng, tốc độ vượt mức người thật)
 
   python rigclaude_test.py boss.glb [khac.glb ...] [--html report.html] [--json report.json] [--fps 15]
   python rigclaude_test.py boss.glb --type monster --baseline cu.json --fbx boss.fbx
@@ -99,12 +103,24 @@ def scaled_thresholds(ctype):
 # (mỗi nhóm tính bằng công thức cũ). Khi nhóm F áp dụng (input .fbx / --fbx), F lấy 0.08
 # và các nhóm còn lại nhân 0.92 để tổng vẫn = 1. Nhóm không có mục scored thì trọng số
 # của nó được chia đều cho các nhóm còn lại.
+# Nhóm mở rộng ext/ext2 (S1/G1/U1/R1/A1/C1/P1, S2/G2/U2/R2/A2/P2/C2) mỗi nhóm 0,01 —
+# nhóm bổ sung, trọng số nhỏ để không làm loãng điểm các nhóm gốc (tổng trọng số
+# nhóm gốc vẫn 1,00; tổng toàn bộ 1,14 — score_new chuẩn hoá theo tổng trọng số
+# nhóm có mặt nên điểm vẫn so sánh được). ext3 dùng chung nhóm gốc S/R/A/P/C.
 GROUP_WEIGHTS = {'S': 0.09, 'G': 0.09, 'R': 0.09, 'A': 0.10, 'P': 0.04, 'T': 0.05, 'H': 0.05, 'X': 0.05,
                  'L': 0.05, 'W': 0.04, 'D': 0.04, 'M': 0.05, 'V': 0.03, 'C': 0.03,
-                 'U': 0.06, 'Q': 0.04, 'K': 0.04, 'Y': 0.02, 'Z': 0.02, 'E': 0.02}
+                 'U': 0.06, 'Q': 0.04, 'K': 0.04, 'Y': 0.02, 'Z': 0.02, 'E': 0.02,
+                 'N': 0.04, 'O': 0.04, 'J': 0.03, 'B': 0.03,
+                 'S1': 0.01, 'G1': 0.01, 'U1': 0.01, 'R1': 0.01, 'A1': 0.01, 'C1': 0.01, 'P1': 0.01,
+                 'S2': 0.01, 'G2': 0.01, 'U2': 0.01, 'R2': 0.01, 'A2': 0.01, 'P2': 0.01, 'C2': 0.01}
 F_WEIGHT = 0.08
 LEGACY_GROUPS = 'SGRAP'
-ALL_GROUPS = 'SGRAPTHFXLWDMVCUQKYZE'
+# ALL_GROUPS là tuple (không phải chuỗi) vì nhóm mở rộng dùng mã 2 ký tự (S1, G2...);
+# mọi chỗ duyệt nhóm đều dùng `for g in ALL_GROUPS` nên tuple hoạt động như chuỗi cũ.
+ALL_GROUPS = ('S', 'G', 'R', 'A', 'P', 'T', 'H', 'F', 'X', 'L', 'W', 'D', 'M', 'V', 'C', 'U', 'Q', 'K',
+              'Y', 'Z', 'E', 'N', 'O', 'J', 'B',
+              'S1', 'G1', 'U1', 'R1', 'A1', 'C1', 'P1',
+              'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2')
 
 # Ngưỡng nhóm T (vết rách/khe hở) — đo bằng raycast 20 tia/vùng, xem check_tears().
 # T.seam_armpit: số tia xuyên khe nách (tư thế nghỉ, mỗi bên 20 tia). Vòng v2 đo: file gốc
@@ -191,7 +207,7 @@ class Report:
         return dict(file=os.path.basename(self.path), score=s, score_legacy=s, score_new=sn,
                     fails=f, warns=w, group_scores=self.group_scores(),
                     type=self.ctype, weights=GROUP_WEIGHTS, fbx_applies=self.fbx_applies,
-                    diagnosis_rules=len(DIAG_RULES) + len(BOSS_RULES),
+                    diagnosis_rules=len(DIAG_RULES) + len(BOSS_RULES) + len(DIAG_RULES_EXT) + len(DIAG_RULES_EXT2) + len(DIAG_RULES_EXT3),
                     diagnosis_coverage=f'{diag}/{len(bad)}' if bad else '0/0',
                     meta=self.meta, items=self.items, clips=self.clips)
 
@@ -200,6 +216,30 @@ class Report:
 # Nhận diện vai trò xương (Mixamo, Unreal, Unity, Rigify, Blender, Tripo/Meshy…)
 # ----------------------------------------------------------------------------
 from rigclaude import ROLE_PATTERNS, side_of, role_of, map_roles  # noqa: E402
+
+# --- Bộ test mở rộng ext/ext2/ext3 (cùng thư mục; thiếu file thì nhóm đó bỏ qua
+# kèm INFO, không làm hỏng lần chạy). ext3 là FILE THẬT của Claude Pro
+# (216 dòng, md5 6cb11b6e2d78503e6298d7735a61a0ab, 18 luật) — KHÔNG sửa logic của nó.
+try:
+    from rigclaude_test_ext import DIAG_RULES_EXT, check_ext as _check_ext
+    _EXT1_OK = True
+except Exception:
+    DIAG_RULES_EXT = []
+    _check_ext = None
+    _EXT1_OK = False
+try:
+    from rigclaude_test_ext2 import DIAG_RULES_EXT2, check_ext2 as _check_ext2
+    _EXT2_OK = True
+except Exception:
+    DIAG_RULES_EXT2 = []
+    _check_ext2 = None
+    _EXT2_OK = False
+try:
+    import rigclaude_test_ext3 as _ext3
+    _EXT3_OK = True
+except Exception:
+    _ext3 = None
+    _EXT3_OK = False
 
 
 # ----------------------------------------------------------------------------
@@ -272,6 +312,61 @@ DIAG_RULES = [
          fix='Xuất lại không dùng extension đó, hoặc kiểm engine đích có hỗ trợ không.', priority='P2 sửa sau cùng'),
     dict(prefix='S.', cause='Lỗi cấu trúc glTF theo luật glTF-Validator (buffer/accessor/index/skin/animation).',
          fix='python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_structure); nếu còn lỗi, xuất lại file từ Blender.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_rig_structure', cause='Cấu trúc rig sai (axis-foundry): không đúng 1 root bone, root bone khai báo không tồn tại, parent của xương trỏ tới xương không có, trùng tên xương, hoặc số xương khai báo khác số xương thật — skin/animation có thể lệch hoặc hỏng khi import.',
+         fix='Sửa cây xương trong Blender (1 root duy nhất, tên xương duy nhất, parent đúng), xuất lại GLB.', priority='P0 sửa trước'),
+    # --- Khronos glTF-Validator (Apache-2.0, KhronosGroup/glTF-Validator) ---
+    dict(prefix='GEN_S_accessor_min_mismatch', cause='min khai báo trong accessor lệch min tính thật vượt dung sai làm tròn float32 (1e-6 tương đối) — min/max stale sau khi sửa dữ liệu; engine dùng min/max để culling nên có thể cắt nhầm mesh.',
+         fix='Xuất lại file từ Blender (min/max tính lại khi xuất) hoặc chạy python3 rigclaude.py fix {f} {f}_fixed.glb', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_accessor_max_mismatch', cause='max khai báo trong accessor lệch max tính thật vượt dung sai làm tròn float32 (1e-6 tương đối) — max stale sau khi sửa dữ liệu; engine dùng max để culling nên có thể cắt nhầm mesh.',
+         fix='Xuất lại file từ Blender (min/max tính lại khi xuất) hoặc chạy python3 rigclaude.py fix {f} {f}_fixed.glb', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_accessor_vec3_non_unit', cause='Vector NORMAL/TANGENT không chuẩn (|độ dài−1| > 0.00674, sai số lượng tử 8-bit có dấu) — ánh sáng/normal map sai.',
+         fix='Chuẩn hoá lại NORMAL/TANGENT khi xuất (Blender: Recalculate Normals) hoặc chạy rigclaude.py fix {f} {f}_fixed.glb', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_accessor_invalid_sign', cause='Thành phần w của TANGENT ≠ ±1 — handedness của không gian tiếp tuyến sai, normal map lật ngược.',
+         fix='Xuất lại với TANGENT đúng (w = ±1) hoặc bỏ TANGENT để engine tự sinh.', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_accessor_quat_non_unit', cause='Quaternion rotation trong animation không chuẩn (|độ dài−1| > 0.00769) — nội suy xoay sai, khớp giật.',
+         fix='Chuẩn hoá lại quaternion keyframe (Blender: bake action với quaternion chuẩn) hoặc chạy rigclaude.py fix {f} {f}_fixed.glb', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_node_rotation_non_unit', cause='Quaternion rotation của node không chuẩn (|độ dài−1| > 0.00769) — tư thế gốc của node sai.',
+         fix='Chuẩn hoá lại rotation của node trong file JSON hoặc xuất lại từ Blender.', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_accessor_non_clamped', cause='COLOR_0 float ngoài [0,1] — màu đỉnh vượt khoảng, engine clamp hoặc hiển thị sai.',
+         fix='Clamp COLOR_0 về [0,1] khi xuất.', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_accessor_invalid_float', cause='NaN/Inf trong accessor float — dữ liệu hỏng, engine có thể crash hoặc render rác.',
+         fix='Tìm và sửa đỉnh/keyframe hỏng ở nguồn (Blender), xuất lại file.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_accessor_index_oob', cause='Chỉ số đỉnh trong index vượt số đỉnh của mesh — tam giác trỏ đỉnh không tồn tại, render rác/crash.',
+         fix='Xuất lại file (index viết lại khi xuất) hoặc chạy rigclaude.py fix {f} {f}_fixed.glb', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_accessor_index_triangle_degenerate', cause='Tam giác suy biến trong index (2 đỉnh trùng) — chỉ tốn raster, không hỏng mesh (mức validator là Information).',
+         fix='Không cần sửa gấp; dọn mesh trùng đỉnh khi có dịp (Merge by Distance trong Blender).', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_S_accessor_index_primitive_restart', cause='Giá trị primitive restart (255/65535/4294967295) trong index — engine hiểu là ngắt primitive, mesh đứt đoạn.',
+         fix='Xuất lại file với index viết đúng, không dùng giá trị lớn nhất của kiểu làm chỉ số đỉnh.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_anim_input_non_increasing', cause='Thời gian key animation không tăng dần — sampler input phải tăng nghiêm ngặt, engine nội suy sai hoặc bỏ key.',
+         fix='Sắp xếp lại keyframe theo thời gian tăng dần ở nguồn, xuất lại clip.', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_accessor_invalid_ibm', cause='Ma trận bind nghịch đảo (IBM) có hàng cuối ≠ (0,0,0,1) — ma trận không phải affine hợp lệ, skin lệch. (ĐÍNH CHÍNH: mã này KHÔNG kiểm "không khả nghịch/det≈0" — kiểm tính trượt đã có R.ibm_shear.)',
+         fix='Tính lại IBM từ bind pose trong Blender (Apply Armature / xuất lại), chạy rigclaude.py fix {f} {f}_fixed.glb', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_skin_ibm_format', cause='IBM accessor không phải FLOAT MAT4 — sai định dạng, engine không đọc được bind matrix.',
+         fix='Xuất lại skin với IBM đúng FLOAT MAT4.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_skin_ibm_count', cause='Số ma trận IBM ít hơn số joints — khớp thiếu bind matrix, skin vào khớp đó hỏng.',
+         fix='Xuất lại skin đủ IBM cho mọi joint.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_mesh_position_without_bounds', cause='POSITION accessor thiếu min/max — engine không tính được bounding box/culling, mesh có thể biến mất khỏi khung hình.',
+         fix='Xuất lại file (Blender luôn ghi min/max cho POSITION) hoặc thêm min/max bằng script.', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_anim_input_invalid_format', cause='Sampler input không phải SCALAR FLOAT — sai định dạng thời gian key, engine không phát clip.',
+         fix='Xuất lại animation với input là SCALAR FLOAT.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_anim_input_without_bounds', cause='Sampler input thiếu min/max — engine không biết khoảng thời gian clip.',
+         fix='Xuất lại file (Blender ghi min/max cho input) hoặc thêm min/max bằng script.', priority='P1 nên sửa'),
+    dict(prefix='GEN_S_anim_output_invalid_format', cause='Sampler output sai format theo path (translation/scale phải VEC3 FLOAT; rotation VEC4 FLOAT hoặc normalized int; weights SCALAR FLOAT hoặc normalized int) — engine không nội suy được.',
+         fix='Xuất lại animation với output đúng format theo từng path.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_anim_output_invalid_count', cause='Sampler output count ≠ input count (×3 nếu CUBICSPLINE, ×số target nếu path weights) — thiếu/thừa key, clip lệch hoặc crash.',
+         fix='Xuất lại clip (sampler input/output phải khớp số lượng).', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_schema_type_mismatch', cause='Kiểu dữ liệu sai trong chunk JSON (vd count không phải số nguyên, matrix không đủ 16 số) — file không đúng schema glTF 2.0.',
+         fix='Sửa trường sai kiểu trong JSON hoặc xuất lại file từ nguồn đúng.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_schema_unexpected_property', cause='Property ngoài spec glTF 2.0 trong JSON — engine chuẩn có thể bỏ qua, nhưng file không sạch và có thể là lỗi đánh máy (vd sai tên trường).',
+         fix='Xoá property lạ khỏi JSON hoặc kiểm tra lại tên trường theo spec.', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_S_schema_invalid_index', cause='Chỉ số tham chiếu ngoài giới hạn (vd accessor trỏ bufferView không tồn tại, node trỏ mesh không có) — liên kết hỏng, engine không load được phần đó.',
+         fix='Xuất lại file; kiểm tra lại các chỉ số tham chiếu trong JSON.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_schema_duplicate_elements', cause='Phần tử trùng trong danh sách phải duy nhất (skin.joints / node.children / scene.nodes) — khớp/node bị khai báo 2 lần, skin hoặc cây scene sai.',
+         fix='Xoá phần tử trùng trong JSON.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_schema_undefined_property', cause='Thiếu trường bắt buộc (vd accessor thiếu count/type, skin thiếu joints, sampler thiếu input/output, asset thiếu version) — file không đủ thông tin để đọc.',
+         fix='Bổ sung trường bắt buộc theo spec glTF 2.0 hoặc xuất lại file.', priority='P0 sửa trước'),
+    dict(prefix='GEN_S_node_loop', cause='Node nằm trong vòng lặp parent (node là tổ tiên của chính nó) — cây scene vô hạn, engine treo khi duyệt.',
+         fix='Gỡ vòng lặp parent trong JSON (children không được trỏ ngược lên tổ tiên).', priority='P0 sửa trước'),
     # --- G: hình học ---
     dict(prefix='G.holes', cause='Mesh có lỗ hở (vòng cạnh biên) — nhìn xuyên vào trong ở góc khuất.',
          fix='Đóng lỗ trong Blender (Edit Mode > Select > Select Loops > Select Boundary Loop > Fill), rồi xuất lại.', priority='P2 sửa sau cùng'),
@@ -283,6 +378,8 @@ DIAG_RULES = [
          fix='Blender UV Editor: unwrap lại vùng đó (Smart UV Project hoặc Unwrap), tránh đảo UV chồng lên 1 điểm.', priority='P1 sửa sau đó'),
     dict(prefix='G.texel', cause='Mật độ texel không đều — vùng nét gấp 10 lần vùng khác, nhìn chỗ mờ chỗ nét.',
          fix='Blender UV Editor: cân lại tỉ lệ các đảo UV (Average Islands Scale), rồi Pack Islands.', priority='P2 sửa sau cùng'),
+    dict(prefix='G.texel_density', cause='Mật độ texel tuyệt đối quá thấp (< 256 px/m, đo thật bằng kích thước texture) — texture mờ khi nhìn gần (ext2: Hòa Thượng 2 chỉ 126 px/m với texture 512×512).',
+         fix='Tăng kích thước texture (python3 rigclaude.py optimize {f} {f}_opt.glb --tex 1024) hoặc phóng to đảo UV của vùng đó.', priority='P1 sửa sau đó'),
     dict(prefix='G.scale', cause='Chiều cao ngoài 0,3–10 m — thường sai đơn vị (cm/inch) khi xuất.',
          fix='Xuất lại với đơn vị mét (Blender Scene Unit = Metric, Scale 1.0).', priority='P1 sửa sau đó'),
     dict(prefix='G.origin', cause='Gốc toạ độ không ở dưới chân/giữa thân — nhân vật lơ lửng hoặc lệch khi đặt xuống đất.',
@@ -291,6 +388,15 @@ DIAG_RULES = [
          fix='Xoay root 180° quanh Y trong Blender rồi Apply Rotation, xuất lại.', priority='P1 sửa sau đó'),
     dict(prefix='G.', cause='Lỗi hình học (tam giác suy biến/trùng, non-manifold, đỉnh lơ lửng, UV).',
          fix='Blender: Mesh > Clean Up > Merge By Distance + Delete Loose + Degenerate Dissolve, rồi xuất lại.', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_G_mesh_quality', cause='Điểm chất lượng mesh (axis-foundry) dưới C: manifold/kín nước/normal/aspect/đỉnh cô lập kém — mesh bẩn, dễ vỡ hình khi diễn.',
+         fix='Dọn mesh trong Blender (xoá đỉnh cô lập, hàn cạnh biên, sửa normal lật, chia lại tam giác xấu aspect > 10), rồi chạy lại rigclaude.py meshfix trên bản sao.', priority='P1 sửa sau đó'),
+    # --- Khronos glTF-Validator: primitive mesh ---
+    dict(prefix='GEN_G_mesh_no_position', cause='Primitive không có POSITION — primitive không có đỉnh, engine không vẽ được gì (mức validator là Warning).',
+         fix='Thêm POSITION cho primitive hoặc xoá primitive rỗng.', priority='P1 nên sửa'),
+    dict(prefix='GEN_G_mesh_tangent_without_normal', cause='Primitive có TANGENT nhưng không có NORMAL — không dựng được không gian tiếp tuyến đúng, normal map sai.',
+         fix='Thêm NORMAL cho primitive (xuất lại với Export Tangents + Normals) hoặc bỏ TANGENT.', priority='P1 nên sửa'),
+    dict(prefix='GEN_G_mesh_invalid_weights_count', cause='mesh.weights ≠ số morph target — số trọng số morph mặc định không khớp số target, morph phát sai.',
+         fix='Sửa mesh.weights cho bằng số morph target hoặc xoá weights thừa.', priority='P1 nên sửa'),
     # --- R: rig/skin ---
     dict(prefix='R.humanoid', cause='Thiếu xương humanoid bắt buộc — không retarget được clip Mixamo/Unity.',
          fix='Rig lại cho đủ 15 xương humanoid (Hips/Spine/Head/2 tay/2 chân) rồi chạy rigclaude.py fix.', priority='P0 sửa trước'),
@@ -308,6 +414,39 @@ DIAG_RULES = [
          fix='Blender: symmetrize armature (Armature > Symmetrize) rồi xuất lại.', priority='P2 sửa sau cùng'),
     dict(prefix='R.', cause='Lỗi rig/skin (số xương, xương dài 0, scale khớp, xương thừa).',
          fix='python3 rigclaude.py fix {f} {f}_fixed.glb --mode rebuild', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_R_bone_dominance', cause='Một xương chiếm > 90% số đỉnh (axis-foundry) — skin suy biến: gần như toàn bộ mesh đi theo 1 xương, các xương khác gần như không có tác dụng.',
+         fix='Skin lại weight trong Blender (Weight Paint / Normalize All), kiểm tra xương đó có gán nhầm cả mesh không.', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_R_bone_coverage', cause='Dưới 20% số xương có ảnh hưởng lên đỉnh (axis-foundry) — phần lớn xương không skin vào mesh (xương thừa hoặc weight bị mất).',
+         fix='Xoá xương không dùng khỏi rig, hoặc skin lại weight cho các xương đó.', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_R_sym_influence', cause='Đối xứng ảnh hưởng trái/phải theo SỐ ĐỈNH lệch > 5:1 (axis-foundry) — 1 bên tay/chân skin nhiều đỉnh hơn hẳn bên kia, diễn sẽ lệch.',
+         fix='Dùng Symmetrize trong Weight Paint (Blender) rồi kiểm lại; chú ý xương trái/phải phải cùng tên đối xứng.', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_R_weight_quality', cause='Điểm chất lượng weight (axis-foundry) dưới C: chuẩn hoá/influence/phủ/entropy/đối xứng kém — weight bẩn, dễ vỡ hình khi diễn.',
+         fix='Chuẩn hoá weight (Normalize All), giới hạn ≤ 4 xương/đỉnh, symmetrize, xoá xương không ảnh hưởng đỉnh nào.', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_R_humanoid_chain', cause='Thiếu xương humanoid bắt buộc hoặc chuỗi phân cấp sai (axis-foundry: Hips→Spine→Spine1→Spine2→Neck→Head, vai/chân) — retarget sang Unity/Unreal sẽ mất khớp hoặc sai tư thế.',
+         fix='Bổ sung/sửa chuỗi xương humanoid trong Blender theo đúng thứ tự Hips→Spine→Spine1→Spine2→Neck→Head.', priority='P0 sửa trước'),
+    # --- Khronos glTF-Validator: influences JOINTS/WEIGHTS, skinned mesh, skin ---
+    dict(prefix='GEN_R_joints_index_oob', cause='Chỉ số khớp trong JOINTS vượt số khớp của skin — đỉnh skin vào khớp không tồn tại. Giới hạn = số joints của skin − 1 (không phải số đỉnh).',
+         fix='Chuẩn hoá lại JOINTS về đúng số khớp của skin, chạy rigclaude.py fix {f} {f}_fixed.glb --mode rebuild', priority='P0 sửa trước'),
+    dict(prefix='GEN_R_joints_index_duplicate', cause='Trùng chỉ số khớp trong 1 đỉnh (cùng khớp 2 lần trong 4 slot, weight ≠ 0) — tốn slot influence, tổng weight tính sai.',
+         fix='Gộp slot trùng (cộng weight) khi xuất hoặc chạy rigclaude.py fix {f} {f}_fixed.glb', priority='P1 nên sửa'),
+    dict(prefix='GEN_R_weights_negative', cause='Weight âm trong WEIGHTS — đỉnh bị kéo ngược hướng xương, mesh biến dạng ngược.',
+         fix='Clamp weight về ≥ 0 và chuẩn hoá lại, chạy rigclaude.py fix {f} {f}_fixed.glb', priority='P0 sửa trước'),
+    dict(prefix='GEN_R_weights_non_normalized', cause='Tổng weight/đỉnh ≠ 1 (ngưỡng float32 2e-7/xương — KHÔNG phải 0.0039216; hằng 1/255 đó khai báo nhưng không dùng trong bản validator này) — đỉnh phình/xẹp khi skin.',
+         fix='Chuẩn hoá weight/đỉnh về tổng = 1, chạy rigclaude.py fix {f} {f}_fixed.glb --mode rebuild', priority='P0 sửa trước'),
+    dict(prefix='GEN_R_joints_used_zero_weight', cause='Slot JOINTS giữ khớp ≠ 0 nhưng WEIGHTS = 0 — tốn slot influence vô ích (mức validator là Warning).',
+         fix='Dọn slot weight 0 (đặt joint = 0) khi xuất hoặc chạy rigclaude.py fix {f} {f}_fixed.glb', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_R_mesh_joints_weights_mismatch', cause='Số set JOINTS ≠ số set WEIGHTS trong primitive — cặp JOINTS_n/WEIGHTS_n lệch nhau, skin đọc sai.',
+         fix='Xuất lại với số set JOINTS = WEIGHTS (thường 1 set mỗi loại).', priority='P0 sửa trước'),
+    dict(prefix='GEN_R_skinned_mesh_local_transforms', cause='Node có skin mà có transform cục bộ — transform này bị engine bỏ qua khi skin, mesh lệch khỏi skeleton (mức validator là Warning).',
+         fix='Đưa transform về identity trên node skinned mesh (dời transform lên node cha hoặc bake vào mesh), chạy rigclaude.py fix {f} {f}_fixed.glb', priority='P1 nên sửa'),
+    dict(prefix='GEN_R_skinned_mesh_parent_transforms', cause='Node cha của skinned mesh có transform — transform của cha không ảnh hưởng mesh đã skin (validator kiểm cả chuỗi cha, mức Warning).',
+         fix='Bake transform của chuỗi cha vào mesh hoặc dời skinned mesh lên root của scene.', priority='P1 nên sửa'),
+    dict(prefix='GEN_R_skinned_mesh_non_root', cause='Node skinned mesh không phải root của scene — parent sẽ không ảnh hưởng nó (mức validator là Information, không tính điểm).',
+         fix='Không bắt buộc; muốn sạch thì đưa node skinned mesh lên root của scene.', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_R_skin_no_common_root', cause='Các khớp của skin không có tổ tiên chung — skin không có gốc duy nhất, engine không xác định được skeleton.',
+         fix='Sắp xếp lại cây xương sao cho mọi joint cùng 1 tổ tiên chung (thường là Hips/Root).', priority='P0 sửa trước'),
+    dict(prefix='GEN_R_skin_skeleton_invalid', cause='Skeleton khai báo không phải tổ tiên chung của các khớp — skeleton trỏ sai node, engine không dùng được skeleton.',
+         fix='Đặt skeleton = tổ tiên chung của các joint (thường là root bone).', priority='P0 sửa trước'),
     # --- A: animation ---
     dict(prefix='A.gap', cause='Khe seam mở lớn khi chạy clip — weight ở biên seam lệch (xem thêm R.seam).',
          fix='python3 rigclaude.py fix {f} {f}_fixed.glb --mode weld --smooth 6', priority='P0 sửa trước'),
@@ -352,6 +491,8 @@ DIAG_RULES = [
          fix='python3 rigclaude.py optimize {f} {f}_opt.glb --tex 1024  (resize về 1024/512)', priority='P2 sửa sau cùng'),
     dict(prefix='P.', cause='Vượt ngân sách hiệu năng.',
          fix='python3 rigclaude.py optimize {f} {f}_opt.glb --tex 1024 --jpeg-q 85', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_P_vertex_count', cause='Số đỉnh không hợp lý khi xuất (axis-foundry): 0 đỉnh thì không có gì để xuất; > 500.000 đỉnh thì nặng GPU (mobile/VR < 100k, desktop ~300k).',
+         fix='0 đỉnh: kiểm tra export có mesh không. > 500k: giảm poly (Decimate) hoặc tách LOD.', priority='P1 sửa sau đó'),
     # --- T: vết rách/khe hở ---
     dict(prefix='T.seam_armpit', cause='Khe nách: tay và thân skin khác xương / không có gusset (miếng vá nách) — raycast xuyên qua khe khi tay giơ.',
          fix='Vá gusset: thêm tam giác nối nách–thân, weight chia đều UpperArm/Chest (xem BOSS_ARMPIT); rồi python3 rigclaude.py fix {f} {f}_fixed.glb --mode weld', priority='P0 sửa trước'),
@@ -468,6 +609,8 @@ DIAG_RULES = [
          fix='python3 rigclaude.py footslide {f}  rồi python3 rigclaude.py fix {f} {f}_fixed.glb  (plant chân lúc đi/chạy)', priority='P1 sửa sau đó'),
     dict(prefix='W.float_walk', cause='Cả 2 chân cùng bay lúc Walk — đi bộ mà không có chân nào chạm đất (nhảy, không phải đi).',
          fix='Kiểm clip Walk gốc: 1 chân phải luôn chạm đất; thêm key plant cho chân trụ', priority='P1 sửa sau đó'),
+    dict(prefix='W.float_run', cause='Cả 2 chân cùng bay quá lâu lúc Run (vượt 50% thời gian, pha bay bình thường chỉ 30–45%) — nhân vật lơ lửng thay vì chạy (ext2: WARN 50%, FAIL 70% sau khi trừ pha bay).',
+         fix='Kiểm clip Run gốc: pha bay mỗi bước chỉ ~30–45% chu kỳ; hạ Hips Y / thêm key plant cho chân chạm đất', priority='P1 sửa sau đó'),
     dict(prefix='W.contact_walk', cause='Chân chạm đất quá ít lúc Walk — chân trụ không đỡ thân đủ lâu.',
          fix='python3 rigclaude.py footplant {f}  (xem % chạm đất từng bên); kéo dài pha trụ trong clip Walk', priority='P1 sửa sau đó'),
     dict(prefix='W.', cause='Lỗi dáng đi/chuyển động (trượt chân, chạm đất, nhịp, sải chân) — xem chi tiết từng mục nhóm W.',
@@ -740,6 +883,129 @@ DIAG_RULES = [
          fix='Blender UV Editor: cân tỉ lệ các đảo UV (Average Islands Scale), rồi Pack Islands', priority='P2 sửa sau cùng'),
     dict(prefix='E.', cause='Lỗi mesh (đỉnh/mặt/cạnh/UV/tự cắt) — xem chi tiết từng mục nhóm E.',
          fix='python3 rigclaude.py meshcheck {f}  (bảng chi tiết) rồi python3 rigclaude.py meshfix {f} {f}_meshfix.glb  (hàn + xóa mặt lỗi + tính lại normal)', priority='P1 sửa sau đó'),
+    # --- PT: mục mới của trang phân tích.html (phân tích JS trong trình duyệt) ---
+    dict(prefix='GEN_PT_ACMR', cause='Hiệu quả vertex cache kém (ACMR > 1,0) — thứ tự index lộn xộn, GPU nạp lại đỉnh nhiều lần.',
+         fix='python3 rigclaude.py optimize {f} {f}_opt.glb  (sắp lại thứ tự tam giác theo vertex cache)', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_PT_TEXEL_DENSITY', cause='Mật độ texel quá thấp (< 8 texel/cm) trên texture có thật — vùng đó mờ khi nhìn gần.',
+         fix='Blender UV Editor: phóng to đảo UV vùng đó, hoặc tăng kích thước texture (optimize --tex 2048)', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_PT_UV_MIRROR', cause='Đảo UV bị lật gương (diện tích UV âm) — normal map/texture chữ sẽ ngược.',
+         fix='Blender UV Editor: lật lại đảo UV (Mirror X) rồi bake lại texture', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_PT_PROP_CLEAR', cause='Vật gắn xương (kiếm/gậy) cắm xuống đất hoặc đâm xuyên thân trong clip — prop parent sai xương hoặc dài quá.',
+         fix='Blender: kiểm lại parent của prop (gắn đúng xương tay) và độ dài prop; kiểm bằng phân tích.html mục prop-clearance', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_PT_FOOT_TILT', cause='Bàn chân nghiêng > 25° khi đang chạm đất — cổ chân xoắn hoặc plant sai, nhìn như trẹo chân.',
+         fix='python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation plant: giữ bàn chân phẳng khi chạm đất)', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_PT_BALANCE', cause='Trọng tâm (Hips XZ) lệch khỏi điểm giữa 2 bàn chân > 25% chiều cao trong clip đứng — nhân vật như sắp ngã.',
+         fix='Blender Graph Editor: chỉnh Hips XZ về giữa 2 chân ở frame đó, hoặc thêm key Hips giữ thăng bằng', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_PT_IDLE_STILL', cause='Clip tên Idle nhưng đứng im gần như tuyệt đối (Hips bob < 5 mm) — không phải idle thở, nhìn như tượng.',
+         fix='Thêm key thở cho Idle (Hips Y bob 10–20 mm + ngực phập phồng) trong Blender, hoặc dùng clip Idle khác', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_PT_CLIP_DUP', cause='2 clip trùng nhau gần như hoàn toàn (tư thế đầu–cuối lệch < 5 mm) — 1 clip thừa, tăng dung lượng vô ích.',
+         fix='Xóa clip trùng trong Blender (Dope Sheet > xóa action thừa) rồi xuất lại', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_PT_GPU_MEM', cause='Bộ nhớ GPU ước tính > 256 MB (verts + texture) — điện thoại yếu sẽ giật/hết bộ nhớ.',
+         fix='python3 rigclaude.py optimize {f} {f}_opt.glb --tex 1024  (giảm texture + decimate mesh)', priority='P1 sửa sau đó'),
+    dict(prefix='GEN_PT_GZIP', cause='Dung lượng sau nén gzip vẫn > 1 MB — tải chậm trên mạng điện thoại.',
+         fix='python3 rigclaude.py optimize {f} {f}_opt.glb  (nén mesh + giảm texture rồi kiểm lại)', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_PT_KEY_REDUNDANT', cause='Keyframe dư thừa (> 30% key gần như không đổi) — clip nặng mà không thêm chuyển động.',
+         fix='python3 rigclaude.py optimize {f} {f}_opt.glb --anim-tol 0.5  (lọc key dư theo dung sai)', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_PT_STEP_KEY', cause='Keyframe STEP (nội suy nấc) trong clip — chuyển động giật từng nấc thay vì mượt.',
+         fix='Blender Graph Editor: đổi interpolation của key đó sang BEZIER/LINEAR (Key > Interpolation Mode)', priority='P1 sửa sau đó'),
+    # --- N/O/J/B: nhóm mới đợt 2 (chuyển động / tư thế / tải trọng / hoạt ảnh mở rộng) ---
+    # N: chuyển động (ngưỡng = bước nhảy 15°/25°/frame @30fps như V.pop)
+    dict(prefix='N.joint_speed', cause='Khớp xoay quá nhanh (> 450°/giây) — key thưa hoặc mocap lỗi, nhìn như giật.',
+         fix='Blender Graph Editor: làm mượt key khớp đó (Smooth Keys) hoặc tăng mật độ key; kiểm bằng rigclaude.py interp {f}', priority='P1 sửa sau đó'),
+    dict(prefix='N.foot_speed', cause='Bàn chân di chuyển quá nhanh (> 2.500 mm/giây) — bước chân không khớp tốc độ thân.',
+         fix='Kiểm root motion của clip: chân di chuyển nhanh hơn thân = trượt/giật; chỉnh Hips XZ theo bước chân', priority='P1 sửa sau đó'),
+    dict(prefix='N.joint_accel', cause='Gia tốc góc khớp quá lớn (> 15.000°/s²) — khớp tăng tốc đột ngột, chuyển động không tự nhiên.',
+         fix='Blender Graph Editor: làm mượt key quanh frame đó (Ease/Bezier) để gia tốc đổi từ từ', priority='P1 sửa sau đó'),
+    dict(prefix='N.joint_jerk', cause='Jerk góc quá lớn (> 500.000°/s³) — gia tốc đổi chiều liên tiếp trong vài frame, key nhiễu.',
+         fix='Lọc key nhiễu: Blender Graph Editor > Smooth Keys, hoặc chạy rigclaude.py smooth {f} rồi kiểm lại', priority='P1 sửa sau đó'),
+    dict(prefix='N.knee_range_asym', cause='Biên độ gập gối 2 chân lệch nhau > 15° lúc Walk/Run — dáng đi khập khiễng.',
+         fix='So sánh key gối 2 chân trong clip (xem legcompare): cân lại biên độ gối bên gập ít hơn', priority='P1 sửa sau đó'),
+    dict(prefix='N.cadence_dev', cause='Nhịp bước lệch khỏi dải chuẩn (Walk 90–130, Run 150–190 bước/phút) > 20 bước/phút — đi/chạy quá chậm hoặc quá vội.',
+         fix='Chỉnh tốc độ clip (time scale) hoặc thêm/bớt bước trong chu kỳ cho đúng nhịp', priority='P2 sửa sau cùng'),
+    dict(prefix='N.root_vs_step', cause='Hips vẫn trôi trong khi cả 2 chân đang chạm đất — root motion không khớp bước chân, nhân vật trượt.',
+         fix='Tách root motion khỏi clip (Hips XZ đứng yên khi 2 chân planted) hoặc bake root motion theo bước chân', priority='P1 sửa sau đó'),
+    dict(prefix='N.hand_speed_asym', cause='Tốc độ 2 tay lệch nhau > 30% — 1 tay vung mạnh, 1 tay đơ.',
+         fix='Thêm key vung cho tay chậm (vai + khuỷu), kiểm tương quan tay–chân phải ngược pha', priority='P1 sửa sau đó'),
+    dict(prefix='N.hips_accel', cause='Gia tốc Hips quá lớn (> 30 m/s² ≈ 3g) — hông giật mạnh, clip có thể bị key lỗi.',
+         fix='Làm mượt key Hips Y quanh frame đó; nếu là cú nhảy/đáp thì kiểm riêng sốc đáp ở nhóm J', priority='P1 sửa sau đó'),
+    dict(prefix='N.', cause='Chuyển động bất thường theo số đo nhóm N — xem chi tiết từng mục.',
+         fix='python3 rigclaude_test.py {f}  (xem nhóm N) rồi sửa theo chẩn đoán từng mục', priority='P2 sửa sau cùng'),
+    # O: tư thế
+    dict(prefix='O.rest_knee', cause='Gối gập sẵn > 10° ở tư thế nghỉ — tư thế nghỉ không trung tính, clip nào cũng bắt đầu từ chân hơi chùng.',
+         fix='Blender Pose Mode: duỗi thẳng gối ở rest pose rồi Apply Pose as Rest Pose (xem fix4 vòng Lệnh Hồ Sung: gối phải từng gập sẵn 71°)', priority='P1 sửa sau đó'),
+    dict(prefix='O.rest_elbow', cause='Khuỷu gập sẵn > 15° ở tư thế nghỉ — tay nghỉ không buông thẳng tự nhiên.',
+         fix='Blender Pose Mode: duỗi khuỷu về gần thẳng ở rest pose rồi Apply Pose as Rest Pose', priority='P2 sửa sau cùng'),
+    dict(prefix='O.rest_spine', cause='Cột sống nghiêng > 12° ở tư thế nghỉ — nhân vật đứng gù/còng sẵn.',
+         fix='Chỉnh Hips/Chest ở rest pose cho cột sống gần thẳng đứng rồi Apply Pose as Rest Pose', priority='P1 sửa sau đó'),
+    dict(prefix='O.rest_head', cause='Đầu nghiêng > 10° ở tư thế nghỉ — đầu không thẳng trục cột sống.',
+         fix='Chỉnh Neck/Head ở rest pose cho đầu thẳng rồi Apply Pose as Rest Pose', priority='P2 sửa sau cùng'),
+    dict(prefix='O.rest_shoulder_hip', cause='Vai hoặc hông lệch cao độ 2 bên > 20 mm ở tư thế nghỉ — khung xương nghỉ đã lệch.',
+         fix='Kiểm vị trí xương vai/hông trong Blender: cân lại cao độ 2 bên ở rest pose', priority='P1 sửa sau đó'),
+    dict(prefix='O.rest_arm_sym', cause='Tay trái/phải không đối xứng ở tư thế nghỉ (lệch gương > 30 mm) — 1 tay đặt sai.',
+         fix='Blender: mirror lại vị trí xương tay (Symmetrize) ở rest pose, kiểm lại bằng nhóm O', priority='P1 sửa sau đó'),
+    dict(prefix='O.balance_rest', cause='Trọng tâm lúc nghỉ lệch khỏi đoạn nối 2 bàn chân > 50 mm — đứng đã mất thăng bằng.',
+         fix='Dời Hips XZ về giữa 2 bàn chân ở rest pose; nếu cố ý đứng nghiêng thì ghi chú lại', priority='P1 sửa sau đó'),
+    dict(prefix='O.balance_clip', cause='Trọng tâm lệch khỏi đoạn nối 2 bàn chân > 50 mm trong clip đứng yên — nhân vật như sắp ngã.',
+         fix='Blender Graph Editor: chỉnh Hips XZ về giữa 2 chân ở frame đó, hoặc thêm key Hips giữ thăng bằng', priority='P1 sửa sau đó'),
+    dict(prefix='O.spine_bend', cause='Cột sống cong > 30° trong clip — cúi/gập quá mức, áo choàng và thân dễ biến dạng.',
+         fix='Giảm biên độ gập Hips/Chest ở frame đó; kiểm lại nhóm D (biến dạng chi dưới/thân)', priority='P1 sửa sau đó'),
+    dict(prefix='O.shoulder_tilt', cause='Vai lệch cao độ 2 bên > 50 mm trong clip — thân nghiêng lệch khi cử động.',
+         fix='Cân lại key Chest/Spine: vai 2 bên phải gần ngang nhau trừ khi cố ý nghiêng (đòn đánh, né)', priority='P2 sửa sau cùng'),
+    dict(prefix='O.', cause='Tư thế bất thường theo số đo nhóm O — xem chi tiết từng mục.',
+         fix='python3 rigclaude_test.py {f}  (xem nhóm O) rồi sửa theo chẩn đoán từng mục', priority='P2 sửa sau cùng'),
+    # J: tải trọng — công thức: share_chân = d_chân_kia / (d_L + d_R); chỉ số tải khớp = share × sin(góc gập)
+    dict(prefix='J.load_split', cause='Chênh tải 2 chân > 30 điểm % lúc cả 2 chân chạm đất — gần như toàn bộ trọng lượng dồn 1 chân.',
+         fix='Kiểm tư thế tấn: nếu là thế tấn cố ý (võ thuật) thì bỏ qua; nếu không, dời trọng tâm về giữa 2 chân', priority='P1 sửa sau đó'),
+    dict(prefix='J.load_leg_max', cause='1 chân chịu > 70% tải lúc cả 2 chân chạm đất — chân đó quá tải.',
+         fix='Dời Hips XZ về phía chân chịu ít tải hơn cho tới khi 2 chân chia tải đều hơn', priority='P1 sửa sau đó'),
+    dict(prefix='J.knee_load', cause='Chỉ số tải gối > 0,5 (share × sin(góc gập)) — gối vừa gập sâu vừa chịu nhiều tải, dễ đau gối khi diễn lâu.',
+         fix='Giảm góc gập gối ở tư thế chịu tải (đứng cao hơn) hoặc dời trọng tâm sang chân kia', priority='P1 sửa sau đó'),
+    dict(prefix='J.knee_joint_max', cause='Có khớp (gối/hông) chịu tải vượt ngưỡng — khớp đó là điểm yếu của tư thế này.',
+         fix='Xem tên khớp trong chi tiết: giảm góc gập khớp đó hoặc chia tải sang chân/khớp khác', priority='P1 sửa sau đó'),
+    dict(prefix='J.deep_stance', cause='Giữ gối gập > 90° khi chân chạm đất quá 1 giây — tấn sâu quá tải gối.',
+         fix='Nâng hông lên (giảm góc gối) hoặc rút ngắn thời gian giữ tấn sâu trong clip', priority='P1 sửa sau đó'),
+    dict(prefix='J.land_shock', cause='Sốc đáp > 20 m/s² khi chân chạm đất — đáp cứng, khớp chịu xung lực lớn.',
+         fix='Thêm key hạ Hips từ từ trước khi đáp (đệm đáp) hoặc giảm độ cao rơi trong clip', priority='P1 sửa sau đó'),
+    dict(prefix='J.com_out', cause='Trọng tâm lệch khỏi điểm giữa 2 chân > 15% chiều cao — thân đổ ra ngoài đế chân.',
+         fix='Kéo Hips XZ về giữa 2 chân; kiểm lại cân bằng ở nhóm O', priority='P1 sửa sau đó'),
+    dict(prefix='J.load_shift', cause='Tải chuyển từ chân này sang chân kia quá nhanh (> 200%/giây) — trọng tâm đảo đột ngột, như vấp.',
+         fix='Làm mượt key Hips XZ khi chuyển trọng tâm giữa 2 chân (thêm key trung gian)', priority='P1 sửa sau đó'),
+    dict(prefix='J.double_support', cause='Clip đứng yên mà gần như không có frame nào cả 2 chân cùng chạm đất — chân lơ lửng, trọng tâm không có đế đỡ.',
+         fix='Hạ bàn chân về mặt đất ở clip đó (Hips Y / cổ chân), kiểm lại bằng nhóm L (trượt/chạm đất)', priority='P0 sửa trước'),
+    dict(prefix='J.', cause='Tải trọng bất thường theo số đo nhóm J — xem chi tiết từng mục.',
+         fix='python3 rigclaude_test.py {f}  (xem nhóm J) rồi sửa theo chẩn đoán từng mục', priority='P2 sửa sau cùng'),
+    # B: hoạt ảnh mở rộng
+    dict(prefix='B.loop_feet', cause='Bàn chân đầu–cuối clip loop lệch > 50 mm — loop không khép, chạy lặp sẽ giật 1 cái mỗi vòng.',
+         fix='python3 rigclaude.py loopfix {f} {f}_loop.glb  (nối đầu–cuối clip) hoặc chỉnh key frame cuối về khớp frame đầu', priority='P1 sửa sau đó'),
+    dict(prefix='B.clip_start', cause='Clip mở đầu đột ngột: khớp đã chạy > 1.500 mm/giây trong 0,2 s đầu — bật clip lên là giật.',
+         fix='Thêm key mở đầu từ từ (ease-in 0,2–0,3 s) hoặc bắt đầu clip từ tư thế nghỉ', priority='P1 sửa sau đó'),
+    dict(prefix='B.clip_end', cause='Clip kết thúc đột ngột: khớp vẫn chạy > 1.500 mm/giây trong 0,2 s cuối — dừng clip là giật.',
+         fix='Thêm key kết thúc từ từ (ease-out 0,2–0,3 s) hoặc kết thúc clip về tư thế nghỉ', priority='P1 sửa sau đó'),
+    dict(prefix='B.idle_still', cause='Clip Idle nhưng Hips bob < 10 mm — đứng im gần như tuyệt đối, không phải idle thở, nhìn như tượng.',
+         fix='Thêm key thở cho Idle (Hips Y bob 10–20 mm + ngực phập phồng) trong Blender, hoặc dùng clip Idle khác', priority='P2 sửa sau cùng'),
+    dict(prefix='B.clip_dup', cause='2 clip trùng nhau (tư thế đầu + cuối lệch < 20 mm, thời lượng gần bằng nhau) — 1 clip thừa.',
+         fix='Xóa clip trùng trong Blender (Dope Sheet > xóa action thừa) rồi xuất lại', priority='P2 sửa sau cùng'),
+    dict(prefix='B.joint_speed_human', cause='Tay/chân chạy > 8.000 mm/giây — nhanh hơn mức thường thấy, có thể clip bị tua nhanh; trên 15.000 mm/giây thì vượt cả cú đá xoáy mạnh nhất của người thật.',
+         fix='Kiểm time scale của clip (có bị tăng tốc không) và key tay/chân ở frame đó', priority='P1 sửa sau đó'),
+    dict(prefix='B.clip_static', cause='Clip (không phải Idle) mà khớp di chuyển tối đa < 50 mm cả clip — clip gần như tĩnh, thừa.',
+         fix='Kiểm clip có bị mất key không; nếu cố ý tĩnh thì đổi tên thành Idle hoặc xóa', priority='P2 sửa sau cùng'),
+    dict(prefix='B.short_clips', cause='Có clip ngắn hơn 0,5 giây — quá ngắn để dùng làm animation hoàn chỉnh.',
+         fix='Kiểm clip có bị cắt cụt khi xuất không; nối dài hoặc xóa clip quá ngắn', priority='P2 sửa sau cùng'),
+    dict(prefix='B.', cause='Hoạt ảnh bất thường theo số đo nhóm B — xem chi tiết từng mục.',
+         fix='python3 rigclaude_test.py {f}  (xem nhóm B) rồi sửa theo chẩn đoán từng mục', priority='P2 sửa sau cùng'),
+    dict(prefix='GEN_S_armature_transform', cause='Transform của armature chưa apply (blender-skills rig_check.py): scale/lệch xoay của node mesh có skin hoặc skeleton > 1e-4 — xuất GLB/FBX sẽ lệch tỉ lệ/góc so với trong Blender.', fix='Trong Blender: chọn armature + mesh, Ctrl+A → Apply All Transforms rồi xuất lại.', priority='high'),
+    dict(prefix='GEN_R_root_origin', cause='Root bone không nằm ở gốc tọa độ thế giới (blender-skills rig_check.py): vị trí bind của root lệch > 1e-3 m — nhân vật có thể bị lệch khỏi gốc khi import vào engine.', fix='Đặt root bone (hoặc armature) về gốc (0,0,0) trong Blender rồi xuất lại.', priority='medium'),
+    dict(prefix='GEN_R_deform_constraint', cause='Xương deform còn gắn constraint đang bật (blender-skills rig_check.py): constraint không xuất được sang GLB/FBX — phải bake trước khi xuất. Trên GLB chỉ đo được qua tên xương control/IK còn sót; không có tên đó thì vẫn cần kiểm trong Blender.', fix='Trong Blender: bake action (Bake Action) rồi xóa/tắt constraint trước khi xuất.', priority='high'),
+    dict(prefix='GEN_R_weight_root', cause='Weight gắn lên xương root (blender-skills rig_check.py): root không phải xương deform — weight trên root làm mesh bị kéo theo gốc. ERROR khi xuất cho Roblox.', fix='Xóa weight trên xương root (chuyển sang Hips hoặc xương deform gần nhất).', priority='high'),
+    dict(prefix='GEN_R_weight_nondeform', cause='Weight gắn lên xương không deform (blender-skills rig_check.py): xương ngọn *_End / xương không deform không nên giữ weight — mesh bị kéo sai khi xương đó không có trong skin runtime.', fix='Chuyển weight từ xương không deform sang xương deform gần nhất.', priority='medium'),
+    dict(prefix='GEN_R_orphan_groups', cause='Vertex group mồ côi / xương deform không có vertex group (blender-skills rig_check.py): slot JOINTS_0 trỏ ra ngoài skin, hoặc xương deform không ảnh hưởng đỉnh nào — weight bị mất hoặc xương "chết".', fix='Dọn group mồ côi; gán weight cho xương deform chưa có group (hoặc xóa xương khỏi skin).', priority='medium'),
+    dict(prefix='GEN_R_roll_mirror', cause='Roll xương đối xứng trái/phải lệch (blender-skills rig_check.py): trục Z của 2 xương mirror lệch > 0.05 (x đảo dấu, y/z giữ nguyên) — tay/chân 2 bên xoay lệch nhau, animation mirror bị vặn.', fix='Trong Blender: chọn cặp xương, Armature → Symmetrize (hoặc copy roll từ bên kia).', priority='medium'),
+    dict(prefix='GEN_R_mirror_mate', cause='Xương L/R không có bạn mirror (blender-skills rig_check.py): tên có phía (Left/Right, .L/.R, _L/_R) nhưng xương bên kia không có trong rig — rig không đối xứng, không mirror được pose/animation.', fix='Thêm xương mirror còn thiếu, hoặc đổi tên xương đơn phía thành tên không phía.', priority='medium'),
+    dict(prefix='GEN_R_mirror_weight', cause='Bất đối xứng weight theo từng đỉnh mirror (blender-skills rig_check.py): lấy mẫu 1/2000 đỉnh, tìm đỉnh đối xứng qua mặt phẳng X (sai số vị trí 1e-3 m), chênh weight với nhóm mirror > 0.1 — mesh 2 bên biến dạng khác nhau khi gập.', fix='Trong Blender: Weight Paint → Symmetrize (hoặc Mirror Vertex Groups).', priority='medium'),
+    dict(prefix='GEN_R_deform_count', cause='Quá nhiều xương deform (> 300, blender-skills rig_check.py): nặng cho game — mỗi đỉnh phải tính thêm ma trận skin, runtime và bộ nhớ tăng.', fix='Giảm xương deform (gộp xương ngón/twist không cần thiết) hoặc dùng LOD.', priority='low'),
+    dict(prefix='GEN_A_loop_pop', cause='Pop từng xương ở điểm nối vòng lặp (blender-skills loop_check.py): tư thế frame cuối ≠ frame đầu ở 1 xương cụ thể (xoay > 0.5 độ hoặc dịch > 0.001 m) — nối clip sẽ giật ở đúng xương đó.', fix='Cân bằng key frame cuối về đúng tư thế frame đầu của xương đó (hoặc dùng lệnh loopfix).', priority='high'),
+    dict(prefix='GEN_A_loop_kink', cause='Khựng dạng kink ở điểm nối vòng lặp (blender-skills loop_check.py): gia tốc góc tại điểm nối khác hẳn gia tốc 2 bên (jerk > 0.5 độ và > max gia tốc trước/sau) — chuyển động "gãy" ở điểm nối dù tư thế đã khép.', fix='Làm mượt key quanh điểm nối (Catmull-Rom / ease) cho xương đó, hoặc chạy loopfix.', priority='high'),
+    dict(prefix='GEN_A_loop_dip', cause='Khựng dạng dip ở điểm nối vòng lặp (blender-skills loop_check.py): tốc độ góc tụt > 0.5 độ mà không đổi hướng (lo < 0.5×hi) — chuyển động khựng lại rồi chạy tiếp ở điểm nối.', fix='Bù tốc độ quanh điểm nối (thêm key trung gian) cho xương đó, hoặc chạy loopfix.', priority='high'),
 ]
 
 
@@ -822,6 +1088,50 @@ BOSS_RULES = [
          priority='P0 sửa trước'),
 ]
 
+# --- Luật chẩn đoán cho ext3 THẬT (rigclaude_test_ext3.py, 18 luật) ---
+# File thật KHÔNG có list luật riêng — 18 rule id của nó nằm trong các lệnh R.add/R.grade.
+# List này là BẢN MIRROR để diagnose() tra cứu {rule, cause, fix, priority}; đếm 1 lần
+# (không cộng thêm 18 của file ext3 khi tính tổng). 'rule' là id gốc của ext3 (vd S.name_ascii),
+# không thêm tiền tố GEN_ — diagnose() dùng r.get('rule') khi có.
+DIAG_RULES_EXT3 = [
+    dict(prefix='S.name_ascii', rule='S.name_ascii', cause='Tên xương có ký tự không phải ASCII (có dấu/Unicode) — dễ lỗi khi qua FBX, Maya, một số engine.',
+         fix='Đổi tên xương sang ASCII (bỏ dấu, vd mixamorig:Hips); kiểm lại map retarget theo tên.', priority='P1 sửa sau đó'),
+    dict(prefix='S.name_chars', rule='S.name_chars', cause='Tên xương có ký tự đặc biệt (: . khoảng trắng …) — Unreal/Godot tự đổi ":" "." thành "_" nên map retarget theo tên lệch.',
+         fix='Đổi tên xương, tránh ": . ( ) [ ]" và khoảng trắng; kiểm lại map retarget theo tên mới.', priority='P2 sửa sau cùng'),
+    dict(prefix='S.anim_nonjoint', rule='S.anim_nonjoint', cause='Kênh animation trỏ vào node không phải xương (mesh, vật cầm tay, node rỗng) — engine chỉ nhận nếu node đó được xuất cùng.',
+         fix='Xoá kênh trỏ node không phải xương, hoặc xuất node đó cùng file (vd vật cầm tay) và kiểm lại.', priority='P2 sửa sau cùng'),
+    dict(prefix='S.anim_neg_time', rule='S.anim_neg_time', cause='Clip có thời gian âm — keyframe trước t=0, engine/Blender có thể bỏ qua hoặc lệch clip.',
+         fix='Dời key về t ≥ 0 (Blender Graph Editor: chọn key âm, dịch sang 0) rồi xuất lại.', priority='P0 sửa trước'),
+    dict(prefix='S.anim_span', rule='S.anim_span', cause='Kênh kết thúc sớm hơn clip > 0,1 s — khớp đứng im phần cuối, thường do key cuối bị xoá khi giảm key/bake thiếu.',
+         fix='Bake lại clip đủ dài (Blender: Bake Action với đủ frame cuối) hoặc thêm key cuối cho kênh thiếu.', priority='P1 sửa sau đó'),
+    dict(prefix='C.name_len', rule='C.name_len', cause='Tên node dài > 63 byte — Blender cắt tên, mất liên kết xương/material.',
+         fix='Rút ngắn tên node ≤ 63 byte (bỏ tiền tố dài, dùng tên ngắn gọn).', priority='P0 sửa trước'),
+    dict(prefix='R.ibm_shear', rule='R.ibm_shear', cause='Ma trận bind bị trượt (shear) — 3 cột không vuông góc; FBX/Unity không biểu diễn được nên mesh méo khi import.',
+         fix='Sửa bind pose trong Blender (Apply Transform cho armature, làm lại bind) rồi xuất lại.', priority='P0 sửa trước'),
+    dict(prefix='R.weight_tiny8', rule='R.weight_tiny8', cause='Đỉnh có weight < 0,002 — thành 0 khi lượng tử weight 8 bit (WEIGHTS_0 UNSIGNED_BYTE), tốn influence vô ích.',
+         fix='python3 rigclaude.py fix {f} {f}_fixed.glb --weights-only  (cắt weight vụn, chuẩn hoá lại)', priority='P2 sửa sau cùng'),
+    dict(prefix='R.roll_chain', rule='R.roll_chain', cause='Roll xương đổi đột ngột dọc chuỗi tay/chân ở tư thế nghỉ — IK/retarget xoay sai mặt phẳng gập, khó chỉnh tay trong Blender/Maya.',
+         fix='Blender Edit Mode: chỉnh roll xương dọc chuỗi cho liền mạch (Recalculate Roll, kiểm từng đoạn).', priority='P1 sửa sau đó'),
+    dict(prefix='A.toe_drag', rule='A.toe_drag', cause='Mũi chân quét sát đất khi đang vung chân — chân không nhấc, mũi chân cày xuống sàn.',
+         fix='Nâng gối/gập cổ chân ở pha vung trong clip đi/chạy (thêm key nhấc bàn chân).', priority='P1 sửa sau đó'),
+    dict(prefix='A.limp', rule='A.limp', cause='Bước trái/phải không đều (sải/nhấc chân lệch) — trông như đi khập khiễng.',
+         fix='Cân lại sải chân 2 bên trong clip đi/chạy (mirror 1 bên sang bên kia rồi chỉnh lệch nhỏ).', priority='P1 sửa sau đó'),
+    dict(prefix='A.head_wobble', rule='A.head_wobble', cause='Đầu gật/lắc so với hông khi di chuyển — đầu thật được giữ ổn định khi chạy; lắc mạnh gây chóng mặt với camera góc nhìn thứ nhất/thứ ba.',
+         fix='Khoá đầu ổn định theo hông trong clip chạy (giảm key xoay Head, giữ đầu hướng về phía trước).', priority='P1 sửa sau đó'),
+    dict(prefix='A.stiff_spine', rule='A.stiff_spine', cause='Lưng đứng im hoàn toàn khi chạy — trông như robot; cần xoay vai/hông ngược nhau 5–15°.',
+         fix='Thêm xoay cột sống/ngực ngược pha hông trong clip chạy (vai/hông xoay ngược nhau).', priority='P1 sửa sau đó'),
+    dict(prefix='A.loop_acc', rule='A.loop_acc', cause='Gia tốc ở điểm nối vòng lặp gấp nhiều lần p90 của clip — nối liền vị trí và vận tốc nhưng gia tốc gãy nên khựng nhẹ mỗi vòng.',
+         fix='python3 rigclaude.py loopfix {f} {f}_loop.glb  (nối 5 frame cuối về tư thế đầu, làm mượt gia tốc tại điểm nối)', priority='P1 sửa sau đó'),
+    dict(prefix='A.capsule', rule='A.capsule', cause='Thân + chân vượt capsule va chạm (bán kính so với tư thế nghỉ) — capsule của engine đặt theo tư thế nghỉ; vượt xa thì chân/thân xuyên tường.',
+         fix='Thu hẹp động tác vượt capsule (giảm xoạc/vung chân) hoặc nới capsule của nhân vật trong engine.', priority='P2 sửa sau cùng'),
+    dict(prefix='A.prop_spin', rule='A.prop_spin', cause='Vật cầm tay quay quá nhanh (> 3 vòng/s ở 30 fps) — lưỡi kiếm nhảy cóc giữa các frame.',
+         fix='Giảm tốc độ quay vật cầm tay trong clip, hoặc thêm motion blur/trail cho kiếm.', priority='P2 sửa sau cùng'),
+    dict(prefix='P.joints_per_prim', rule='P.joints_per_prim', cause='Số xương thực dùng trong một primitive vượt giới hạn GPU skinning (uniform: WebGL1/mobile cũ ~60–64 xương/drawcall) — phải tách mesh.',
+         fix='Tách mesh thành nhiều primitive, mỗi primitive dùng ≤ 64 xương.', priority='P1 sửa sau đó'),
+    dict(prefix='C.rest_pose_type', rule='C.rest_pose_type', cause='Tư thế nghỉ là tay buông sát thân — Unity Humanoid/retarget Mixamo cần T- hoặc A-pose; tay buông làm skin nách khó và retarget sai vai.',
+         fix='Xuất lại với tư thế nghỉ T-pose hoặc A-pose (tay dang 15–55° dưới phương ngang).', priority='P1 sửa sau đó'),
+]
+
 
 def diagnose(cid, group, status, value, detail, clip, ctype, fname='boss.glb'):
     """Trả dict chẩn đoán cho 1 mục FAIL/WARN, hoặc None nếu không có luật nào khớp.
@@ -851,11 +1161,15 @@ def diagnose(cid, group, status, value, detail, clip, ctype, fname='boss.glb'):
             return dict(rule=b['rule'], cause=b['cause'], fix=b['fix'].format(f=fname),
                         priority=b['priority'], cond=b['cond'])
     best = None
-    for r in DIAG_RULES:
+    for r in DIAG_RULES + DIAG_RULES_EXT + DIAG_RULES_EXT2 + DIAG_RULES_EXT3:
         if cid.startswith(r['prefix']) and (best is None or len(r['prefix']) > len(best['prefix'])):
             best = r
     if not best: return None
-    return dict(rule='GEN_' + best['prefix'].rstrip('.').replace('.', '_'),
+    rule = best.get('rule') or (best['prefix'] if best['prefix'].startswith('GEN_') else ('GEN_' + best['prefix'].rstrip('.').replace('.', '_')))
+    # ĐÍNH CHÍNH (vòng Khronos): prefix đã mang sẵn 'GEN_' (GEN_PT_*/GEN_N/O/J/B_*,
+    # axis, blender-skills, Khronos) thì dùng nguyên làm rule id — gắn thêm 'GEN_'
+    # nữa sẽ thành GEN_GEN_* (26 mục trong full3 bị sai id kiểu này).
+    return dict(rule=rule,
                 cause=best['cause'], fix=best['fix'].format(f=fname), priority=best['priority'])
 
 
@@ -872,6 +1186,1223 @@ KNOWN_EXT = {'KHR_mesh_quantization', 'KHR_materials_specular', 'KHR_materials_i
              'KHR_texture_transform', 'KHR_materials_unlit', 'KHR_texture_basisu', 'EXT_meshopt_compression',
              'KHR_draco_mesh_compression', 'KHR_materials_transmission', 'KHR_materials_clearcoat',
              'KHR_materials_sheen', 'KHR_materials_volume', 'KHR_lights_punctual', 'EXT_texture_webp'}
+
+# ----------------------------------------------------------------------------
+# axis-foundry v0.3.0 (MIT, github.com/lastmanupinc-hub/AXIS-Foundry) — 9 luật
+# gộp vào bộ test local. VIẾT LẠI logic đo trên dữ liệu GLB của mình (numpy),
+# KHÔNG import code của họ. Công thức/ngưỡng lấy đúng từ mã nguồn thật của họ
+# (engine/axis_foundry/validation/validator.py + mesh_quality.py +
+# weight_quality.py — đã đọc tại ~/workspace/axis-foundry-study/).
+# KHÔNG gộp 7 luật provenance (source hash, pipeline steps, chain intact,
+# tool versions, build timestamp): đó là kiểm hệ thống contract riêng của họ,
+# không phải kiểm file GLB.
+# ----------------------------------------------------------------------------
+_AXIS_PLATFORM_MIN = {'unity': 15, 'unreal': 15, 'godot': 15, 'roblox': 6}
+_AXIS_REQUIRED_20 = frozenset({
+    'Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
+    'LeftShoulder', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand',
+    'RightShoulder', 'RightUpperArm', 'RightLowerArm', 'RightHand',
+    'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot',
+    'RightUpperLeg', 'RightLowerLeg', 'RightFoot'})
+_AXIS_CHAIN_PARENTS = {  # xương con: xương cha đúng (theo AXIS skeleton)
+    'Spine': 'Hips', 'Spine1': 'Spine', 'Spine2': 'Spine1',
+    'Neck': 'Spine2', 'Head': 'Neck',
+    'LeftShoulder': 'Spine2', 'RightShoulder': 'Spine2',
+    'LeftUpperLeg': 'Hips', 'RightUpperLeg': 'Hips'}
+_AXIS_ROBLOX_REQUIRED = frozenset({  # 6 khớp motor R15 (HumanoidRootPart +
+    # Torso + Head + 2 tay + 2 chân) — quy về tên chuẩn: gốc + đầu + 2 tay + 2 chân
+    'Hips', 'Head', 'LeftUpperArm', 'RightUpperArm', 'LeftUpperLeg', 'RightUpperLeg'})
+_AXIS_BASE = {  # tên chuẩn hoá (đã bỏ tiền tố bên) -> tên gốc AXIS (không bên)
+    'hips': 'Hips', 'pelvis': 'Hips',
+    'spine': 'Spine', 'spine1': 'Spine1', 'spine2': 'Spine2', 'spine3': 'Spine2',
+    'chest': 'Spine1', 'upperchest': 'Spine2', 'ribcage': 'Spine1', 'torso': 'Spine',
+    'neck': 'Neck', 'head': 'Head',
+    'shoulder': 'Shoulder', 'clavicle': 'Shoulder', 'collar': 'Shoulder',
+    'upperarm': 'UpperArm', 'arm': 'UpperArm',
+    'lowerarm': 'LowerArm', 'forearm': 'LowerArm',
+    'hand': 'Hand', 'wrist': 'Hand', 'palm': 'Hand',
+    'upperleg': 'UpperLeg', 'upleg': 'UpperLeg', 'thigh': 'UpperLeg',
+    'lowerleg': 'LowerLeg', 'leg': 'LowerLeg', 'calf': 'LowerLeg', 'shin': 'LowerLeg',
+    'foot': 'Foot', 'ankle': 'Foot',
+    'toes': 'Toes', 'toebase': 'Toes', 'toe': 'Toes'}
+_AXIS_LIMB_PAIRS = [('upperarm', 'UpperArm'), ('lowerarm', 'LowerArm'),
+                    ('hand', 'Hand'), ('upperleg', 'UpperLeg'),
+                    ('lowerleg', 'LowerLeg'), ('foot', 'Foot')]
+
+
+def _axis_with_side(base, side):
+    if base in ('Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'):
+        return base
+    return ('Left' if side == 'left' else 'Right' if side == 'right' else '') + base
+
+
+def _axis_canon(nm):
+    """Tên xương (Mixamo/Blender/Unity...) -> tên chuẩn AXIS (vd 'LeftForeArm'
+    -> 'LeftLowerArm', 'Hips' -> 'Hips'), hoặc None nếu không map được."""
+    n = rc._norm_bone(nm)
+    for side in ('left', 'right'):
+        if n.startswith(side):
+            base = _AXIS_BASE.get(n[len(side):])
+            if base is not None:
+                return _axis_with_side(base, side)
+    for side in ('left', 'right'):
+        if n.endswith(side):
+            base = _AXIS_BASE.get(n[:-len(side)])
+            if base is not None:
+                return _axis_with_side(base, side)
+    if len(n) > 1 and n[-1] in ('l', 'r'):  # hậu tố _L/_R sau khi bỏ dấu
+        base = _AXIS_BASE.get(n[:-1])
+        if base is not None:
+            return _axis_with_side(base, 'left' if n[-1] == 'l' else 'right')
+    return _AXIS_BASE.get(n)
+
+
+def _axis_bone_map(names):
+    """{chỉ số khớp: tên chuẩn AXIS} — chỉ những xương map được."""
+    return {k: c for k, c in ((k, _axis_canon(nm)) for k, nm in enumerate(names)) if c}
+
+
+def _axis_grade(score):
+    return 'A' if score >= 0.90 else 'B' if score >= 0.75 else 'C' if score >= 0.60 else 'D' if score >= 0.40 else 'F'
+
+
+def _axis_influence_counts(sm, nJ):
+    """Số đỉnh thô (sm.P) mà mỗi khớp ảnh hưởng (weight > 0) — như cách đếm
+    của axis-foundry (SkinWeightData.vertices, weight > 0)."""
+    D = sm.dense(nJ)
+    return (D > 0).sum(axis=0), D
+
+
+def _axis_mesh_quality(sm):
+    """Điểm chất lượng mesh A–F theo đúng công thức axis-foundry
+    (mesh_quality.py _compute_score): manifold 15% + kín nước 10% +
+    normal nhất quán 25% + tỉ lệ cạnh tam giác trung bình 25% +
+    đỉnh cô lập 25%. Đo trên mesh đã hàn (sm.Pw/Fw/Nw) như các check G khác.
+    aspect = cạnh dài nhất² / (2·diện tích); tam giác đều ≈ 1,15."""
+    Pw, Fw = sm.Pw, sm.Fw
+    nW = sm.nW
+    nman = int((sm.Ecount > 2).sum()); bnd = int((sm.Ecount == 1).sum())
+    is_manifold = nman == 0
+    is_watertight = is_manifold and bnd == 0
+    a = Pw[Fw[:, 1]] - Pw[Fw[:, 0]]; b = Pw[Fw[:, 2]] - Pw[Fw[:, 0]]
+    cr = np.cross(a, b)
+    fn = np.zeros((nW, 3))
+    np.add.at(fn, Fw[:, 0], cr); np.add.at(fn, Fw[:, 1], cr); np.add.at(fn, Fw[:, 2], cr)
+    fn_len = np.linalg.norm(fn, axis=1)
+    vn_len = np.linalg.norm(sm.Nw, axis=1)
+    ok = (fn_len > 1e-10) & (vn_len > 1e-10)
+    dot = np.einsum('ij,ij->i', fn, sm.Nw)
+    flipped = int((dot[ok] < 0).sum()); checked = int(ok.sum())
+    normal_ratio = 1.0 - flipped / checked if checked else 1.0
+    e0 = np.linalg.norm(Pw[Fw[:, 1]] - Pw[Fw[:, 0]], axis=1)
+    e1 = np.linalg.norm(Pw[Fw[:, 2]] - Pw[Fw[:, 1]], axis=1)
+    e2 = np.linalg.norm(Pw[Fw[:, 0]] - Pw[Fw[:, 2]], axis=1)
+    longest = np.maximum(np.maximum(e0, e1), e2)
+    area2 = np.linalg.norm(cr, axis=1)  # = 2·diện tích
+    ratio = np.full(len(Fw), np.inf)
+    m = (area2 >= 1e-20) & (longest >= 1e-10)
+    ratio[m] = longest[m] * longest[m] / area2[m]
+    finite = ratio[np.isfinite(ratio)]
+    mean_ar = float(finite.mean()) if len(finite) else float('inf')
+    if mean_ar <= 2.0:
+        tri = 1.0
+    elif mean_ar <= 5.0:
+        tri = 1.0 - (mean_ar - 2.0) / 6.0
+    elif mean_ar <= 10.0:
+        tri = 0.5 - (mean_ar - 5.0) / 10.0
+    else:
+        tri = max(0.0, 0.1 - (mean_ar - 10.0) / 100.0)
+    isolated = int(nW - len(np.unique(Fw.ravel())))
+    iso_ratio = isolated / nW if nW else 0.0
+    score = (0.15 if is_manifold else 0.0) + (0.10 if is_watertight else 0.0) \
+        + 0.25 * normal_ratio + 0.25 * tri + 0.25 * (1.0 - iso_ratio)
+    score = max(0.0, min(1.0, score))
+    return dict(score=score, grade=_axis_grade(score), manifold=is_manifold,
+                watertight=is_watertight, boundary=bnd, nonmanifold=nman,
+                normal_ratio=normal_ratio, flipped=flipped, checked=checked,
+                mean_aspect=mean_ar, degen=int((ratio > 10).sum()),
+                isolated=isolated)
+
+
+def _axis_weight_quality(sm, rig):
+    """Điểm chất lượng weight A–F theo đúng công thức axis-foundry
+    (weight_quality.py): 5 điểm con bằng nhau 20% — chuẩn hoá weight,
+    hiệu quả influence, độ phủ xương, phân bố/entropy, đối xứng."""
+    nJ = len(rig.joints)
+    counts, D = _axis_influence_counts(sm, nJ)
+    nverts = len(sm.P)
+    ws = sm.W.sum(1)
+    mean_dev = float(np.abs(ws - 1.0).mean()) if nverts else 0.0
+    max_dev = float(np.abs(ws - 1.0).max()) if nverts else 0.0
+    norm_score = max(0.0, 1.0 - mean_dev * 10.0)
+    over = int(((sm.W > 1e-4).sum(1) > 4).sum()) if nverts else 0
+    inf_score = 1.0 - over / nverts if nverts else 1.0
+    active = int((counts > 0).sum())
+    cov_score = active / nJ if nJ else 1.0
+    total = int(counts.sum())
+    if nJ <= 1:
+        dist_score, ent, max_ent = 1.0, 0.0, 0.0
+    elif total == 0:
+        dist_score, ent, max_ent = 0.0, 0.0, math.log2(nJ)
+    else:
+        p = counts[counts > 0] / total
+        ent = float(-(p * np.log2(p)).sum())
+        max_ent = math.log2(nJ)
+        dist_score = min(1.0, ent / max_ent) if max_ent > 0 else 1.0
+    cmap = _axis_bone_map(rig.names)
+    cnt_by_canon = {}
+    for k, c in cmap.items():
+        cnt_by_canon[c] = cnt_by_canon.get(c, 0) + int(counts[k])
+    imb, checked = 0, 0
+    for _, base in _AXIS_LIMB_PAIRS:
+        lc = cnt_by_canon.get('Left' + base, 0); rc_ = cnt_by_canon.get('Right' + base, 0)
+        if lc == 0 and rc_ == 0:
+            continue
+        checked += 1
+        if max(lc, rc_) / max(min(lc, rc_), 1) > 5.0:
+            imb += 1
+    sym_score = 1.0 - imb / checked if checked else 1.0
+    score = (norm_score + inf_score + cov_score + dist_score + sym_score) / 5.0
+    score = max(0.0, min(1.0, score))
+    return dict(score=score, grade=_axis_grade(score), norm=norm_score,
+                inf=inf_score, cov=cov_score, dist=dist_score, sym=sym_score,
+                mean_dev=mean_dev, max_dev=max_dev, over=over,
+                active=active, no_influence=nJ - active,
+                entropy=ent, max_entropy=max_ent, imb_pairs=imb, checked_pairs=checked)
+
+
+# ----------------------------------------------------------------------------
+# Hồ sơ mức độ (profile) — EL4CTEO/blender-skills qa_check.py, viết lại trên GLB.
+# Cùng 1 luật nhưng mức ERROR/WARN khác nhau theo mục đích dùng (game/render/
+# print/roblox). Không truyền --profile thì giữ nguyên mức mặc định hiện tại.
+# Bảng PROFILES của họ (e=error, w=warning, None=không kiểm):
+#   game:   zf=e, fl=e, inv=e, inc=e, nm=w, bd=None, dg=e, dup=w, ng=w, sc=e, uv=e, wt=e, mt=e
+#   render: zf=e, fl=e, inv=w, inc=w, nm=None, bd=None, dg=w, dup=w, ng=None, sc=w, uv=w, wt=w, mt=e
+#   print:  zf=e, fl=e, inv=e, inc=e, nm=e, bd=e, dg=e, dup=e, ng=None, sc=w, uv=None, wt=None, mt=None
+#   roblox: zf=e, fl=e, inv=e, inc=e, nm=w, bd=w, dg=e, dup=w, ng=e, sc=e, uv=e, wt=e, mt=e
+# Map sang luật local: zf=G2.zfight, inc=G.winding, nm=G.nonmanifold, dg=G.degenerate,
+# dup=G.duplicate+G.loose, sc=GEN_S_armature_transform, wt=R.influences+R.unweighted,
+# ng=ngons (GLB luôn triangulated — KHÔNG áp dụng được, ghi trong bảng đối chiếu).
+# ----------------------------------------------------------------------------
+PROFILE = None  # None = mặc định; 'game'/'render'/'print'/'roblox' khi truyền --profile
+_PROFILE_SEV = {
+    'nonmanifold': {'game': 'w', 'render': None, 'print': 'e', 'roblox': 'w'},
+    'zfight': {'game': 'e', 'render': 'e', 'print': 'e', 'roblox': 'e'},
+    'degenerate': {'game': 'e', 'render': 'w', 'print': 'e', 'roblox': 'e'},
+    'duplicate': {'game': 'w', 'render': 'w', 'print': 'e', 'roblox': 'w'},
+    'winding': {'game': 'e', 'render': 'w', 'print': 'e', 'roblox': 'e'},
+    'influences': {'game': 'e', 'render': 'w', 'print': 'e', 'roblox': 'e'},
+    'armature': {'game': 'e', 'render': 'w', 'print': 'w', 'roblox': 'e'},
+    'weight_root': {'game': 'w', 'render': 'w', 'print': 'w', 'roblox': 'e'},
+}
+
+
+def _prof_status(key, default_status, has_issue):
+    """Trạng thái theo --profile (qa_check.py): 'e'->FAIL, 'w'->WARN, None->INFO
+    (không kiểm theo profile đó). Không có vấn đề thì PASS; không truyền --profile
+    thì giữ nguyên mức mặc định của luật."""
+    if not has_issue:
+        return 'PASS'
+    if PROFILE is None:
+        return default_status
+    sev = _PROFILE_SEV.get(key, {}).get(PROFILE)
+    if sev == 'e':
+        return 'FAIL'
+    if sev == 'w':
+        return 'WARN'
+    return 'INFO'
+
+
+def _bs_mirror_name(name):
+    """Tên xương mirror (rig_check.py, nguyên logic): .L/.R, _L/_R, .l/.r, _l/_r
+    (đuôi tên), Left/Right, left/right (trong tên). Trả None nếu không có phía."""
+    for a, b in (('.L', '.R'), ('_L', '_R'), ('.l', '.r'), ('_l', '_r')):
+        if name.endswith(a):
+            return name[:-len(a)] + b
+        if name.endswith(b):
+            return name[:-len(b)] + a
+    for a, b in (('Left', 'Right'), ('left', 'right')):
+        if a in name:
+            return name.replace(a, b, 1)
+        if b in name:
+            return name.replace(b, a, 1)
+    return None
+
+
+def _mat_to_quat(M):
+    """Ma trận xoay 3x3 -> quaternion [x, y, z, w] (thuật toán Shepperd)."""
+    Rm = np.asarray(M, float)[:3, :3]
+    tr = Rm[0, 0] + Rm[1, 1] + Rm[2, 2]
+    if tr > 0:
+        S = math.sqrt(tr + 1.0) * 2
+        q = np.array([(Rm[2, 1] - Rm[1, 2]) / S, (Rm[0, 2] - Rm[2, 0]) / S, (Rm[1, 0] - Rm[0, 1]) / S, 0.25 * S])
+    elif Rm[0, 0] > Rm[1, 1] and Rm[0, 0] > Rm[2, 2]:
+        S = math.sqrt(1.0 + Rm[0, 0] - Rm[1, 1] - Rm[2, 2]) * 2
+        q = np.array([0.25 * S, (Rm[0, 1] + Rm[1, 0]) / S, (Rm[0, 2] + Rm[2, 0]) / S, (Rm[2, 1] - Rm[1, 2]) / S])
+    elif Rm[1, 1] > Rm[2, 2]:
+        S = math.sqrt(1.0 + Rm[1, 1] - Rm[0, 0] - Rm[2, 2]) * 2
+        q = np.array([(Rm[0, 1] + Rm[1, 0]) / S, 0.25 * S, (Rm[1, 2] + Rm[2, 1]) / S, (Rm[0, 2] - Rm[2, 0]) / S])
+    else:
+        S = math.sqrt(1.0 + Rm[2, 2] - Rm[0, 0] - Rm[1, 1]) * 2
+        q = np.array([(Rm[0, 2] + Rm[2, 0]) / S, (Rm[1, 2] + Rm[2, 1]) / S, 0.25 * S, (Rm[1, 0] - Rm[0, 1]) / S])
+    n = np.linalg.norm(q)
+    return q / n if n > 1e-12 else np.array([0.0, 0.0, 0.0, 1.0])
+
+
+def _quat_expmap(qa, qb):
+    """Vận tốc góc có dấu (độ/bước) từ quaternion qa -> qb — exponential map của
+    quaternion hiệu (tương đương loop_check.py: rotation_difference.to_expmap(),
+    đổi sang độ). Hướng = trục xoay, độ dài = góc xoay (độ, đường ngắn nhất)."""
+    x1, y1, z1, w1 = [float(v) for v in qa]
+    x2, y2, z2, w2 = [float(v) for v in qb]
+    q = np.array([-w2 * x1 + x2 * w1 - y2 * z1 + z2 * y1,
+                  -w2 * y1 + y2 * w1 - z2 * x1 + x2 * z1,
+                  -w2 * z1 + z2 * w1 - x2 * y1 + y2 * x1,
+                  w2 * w1 + x2 * x1 + y2 * y1 + z2 * z1])
+    if q[3] < 0:
+        q = -q
+    s = math.sqrt(max(0.0, 1.0 - q[3] ** 2))
+    if s < 1e-9:
+        return np.zeros(3)
+    return (q[:3] / s) * math.degrees(2.0 * math.acos(min(1.0, q[3])))
+
+
+def _loop_seam_detail(glb, rig, an, dur, fps=30):
+    """Chi tiết khựng nối vòng lặp (blender-skills loop_check.py, viết lại trên GLB):
+    pop từng xương (xoay > 0,5 độ hoặc dịch > 0,001 m giữa frame đầu/cuối),
+    kink (gia tốc tại điểm nối khác hẳn 2 bên — jerk > 0,5 độ và > max gia tốc 2 bên),
+    dip (tốc độ tụt > 0,5 độ mà không đổi hướng, lo < 0,5×hi).
+    Vận tốc góc có dấu qua 4 bước quanh điểm nối (độ/bước, fps=30).
+    Bỏ qua di chuyển X/Z của root (root-motion) như bản gốc (bỏ X/Y trong Blender).
+    Trả {'pop': [(tên, xoay_độ, dịch_m)], 'kink': [(tên, jerk_độ)], 'dip': [(tên, tụt_độ)],
+    'worst_rot', 'worst_loc', 'worst_jerk', 'worst_drop'}."""
+    out = dict(pop=[], kink=[], dip=[], worst_rot=0.0, worst_loc=0.0, worst_jerk=0.0, worst_drop=0.0)
+    dt = 1.0 / fps
+    if dur < 4 * dt:
+        return out
+    times = [max(0.0, dur - 2 * dt), max(0.0, dur - dt), dur, dt, 2 * dt, 0.0]
+    quats = []; poss = []
+    for t in times:
+        ov = rig.sample(an, t); cache = {}
+        Ws = [rig.world(j, ov, cache) for j in rig.joints]
+        quats.append([_mat_to_quat(W[:3, :3]) for W in Ws])
+        poss.append(np.array([W[:3, 3] for W in Ws], float))
+    root = next((k for k in range(len(rig.joints)) if rig.jparent[k] < 0), 0)
+    for p in poss:
+        p[:, 0] -= p[root, 0]; p[:, 2] -= p[root, 2]
+    for k in range(len(rig.joints)):
+        nm = rig.names[k]
+        d = min(1.0, abs(float(np.dot(quats[2][k], quats[5][k]))))
+        rot = math.degrees(2.0 * math.acos(d))
+        loc = float(np.linalg.norm(poss[2][k] - poss[5][k]))
+        out['worst_rot'] = max(out['worst_rot'], rot)
+        out['worst_loc'] = max(out['worst_loc'], loc)
+        if rot > 0.5 or loc > 0.001:
+            out['pop'].append((nm, rot, loc))
+        v1 = _quat_expmap(quats[0][k], quats[1][k]); v2 = _quat_expmap(quats[1][k], quats[2][k])
+        v3 = _quat_expmap(quats[2][k], quats[3][k]); v4 = _quat_expmap(quats[3][k], quats[4][k])
+        a_before = v2 - v1; a_seam = v3 - v2; a_after = v4 - v3
+        jerk = float(np.linalg.norm(a_seam - (a_before + a_after) / 2.0))
+        out['worst_jerk'] = max(out['worst_jerk'], jerk)
+        if jerk > 0.5 and jerk > max(float(np.linalg.norm(a_before)), float(np.linalg.norm(a_after))):
+            out['kink'].append((nm, jerk))
+        same = float(np.dot(v1, v2)) > 0 and float(np.dot(v2, v3)) > 0 and float(np.dot(v3, v4)) > 0
+        lo = min(float(np.linalg.norm(v2)), float(np.linalg.norm(v3)))
+        hi = min(float(np.linalg.norm(v1)), float(np.linalg.norm(v4)))
+        drop = hi - lo
+        out['worst_drop'] = max(out['worst_drop'], drop)
+        if same and drop > 0.5 and lo < 0.5 * hi:
+            out['dip'].append((nm, drop))
+    out['pop'].sort(key=lambda x: -x[1]); out['kink'].sort(key=lambda x: -x[1]); out['dip'].sort(key=lambda x: -x[1])
+    # thủ phạm: xương NÔNG NHẤT (gần gốc nhất) gây ra lỗi — xương sâu chỉ thừa hưởng
+    # góc lệch của xương cha (vd cả 41 xương pop 3,66 độ vì Hips xoay lệch 3,66 độ).
+    _depth = [0] * len(rig.joints)
+    for _k in range(len(rig.joints)):
+        _d = 0; _p = rig.jparent[_k]
+        while _p >= 0:
+            _d += 1; _p = rig.jparent[_p]
+        _depth[_k] = _d
+    _name2k = {nm: k for k, nm in enumerate(rig.names)}
+    def _culprit(lst):
+        if not lst:
+            return None
+        return min(lst, key=lambda x: (_depth[_name2k[x[0]]], -x[1]))
+    out['culprit_pop'] = _culprit(out['pop'])
+    out['culprit_kink'] = _culprit(out['kink'])
+    out['culprit_dip'] = _culprit(out['dip'])
+    return out
+
+
+
+# ----------------------------------------------------------------------------
+# Khronos glTF-Validator — viết lại logic đo trên GLB bằng Python/numpy.
+# Nguồn: KhronosGroup/glTF-Validator (Apache-2.0), lib/src/errors.dart (170 mã),
+# data_access/validate_accessors.dart, base/{accessor,animation,mesh,node,skin,
+# gltf}.dart, glb_reader.dart.
+# ĐÍNH CHÍNH so với đọc lần đầu (đọc code thật, không đoán từ tên mã):
+# - unitSumThresholdStep 0.0039216 (1/255) chỉ là hằng KHÔNG DÙNG trong bản này
+#   (khai báo ở errors.dart, không code nào gọi); kiểm WEIGHTS_NON_NORMALIZED
+#   thật dùng ngưỡng float32 2e-7/xương (InfluencesChecker).
+# - ACCESSOR_INVALID_IBM thật là kiểm hàng cuối ma trận IBM = (0,0,0,1)
+#   (IbmMatrixFloatChecker), KHÔNG phải "không khả nghịch / det≈0".
+# - IMAGE_NPOT_DIMENSIONS được khai báo nhưng bản này KHÔNG phát ra ở đâu
+#   (không code nào gọi nó); luật mình làm theo ý nghĩa ghi trong tên mã.
+# - docs/validation.schema.json là schema của BÁO CÁO validator, KHÔNG phải
+#   schema glTF — kiểm schema làm bằng tay theo các mã hay gặp (type, property
+#   lạ, index sai, trùng, thiếu bắt buộc).
+# - ACCESSOR_NON_CLAMPED chỉ gắn cho COLOR_0 float (không phải weight).
+# - ACCESSOR_MIN/MAX_MISMATCH chỉ được KHAI BÁO trong errors.dart, bản này
+#   KHÔNG có checker nào phát ra (grep 0 lần dùng); lệch ~1e-9..6e-8 giữa số
+#   thập phân JSON làm tròn và dữ liệu float32 là bình thường — luật dùng dung
+#   sai 1e-6 tương đối, chỉ FAIL khi lệch thật sự.
+# ----------------------------------------------------------------------------
+_KH_VEC3_TOL = 0.00674   # unitLengthThresholdVec3 (sai số lượng tử 8-bit có dấu)
+_KH_VEC4_TOL = 0.00769   # unitLengthThresholdVec4
+_KH_ANIM_OUT_FORMATS = {
+    'translation': {('VEC3', 5126, False)},
+    'rotation': {('VEC4', 5126, False), ('VEC4', 5121, True), ('VEC4', 5120, True),
+                 ('VEC4', 5123, True), ('VEC4', 5122, True)},
+    'scale': {('VEC3', 5126, False)},
+    'weights': {('SCALAR', 5126, False), ('SCALAR', 5121, True), ('SCALAR', 5120, True),
+                ('SCALAR', 5123, True), ('SCALAR', 5122, True)},
+}
+_KH_PROPS = {
+    'root': {'asset', 'scene', 'scenes', 'nodes', 'meshes', 'materials', 'accessors', 'bufferViews', 'buffers', 'animations', 'skins', 'textures', 'images', 'samplers', 'cameras', 'extensionsUsed', 'extensionsRequired', 'extensions', 'extras', 'name'},
+    'accessor': {'bufferView', 'byteOffset', 'componentType', 'normalized', 'count', 'type', 'max', 'min', 'sparse', 'name', 'extensions', 'extras'},
+    'bufferView': {'buffer', 'byteOffset', 'byteLength', 'byteStride', 'target', 'name', 'extensions', 'extras'},
+    'buffer': {'byteLength', 'uri', 'name', 'extensions', 'extras'},
+    'mesh': {'primitives', 'weights', 'name', 'extensions', 'extras'},
+    'primitive': {'attributes', 'indices', 'material', 'mode', 'targets', 'name', 'extensions', 'extras'},
+    'node': {'camera', 'children', 'skin', 'matrix', 'mesh', 'rotation', 'scale', 'translation', 'weights', 'name', 'extensions', 'extras'},
+    'skin': {'inverseBindMatrices', 'skeleton', 'joints', 'name', 'extensions', 'extras'},
+    'animation': {'channels', 'samplers', 'name', 'extensions', 'extras'},
+    'channel': {'sampler', 'target', 'extensions', 'extras'},
+    'sampler': {'input', 'interpolation', 'output', 'extensions', 'extras'},
+    'image': {'uri', 'mimeType', 'bufferView', 'name', 'extensions', 'extras'},
+    'texture': {'sampler', 'source', 'name', 'extensions', 'extras'},
+    'samplerTex': {'magFilter', 'minFilter', 'wrapS', 'wrapT', 'name', 'extensions', 'extras'},
+    'material': {'name', 'extensions', 'extras', 'pbrMetallicRoughness', 'normalTexture', 'occlusionTexture', 'emissiveTexture', 'emissiveFactor', 'alphaMode', 'alphaCutoff', 'doubleSided'},
+    'scene': {'nodes', 'name', 'extensions', 'extras'},
+    'camera': {'type', 'perspective', 'orthographic', 'name', 'extensions', 'extras'},
+}
+
+
+def _kh_s_accessor(glb, R):
+    """Kiểm accessor cấp dữ liệu (nhóm S) — min/max, vector/quaternion chuẩn,
+    COLOR_0 clamp, NaN/Inf, index OOB/restart/suy biến, input không tăng, IBM."""
+    g = glb.g; G = 'S'; accs = g.get('accessors', [])
+    # ---- min/max khai báo vs tính thật ----
+    # ĐÍNH CHÍNH: mã ACCESSOR_MIN/MAX_MISMATCH chỉ được KHAI BÁO trong errors.dart
+    # của bản validator này, không có checker nào phát ra nó (grep toàn repo: 0 lần
+    # dùng). Vì vậy không có "so sánh chính xác không dung sai" thật — JSON ghi số
+    # thập phân làm tròn (vd 0.04166667 = 1/24 viết 8 chữ số) trong khi dữ liệu là
+    # float32 nên lệch ~1e-9..6e-8 là làm tròn bình thường. Luật này chỉ FAIL khi
+    # lệch vượt dung sai làm tròn float32 (1e-6 tương đối) hoặc có phần tử vượt
+    # biên khai báo vượt dung sai đó — tức là min/max thật sự sai/stale.
+    n_min = n_max = 0; worst_min = 0.0; worst_max = 0.0; ex_min = ''; ex_max = ''
+    oob_min = oob_max = 0; round_min = 0.0; round_max = 0.0
+    for i, a in enumerate(accs):
+        if 'bufferView' not in a and 'sparse' not in a:
+            continue
+        if a.get('count', 0) == 0:
+            continue
+        if 'min' not in a and 'max' not in a:
+            continue
+        try:
+            arr = np.asarray(glb.acc(i, raw=True))
+        except Exception:
+            continue
+        if arr.size == 0:
+            continue
+        if 'min' in a:
+            dec = np.asarray(a['min'], dtype=float)
+            comp = np.atleast_1d(arr.min(axis=0)).astype(float)
+            if comp.shape == dec.shape:
+                tol = 1e-6 * np.maximum(1.0, np.abs(dec))
+                d = np.abs(comp - dec)
+                round_min = max(round_min, float(d.max()))
+                if bool((d > tol).any()):
+                    n_min += 1
+                    dd = float(d.max())
+                    if dd > worst_min:
+                        worst_min = dd; ex_min = f'accessor {i} ({a.get("type")})'
+                oob_min += int((arr < (np.asarray(a['min']) - tol)).sum())
+        if 'max' in a:
+            dec = np.asarray(a['max'], dtype=float)
+            comp = np.atleast_1d(arr.max(axis=0)).astype(float)
+            if comp.shape == dec.shape:
+                tol = 1e-6 * np.maximum(1.0, np.abs(dec))
+                d = np.abs(comp - dec)
+                round_max = max(round_max, float(d.max()))
+                if bool((d > tol).any()):
+                    n_max += 1
+                    dd = float(d.max())
+                    if dd > worst_max:
+                        worst_max = dd; ex_max = f'accessor {i} ({a.get("type")})'
+                oob_max += int((arr > (np.asarray(a['max']) + tol)).sum())
+    R.add('GEN_S_accessor_min_mismatch', G, 'min khai báo trong accessor ≠ min tính thật (Khronos ACCESSOR_MIN_MISMATCH)',
+          'FAIL' if n_min else 'PASS', f'{n_min} accessor lệch',
+          (f'Lệch lớn nhất {worst_min:.4g} ở {ex_min}; {oob_min} phần tử dưới min khai báo vượt dung sai (ACCESSOR_ELEMENT_OUT_OF_MIN_BOUND)' if n_min else f'mọi accessor có min đều khớp (lệch làm tròn float32 lớn nhất {round_min:.2g}, dung sai 1e-6 tương đối; mã này chỉ khai báo trong errors.dart, bản validator này không phát ra nó)'))
+    R.add('GEN_S_accessor_max_mismatch', G, 'max khai báo trong accessor ≠ max tính thật (Khronos ACCESSOR_MAX_MISMATCH)',
+          'FAIL' if n_max else 'PASS', f'{n_max} accessor lệch',
+          (f'Lệch lớn nhất {worst_max:.4g} ở {ex_max}; {oob_max} phần tử trên max khai báo vượt dung sai (ACCESSOR_ELEMENT_OUT_OF_MAX_BOUND)' if n_max else f'mọi accessor có max đều khớp (lệch làm tròn float32 lớn nhất {round_max:.2g}, dung sai 1e-6 tương đối)'))
+    # ---- NORMAL/TANGENT không chuẩn (UnitVec3FloatChecker / UnitVec3SignFloatChecker) ----
+    n_vec3 = 0; worst_v3 = 0.0; ex_v3 = ''; n_sign = 0; ex_sign = ''
+    for mi, mesh in enumerate(g.get('meshes', [])):
+        for pi, prim in enumerate(mesh.get('primitives', [])):
+            at = prim.get('attributes', {})
+            for sem in ('NORMAL', 'TANGENT'):
+                if sem not in at:
+                    continue
+                try:
+                    arr = glb.acc(at[sem]).astype(float)
+                except Exception:
+                    continue
+                if arr.shape[1] < 3:
+                    continue
+                ln = np.linalg.norm(arr[:, :3], axis=1)
+                bad = np.abs(ln - 1.0) > _KH_VEC3_TOL
+                if bad.any():
+                    n_vec3 += int(bad.sum())
+                    d = float(np.abs(ln[bad] - 1.0).max())
+                    if d > worst_v3:
+                        worst_v3 = d; ex_v3 = f'mesh {mi} prim {pi} {sem}'
+                if sem == 'TANGENT' and arr.shape[1] >= 4:
+                    w = arr[:, 3]
+                    badw = (w != 1.0) & (w != -1.0)
+                    if badw.any():
+                        n_sign += int(badw.sum())
+                        if not ex_sign:
+                            ex_sign = f'mesh {mi} prim {pi} TANGENT'
+    R.add('GEN_S_accessor_vec3_non_unit', G, 'Vector NORMAL/TANGENT không chuẩn (Khronos ACCESSOR_VECTOR3_NON_UNIT, tol 0.00674)',
+          'FAIL' if n_vec3 else 'PASS', f'{n_vec3} vector lệch',
+          (f'Lệch lớn nhất {worst_v3:.4f} ở {ex_v3}' if n_vec3 else 'mọi vector NORMAL/TANGENT đều chuẩn (|độ dài−1| ≤ 0.00674)'))
+    R.add('GEN_S_accessor_invalid_sign', G, 'Thành phần w của TANGENT ≠ ±1 (Khronos ACCESSOR_INVALID_SIGN)',
+          'FAIL' if n_sign else 'PASS', f'{n_sign} vector',
+          (f'vd {ex_sign}' if n_sign else 'mọi TANGENT đều có w = ±1'))
+    # ---- quaternion animation không chuẩn (QuaternionFloatChecker, tol Vec4) ----
+    n_quat = 0; worst_q = 0.0; ex_q = ''
+    for ai, an in enumerate(g.get('animations', [])):
+        samplers = an.get('samplers', [])
+        for ch in an.get('channels', []):
+            tgt = ch.get('target', {})
+            if tgt.get('path') != 'rotation':
+                continue
+            si = ch.get('sampler')
+            if si is None or si >= len(samplers):
+                continue
+            smp = samplers[si]
+            oi = smp.get('output')
+            if oi is None or oi >= len(accs):
+                continue
+            if accs[oi].get('type') != 'VEC4':
+                continue
+            try:
+                arr = glb.acc(oi).astype(float)
+            except Exception:
+                continue
+            if smp.get('interpolation') == 'CUBICSPLINE':
+                if len(arr) % 3 == 0 and len(arr):
+                    arr = arr.reshape(-1, 3, 4)[:, 1, :]
+            if len(arr) == 0:
+                continue
+            ln = np.linalg.norm(arr[:, :4], axis=1)
+            bad = np.abs(ln - 1.0) > _KH_VEC4_TOL
+            if bad.any():
+                n_quat += int(bad.sum())
+                d = float(np.abs(ln[bad] - 1.0).max())
+                if d > worst_q:
+                    worst_q = d; ex_q = f"anim {ai} '{an.get('name')}'"
+    R.add('GEN_S_accessor_quat_non_unit', G, 'Quaternion animation không chuẩn (Khronos ACCESSOR_ANIMATION_SAMPLER_OUTPUT_NON_NORMALIZED_QUATERNION, tol 0.00769)',
+          'FAIL' if n_quat else 'PASS', f'{n_quat} quaternion lệch',
+          (f'Lệch lớn nhất {worst_q:.4f} ở {ex_q} (CUBICSPLINE chỉ kiểm giá trị giữa, không kiểm tangent)' if n_quat else 'mọi quaternion rotation đều chuẩn'))
+    # ---- node rotation không chuẩn (ROTATION_NON_UNIT, tol Vec4) ----
+    n_rot = 0; worst_r = 0.0; ex_r = ''
+    for ni, nd in enumerate(g.get('nodes', [])):
+        if 'rotation' not in nd:
+            continue
+        q = np.asarray(nd['rotation'], dtype=float)
+        if len(q) != 4:
+            continue
+        ln = float(np.linalg.norm(q))
+        if abs(ln - 1.0) > _KH_VEC4_TOL:
+            n_rot += 1
+            if abs(ln - 1.0) > worst_r:
+                worst_r = abs(ln - 1.0); ex_r = nd.get('name', f'node {ni}')
+    R.add('GEN_S_node_rotation_non_unit', G, 'Quaternion rotation của node không chuẩn (Khronos ROTATION_NON_UNIT, tol 0.00769)',
+          'FAIL' if n_rot else 'PASS', f'{n_rot} node',
+          (f'Lệch lớn nhất {worst_r:.4f} ở {ex_r}' if n_rot else 'mọi node rotation đều chuẩn'))
+    # ---- COLOR_0 float ngoài [0,1] (ClampedRangeFloatChecker — chỉ gắn cho COLOR_0) ----
+    n_clamp = 0; ex_c = ''
+    for mi, mesh in enumerate(g.get('meshes', [])):
+        for pi, prim in enumerate(mesh.get('primitives', [])):
+            at = prim.get('attributes', {})
+            if 'COLOR_0' not in at:
+                continue
+            ai = at['COLOR_0']
+            if accs[ai].get('componentType') != 5126:
+                continue
+            try:
+                arr = glb.acc(ai).astype(float)
+            except Exception:
+                continue
+            bad = (arr < 0.0) | (arr > 1.0)
+            if bad.any():
+                n_clamp += int(bad.sum())
+                if not ex_c:
+                    ex_c = f'mesh {mi} prim {pi} COLOR_0'
+    R.add('GEN_S_accessor_non_clamped', G, 'COLOR_0 float ngoài [0,1] (Khronos ACCESSOR_NON_CLAMPED)',
+          'FAIL' if n_clamp else 'PASS', f'{n_clamp} giá trị',
+          (f'vd {ex_c} — validator chỉ gắn checker này cho COLOR_0 float' if n_clamp else 'không có COLOR_0 float, hoặc mọi giá trị đều trong [0,1]'))
+    # ---- NaN/Inf (InvalidFloatChecker — chỉ accessor float) ----
+    n_nan = 0; ex_f = ''
+    for i, a in enumerate(accs):
+        if a.get('componentType') != 5126:
+            continue
+        if 'bufferView' not in a and 'sparse' not in a:
+            continue
+        if a.get('count', 0) == 0:
+            continue
+        try:
+            arr = glb.acc(i, raw=True)
+        except Exception:
+            continue
+        bad = ~np.isfinite(np.asarray(arr, dtype=float))
+        if bad.any():
+            n_nan += int(bad.sum())
+            if not ex_f:
+                ex_f = f'accessor {i} ({a.get("type")})'
+    R.add('GEN_S_accessor_invalid_float', G, 'NaN/Inf trong accessor float (Khronos ACCESSOR_INVALID_FLOAT)',
+          'FAIL' if n_nan else 'PASS', f'{n_nan} giá trị',
+          (f'vd {ex_f}' if n_nan else 'không có NaN/Inf'))
+    # ---- index: OOB / primitive restart / tam giác suy biến (IndexBufferIntegerChecker) ----
+    n_oob = 0; n_restart = 0; n_deg = 0; tot_tri = 0; ex_o = ''
+    for mi, mesh in enumerate(g.get('meshes', [])):
+        for pi, prim in enumerate(mesh.get('primitives', [])):
+            if 'indices' not in prim:
+                continue
+            at = prim.get('attributes', {})
+            if 'POSITION' in at:
+                vc = accs[at['POSITION']].get('count', 0)
+            else:
+                vc = max((accs[ai].get('count', 0) for ai in at.values()), default=0)
+            ai = prim['indices']; a = accs[ai]
+            try:
+                idx = glb.acc(ai, raw=True).ravel()
+            except Exception:
+                continue
+            if len(idx) == 0:
+                continue
+            oob = idx > (vc - 1)
+            if oob.any():
+                n_oob += int(oob.sum())
+                if not ex_o:
+                    ex_o = f'mesh {mi} prim {pi} (max đỉnh {vc - 1})'
+            rv = {5121: 255, 5123: 65535, 5125: 4294967295}.get(a.get('componentType'))
+            if rv is not None:
+                n_restart += int((idx == rv).sum())
+            if prim.get('mode', 4) == 4:
+                tris = idx[:len(idx) // 3 * 3].reshape(-1, 3)
+                tot_tri += len(tris)
+                n_deg += int(((tris[:, 0] == tris[:, 1]) | (tris[:, 1] == tris[:, 2]) | (tris[:, 2] == tris[:, 0])).sum())
+    R.add('GEN_S_accessor_index_oob', G, 'Chỉ số đỉnh vượt số đỉnh (Khronos ACCESSOR_INDEX_OOB)',
+          'FAIL' if n_oob else 'PASS', f'{n_oob} chỉ số',
+          (ex_o if n_oob else 'mọi index đều trong giới hạn'))
+    R.add('GEN_S_accessor_index_primitive_restart', G, 'Giá trị primitive restart trong index (Khronos ACCESSOR_INDEX_PRIMITIVE_RESTART)',
+          'FAIL' if n_restart else 'PASS', f'{n_restart} chỉ số',
+          'index = giá trị lớn nhất của kiểu (255/65535/4294967295) — engine sẽ hiểu là ngắt primitive' if n_restart else 'không có giá trị restart')
+    R.add('GEN_S_accessor_index_triangle_degenerate', G, 'Tam giác suy biến trong index (Khronos ACCESSOR_INDEX_TRIANGLE_DEGENERATE)',
+          'INFO' if n_deg else 'PASS', f'{n_deg}/{tot_tri} tam giác',
+          'Mức validator là Information — tam giác suy biến chỉ tốn raster, không hỏng mesh (chỉ đếm ở mode TRIANGLES)' if n_deg else 'không có tam giác suy biến (chỉ đếm ở mode TRIANGLES)')
+    # ---- thời gian key không tăng dần (AnimationInputChecker) ----
+    n_ni = 0; ex_ni = ''
+    for ai, an in enumerate(g.get('animations', [])):
+        for smp in an.get('samplers', []):
+            ii = smp.get('input')
+            if ii is None or ii >= len(accs):
+                continue
+            try:
+                t = glb.acc(ii).ravel().astype(float)
+            except Exception:
+                continue
+            last = 0.0
+            for k, v in enumerate(t):
+                v = float(v)
+                if v < 0.0:
+                    continue  # thời gian âm: luật ext3 S.anim_neg_time đã bắt
+                if k != 0 and v <= last:
+                    n_ni += 1
+                    if not ex_ni:
+                        ex_ni = f"anim {ai} '{an.get('name')}' t[{k}]={v} <= {last}"
+                last = v
+    R.add('GEN_S_anim_input_non_increasing', G, 'Thời gian key animation không tăng dần (Khronos ACCESSOR_ANIMATION_INPUT_NON_INCREASING)',
+          'FAIL' if n_ni else 'PASS', f'{n_ni} key',
+          (ex_ni if n_ni else 'mọi sampler input đều tăng dần (thời gian âm đã có luật ext3 S.anim_neg_time)'))
+    # ---- IBM: hàng cuối (0,0,0,1) + format FLOAT MAT4 + count >= joints ----
+    n_ibm = 0; n_ibm_fmt = 0; n_ibm_cnt = 0; ex_ibm = ''; ex_fmt = ''; ex_cnt = ''
+    for si, sk in enumerate(g.get('skins', [])):
+        if 'inverseBindMatrices' not in sk:
+            continue
+        ii = sk['inverseBindMatrices']
+        if ii >= len(accs):
+            continue
+        a = accs[ii]
+        if a.get('type') != 'MAT4' or a.get('componentType') != 5126:
+            n_ibm_fmt += 1
+            if not ex_fmt:
+                ex_fmt = f'skin {si} IBM không phải FLOAT MAT4 ({a.get("type")}/{a.get("componentType")})'
+            continue
+        if a.get('count', 0) < len(sk.get('joints', [])):
+            n_ibm_cnt += 1
+            if not ex_cnt:
+                ex_cnt = f"skin {si} IBM count {a.get('count')} < {len(sk.get('joints', []))} joints"
+        try:
+            m = glb.acc(ii, raw=True).astype(float).reshape(-1, 16)
+        except Exception:
+            continue
+        bad = (m[:, 3] != 0) | (m[:, 7] != 0) | (m[:, 11] != 0) | (m[:, 15] != 1)
+        if bad.any():
+            n_ibm += int(bad.sum())
+            if not ex_ibm:
+                ex_ibm = f'skin {si} có {int(bad.sum())} ma trận IBM hàng cuối ≠ (0,0,0,1)'
+    R.add('GEN_S_accessor_invalid_ibm', G, 'Ma trận IBM hàng cuối ≠ (0,0,0,1) (Khronos ACCESSOR_INVALID_IBM)',
+          'FAIL' if n_ibm else 'PASS', f'{n_ibm} ma trận',
+          (ex_ibm if n_ibm else 'mọi ma trận IBM đều có hàng cuối (0,0,0,1). ĐÍNH CHÍNH: mã này KHÔNG kiểm "không khả nghịch/det≈0" — kiểm tính trượt đã có R.ibm_shear'))
+    R.add('GEN_S_skin_ibm_format', G, 'IBM accessor không phải FLOAT MAT4 (Khronos SKIN_IBM_INVALID_FORMAT)',
+          'FAIL' if n_ibm_fmt else 'PASS', f'{n_ibm_fmt} skin',
+          (ex_fmt if n_ibm_fmt else 'mọi IBM đều là FLOAT MAT4'))
+    R.add('GEN_S_skin_ibm_count', G, 'IBM count < số joints (Khronos INVALID_IBM_ACCESSOR_COUNT)',
+          'FAIL' if n_ibm_cnt else 'PASS', f'{n_ibm_cnt} skin',
+          (ex_cnt if n_ibm_cnt else 'mọi skin đều đủ IBM cho joints'))
+    # ---- POSITION accessor thiếu min/max (Khronos MESH_PRIMITIVE_POSITION_ACCESSOR_WITHOUT_BOUNDS) ----
+    n_pos_bnd = 0; ex_pb = ''
+    for mi, mesh in enumerate(g.get('meshes', [])):
+        for pi, prim in enumerate(mesh.get('primitives', [])):
+            at = prim.get('attributes', {})
+            if 'POSITION' not in at:
+                continue
+            pa = accs[at['POSITION']]
+            if 'min' not in pa or 'max' not in pa:
+                n_pos_bnd += 1
+                if not ex_pb:
+                    ex_pb = f'mesh {mi} prim {pi} POSITION thiếu min/max'
+    R.add('GEN_S_mesh_position_without_bounds', G, 'POSITION accessor thiếu min/max (Khronos MESH_PRIMITIVE_POSITION_ACCESSOR_WITHOUT_BOUNDS)',
+          'FAIL' if n_pos_bnd else 'PASS', f'{n_pos_bnd} primitive',
+          (ex_pb if n_pos_bnd else 'mọi POSITION accessor đều có min/max (engine dùng để tính bounding box/culling)'))
+
+
+def _kh_s_anim(glb, R):
+    """Kiểm sampler animation (nhóm S): format input/output + count output + bounds."""
+    g = glb.g; G = 'S'; accs = g.get('accessors', [])
+    n_in_fmt = n_in_bnd = n_out_fmt = n_out_cnt = 0
+    ex = {'in_fmt': '', 'in_bnd': '', 'out_fmt': '', 'out_cnt': ''}
+    for ai, an in enumerate(g.get('animations', [])):
+        samplers = an.get('samplers', [])
+        for ch in an.get('channels', []):
+            tgt = ch.get('target', {}); path = tgt.get('path')
+            si = ch.get('sampler')
+            if si is None or si >= len(samplers):
+                continue
+            smp = samplers[si]
+            ii = smp.get('input'); oi = smp.get('output')
+            if ii is not None and ii < len(accs):
+                ia = accs[ii]
+                if ia.get('type') != 'SCALAR' or ia.get('componentType') != 5126:
+                    n_in_fmt += 1
+                    if not ex['in_fmt']:
+                        ex['in_fmt'] = f"anim {ai} sampler {si}: input {ia.get('type')}/{ia.get('componentType')}"
+                if 'min' not in ia or 'max' not in ia:
+                    n_in_bnd += 1
+                    if not ex['in_bnd']:
+                        ex['in_bnd'] = f"anim {ai} sampler {si}: input thiếu min/max"
+            if oi is not None and oi < len(accs) and path in _KH_ANIM_OUT_FORMATS:
+                oa = accs[oi]
+                fmt = (oa.get('type'), oa.get('componentType'), bool(oa.get('normalized', False)))
+                if fmt not in _KH_ANIM_OUT_FORMATS[path]:
+                    n_out_fmt += 1
+                    if not ex['out_fmt']:
+                        ex['out_fmt'] = f"anim {ai} sampler {si} path {path}: output {fmt}"
+                if ii is not None and ii < len(accs):
+                    exp = accs[ii].get('count', 0)
+                    if smp.get('interpolation') == 'CUBICSPLINE':
+                        exp *= 3
+                    if path == 'weights':
+                        tn = tgt.get('node'); tc = 0
+                        if tn is not None and tn < len(g.get('nodes', [])):
+                            nd = g['nodes'][tn]
+                            if 'mesh' in nd and nd['mesh'] < len(g.get('meshes', [])):
+                                pr = g['meshes'][nd['mesh']].get('primitives', [])
+                                if pr and 'targets' in pr[0]:
+                                    tc = len(pr[0]['targets'])
+                        exp *= tc
+                    if exp != 0 and exp != oa.get('count', -1):
+                        n_out_cnt += 1
+                        if not ex['out_cnt']:
+                            ex['out_cnt'] = f"anim {ai} sampler {si} path {path}: cần {exp}, có {oa.get('count')}"
+    R.add('GEN_S_anim_input_invalid_format', G, 'Sampler input không phải SCALAR FLOAT (Khronos ANIMATION_SAMPLER_INPUT_ACCESSOR_INVALID_FORMAT)',
+          'FAIL' if n_in_fmt else 'PASS', f'{n_in_fmt} sampler',
+          (ex['in_fmt'] if n_in_fmt else 'mọi sampler input đều là SCALAR FLOAT'))
+    R.add('GEN_S_anim_input_without_bounds', G, 'Sampler input thiếu min/max (Khronos ANIMATION_SAMPLER_INPUT_ACCESSOR_WITHOUT_BOUNDS)',
+          'FAIL' if n_in_bnd else 'PASS', f'{n_in_bnd} sampler',
+          (ex['in_bnd'] if n_in_bnd else 'mọi sampler input đều có min/max'))
+    R.add('GEN_S_anim_output_invalid_format', G, 'Sampler output sai format theo path (Khronos ANIMATION_SAMPLER_OUTPUT_ACCESSOR_INVALID_FORMAT)',
+          'FAIL' if n_out_fmt else 'PASS', f'{n_out_fmt} sampler',
+          (ex['out_fmt'] if n_out_fmt else 'mọi sampler output đều đúng format (translation/scale VEC3 FLOAT, rotation VEC4 FLOAT hoặc normalized int, weights SCALAR FLOAT hoặc normalized int)'))
+    R.add('GEN_S_anim_output_invalid_count', G, 'Sampler output count ≠ input count (Khronos ANIMATION_SAMPLER_OUTPUT_ACCESSOR_INVALID_COUNT)',
+          'FAIL' if n_out_cnt else 'PASS', f'{n_out_cnt} sampler',
+          (ex['out_cnt'] if n_out_cnt else 'mọi sampler output đều đủ số phần tử (×3 nếu CUBICSPLINE, ×số target nếu path weights)'))
+
+
+def _kh_s_schema(glb, R):
+    """Kiểm schema JSON bằng tay (nhóm S): type, property lạ, index sai, trùng,
+    thiếu bắt buộc, vòng lặp node. docs/validation.schema.json là schema của
+    BÁO CÁO validator nên không dùng được làm chuẩn glTF — kiểm tay theo spec."""
+    g = glb.g; G = 'S'; accs = g.get('accessors', [])
+    # ---- TYPE_MISMATCH: kiểu của các trường hay gặp ----
+    n_type = 0; ex_t = ''
+    def _is_int(v):
+        return type(v) is int
+    _type_checks = []
+    for i, a in enumerate(accs):
+        for f in ('count', 'byteOffset', 'componentType'):
+            if f in a and not _is_int(a[f]):
+                _type_checks.append(f'accessors[{i}].{f}')
+        if 'type' in a and not isinstance(a['type'], str):
+            _type_checks.append(f'accessors[{i}].type')
+        if 'min' in a and not isinstance(a['min'], list):
+            _type_checks.append(f'accessors[{i}].min')
+        if 'max' in a and not isinstance(a['max'], list):
+            _type_checks.append(f'accessors[{i}].max')
+        if 'normalized' in a and not isinstance(a['normalized'], bool):
+            _type_checks.append(f'accessors[{i}].normalized')
+    for i, bv in enumerate(g.get('bufferViews', [])):
+        for f in ('buffer', 'byteLength', 'byteOffset', 'byteStride', 'target'):
+            if f in bv and not _is_int(bv[f]):
+                _type_checks.append(f'bufferViews[{i}].{f}')
+    for i, b in enumerate(g.get('buffers', [])):
+        if 'byteLength' in b and not _is_int(b['byteLength']):
+            _type_checks.append(f'buffers[{i}].byteLength')
+    for i, nd in enumerate(g.get('nodes', [])):
+        if 'children' in nd and not isinstance(nd['children'], list):
+            _type_checks.append(f'nodes[{i}].children')
+        for f in ('mesh', 'skin', 'camera'):
+            if f in nd and not _is_int(nd[f]):
+                _type_checks.append(f'nodes[{i}].{f}')
+        if 'matrix' in nd and (not isinstance(nd['matrix'], list) or len(nd['matrix']) != 16):
+            _type_checks.append(f'nodes[{i}].matrix')
+        if 'rotation' in nd and (not isinstance(nd['rotation'], list) or len(nd['rotation']) != 4):
+            _type_checks.append(f'nodes[{i}].rotation')
+        for f in ('translation', 'scale'):
+            if f in nd and (not isinstance(nd[f], list) or len(nd[f]) != 3):
+                _type_checks.append(f'nodes[{i}].{f}')
+    for i, m in enumerate(g.get('meshes', [])):
+        if 'primitives' in m and not isinstance(m['primitives'], list):
+            _type_checks.append(f'meshes[{i}].primitives')
+        if 'weights' in m and not isinstance(m['weights'], list):
+            _type_checks.append(f'meshes[{i}].weights')
+    for i, sk in enumerate(g.get('skins', [])):
+        if 'joints' in sk and not isinstance(sk['joints'], list):
+            _type_checks.append(f'skins[{i}].joints')
+        for f in ('skeleton', 'inverseBindMatrices'):
+            if f in sk and not _is_int(sk[f]):
+                _type_checks.append(f'skins[{i}].{f}')
+    for i, an in enumerate(g.get('animations', [])):
+        if 'channels' in an and not isinstance(an['channels'], list):
+            _type_checks.append(f'animations[{i}].channels')
+        if 'samplers' in an and not isinstance(an['samplers'], list):
+            _type_checks.append(f'animations[{i}].samplers')
+    for i, tx in enumerate(g.get('textures', [])):
+        for f in ('sampler', 'source'):
+            if f in tx and not _is_int(tx[f]):
+                _type_checks.append(f'textures[{i}].{f}')
+    for i, im in enumerate(g.get('images', [])):
+        if 'bufferView' in im and not _is_int(im['bufferView']):
+            _type_checks.append(f'images[{i}].bufferView')
+    for i, sc in enumerate(g.get('scenes', [])):
+        if 'nodes' in sc and not isinstance(sc['nodes'], list):
+            _type_checks.append(f'scenes[{i}].nodes')
+    n_type = len(_type_checks)
+    R.add('GEN_S_schema_type_mismatch', G, 'Kiểu dữ liệu sai trong JSON (Khronos TYPE_MISMATCH)',
+          'FAIL' if n_type else 'PASS', f'{n_type} trường',
+          ('; '.join(_type_checks[:5]) if n_type else 'mọi trường kiểm đều đúng kiểu'))
+    # ---- UNEXPECTED_PROPERTY: property ngoài danh sách spec ----
+    n_unexp = 0; ex_u = ''
+    def _chk_props(obj, allowed, where):
+        nonlocal n_unexp, ex_u
+        for k in obj.keys():
+            if k not in allowed:
+                n_unexp += 1
+                if not ex_u:
+                    ex_u = f'{where}: property lạ "{k}"'
+    _chk_props(g, _KH_PROPS['root'], 'root')
+    for i, a in enumerate(accs):
+        _chk_props(a, _KH_PROPS['accessor'], f'accessors[{i}]')
+    for i, bv in enumerate(g.get('bufferViews', [])):
+        _chk_props(bv, _KH_PROPS['bufferView'], f'bufferViews[{i}]')
+    for i, b in enumerate(g.get('buffers', [])):
+        _chk_props(b, _KH_PROPS['buffer'], f'buffers[{i}]')
+    for i, m in enumerate(g.get('meshes', [])):
+        _chk_props(m, _KH_PROPS['mesh'], f'meshes[{i}]')
+        for pi, p in enumerate(m.get('primitives', [])):
+            _chk_props(p, _KH_PROPS['primitive'], f'meshes[{i}].primitives[{pi}]')
+    for i, nd in enumerate(g.get('nodes', [])):
+        _chk_props(nd, _KH_PROPS['node'], f'nodes[{i}]')
+    for i, sk in enumerate(g.get('skins', [])):
+        _chk_props(sk, _KH_PROPS['skin'], f'skins[{i}]')
+    for i, an in enumerate(g.get('animations', [])):
+        _chk_props(an, _KH_PROPS['animation'], f'animations[{i}]')
+        for ci, ch in enumerate(an.get('channels', [])):
+            _chk_props(ch, _KH_PROPS['channel'], f'animations[{i}].channels[{ci}]')
+        for si, smp in enumerate(an.get('samplers', [])):
+            _chk_props(smp, _KH_PROPS['sampler'], f'animations[{i}].samplers[{si}]')
+    for i, im in enumerate(g.get('images', [])):
+        _chk_props(im, _KH_PROPS['image'], f'images[{i}]')
+    for i, tx in enumerate(g.get('textures', [])):
+        _chk_props(tx, _KH_PROPS['texture'], f'textures[{i}]')
+    for i, sp in enumerate(g.get('samplers', [])):
+        _chk_props(sp, _KH_PROPS['samplerTex'], f'samplers[{i}]')
+    for i, mt in enumerate(g.get('materials', [])):
+        _chk_props(mt, _KH_PROPS['material'], f'materials[{i}]')
+    for i, sc in enumerate(g.get('scenes', [])):
+        _chk_props(sc, _KH_PROPS['scene'], f'scenes[{i}]')
+    R.add('GEN_S_schema_unexpected_property', G, 'Property ngoài spec trong JSON (Khronos UNEXPECTED_PROPERTY)',
+          'WARN' if n_unexp else 'PASS', f'{n_unexp} property lạ',
+          (ex_u if n_unexp else 'mọi property đều nằm trong danh sách spec glTF 2.0'))
+    # ---- INVALID_INDEX: chỉ số tham chiếu ngoài giới hạn ----
+    n_idx = 0; ex_i = ''
+    def _idx(v, n, where):
+        nonlocal n_idx, ex_i
+        if not _is_int(v) or v < 0 or v >= n:
+            n_idx += 1
+            if not ex_i:
+                ex_i = f'{where} = {v} (giới hạn 0..{n - 1})'
+    _nacc = len(accs); _nbv = len(g.get('bufferViews', [])); _nbuf = len(g.get('buffers', []))
+    _nnode = len(g.get('nodes', [])); _nmesh = len(g.get('meshes', [])); _nmat = len(g.get('materials', []))
+    _nskin = len(g.get('skins', [])); _ntex = len(g.get('textures', [])); _nimg = len(g.get('images', []))
+    _nsamp = len(g.get('samplers', [])); _nsc = len(g.get('scenes', [])); _ncam = len(g.get('cameras', []))
+    for i, a in enumerate(accs):
+        if 'bufferView' in a:
+            _idx(a['bufferView'], _nbv, f'accessors[{i}].bufferView')
+    for i, bv in enumerate(g.get('bufferViews', [])):
+        if 'buffer' in bv:
+            _idx(bv['buffer'], _nbuf, f'bufferViews[{i}].buffer')
+    for i, nd in enumerate(g.get('nodes', [])):
+        if 'mesh' in nd:
+            _idx(nd['mesh'], _nmesh, f'nodes[{i}].mesh')
+        if 'skin' in nd:
+            _idx(nd['skin'], _nskin, f'nodes[{i}].skin')
+        if 'camera' in nd:
+            _idx(nd['camera'], _ncam, f'nodes[{i}].camera')
+        for c in nd.get('children', []):
+            _idx(c, _nnode, f'nodes[{i}].children')
+    for i, m in enumerate(g.get('meshes', [])):
+        for pi, p in enumerate(m.get('primitives', [])):
+            for sem, ai in p.get('attributes', {}).items():
+                _idx(ai, _nacc, f'meshes[{i}].primitives[{pi}].attributes.{sem}')
+            if 'indices' in p:
+                _idx(p['indices'], _nacc, f'meshes[{i}].primitives[{pi}].indices')
+            if 'material' in p:
+                _idx(p['material'], _nmat, f'meshes[{i}].primitives[{pi}].material')
+    for i, sk in enumerate(g.get('skins', [])):
+        for j in sk.get('joints', []):
+            _idx(j, _nnode, f'skins[{i}].joints')
+        if 'skeleton' in sk:
+            _idx(sk['skeleton'], _nnode, f'skins[{i}].skeleton')
+        if 'inverseBindMatrices' in sk:
+            _idx(sk['inverseBindMatrices'], _nacc, f'skins[{i}].inverseBindMatrices')
+    for i, an in enumerate(g.get('animations', [])):
+        for si, smp in enumerate(an.get('samplers', [])):
+            if 'input' in smp:
+                _idx(smp['input'], _nacc, f'animations[{i}].samplers[{si}].input')
+            if 'output' in smp:
+                _idx(smp['output'], _nacc, f'animations[{i}].samplers[{si}].output')
+        for ci, ch in enumerate(an.get('channels', [])):
+            if 'sampler' in ch:
+                _idx(ch['sampler'], len(an.get('samplers', [])), f'animations[{i}].channels[{ci}].sampler')
+            tgt = ch.get('target', {})
+            if 'node' in tgt:
+                _idx(tgt['node'], _nnode, f'animations[{i}].channels[{ci}].target.node')
+    for i, tx in enumerate(g.get('textures', [])):
+        if 'sampler' in tx:
+            _idx(tx['sampler'], _nsamp, f'textures[{i}].sampler')
+        if 'source' in tx:
+            _idx(tx['source'], _nimg, f'textures[{i}].source')
+    for i, im in enumerate(g.get('images', [])):
+        if 'bufferView' in im:
+            _idx(im['bufferView'], _nbv, f'images[{i}].bufferView')
+    for i, sc in enumerate(g.get('scenes', [])):
+        for nn in sc.get('nodes', []):
+            _idx(nn, _nnode, f'scenes[{i}].nodes')
+    if 'scene' in g:
+        _idx(g['scene'], _nsc, 'root.scene')
+    R.add('GEN_S_schema_invalid_index', G, 'Chỉ số tham chiếu ngoài giới hạn (Khronos INVALID_INDEX)',
+          'FAIL' if n_idx else 'PASS', f'{n_idx} chỉ số sai',
+          (ex_i if n_idx else 'mọi chỉ số tham chiếu đều trong giới hạn'))
+    # ---- DUPLICATE_ELEMENTS: trùng trong danh sách phải duy nhất ----
+    n_dup = 0; ex_d = ''
+    for i, sk in enumerate(g.get('skins', [])):
+        js = sk.get('joints', [])
+        if len(js) != len(set(js)):
+            n_dup += len(js) - len(set(js))
+            if not ex_d:
+                ex_d = f'skins[{i}].joints trùng'
+    for i, nd in enumerate(g.get('nodes', [])):
+        ch = nd.get('children', [])
+        if len(ch) != len(set(ch)):
+            n_dup += len(ch) - len(set(ch))
+            if not ex_d:
+                ex_d = f'nodes[{i}].children trùng'
+    for i, sc in enumerate(g.get('scenes', [])):
+        nn = sc.get('nodes', [])
+        if len(nn) != len(set(nn)):
+            n_dup += len(nn) - len(set(nn))
+            if not ex_d:
+                ex_d = f'scenes[{i}].nodes trùng'
+    R.add('GEN_S_schema_duplicate_elements', G, 'Phần tử trùng trong danh sách phải duy nhất (Khronos DUPLICATE_ELEMENTS)',
+          'FAIL' if n_dup else 'PASS', f'{n_dup} phần tử trùng',
+          (ex_d if n_dup else 'skin.joints / node.children / scene.nodes đều không trùng'))
+    # ---- UNDEFINED_PROPERTY: thiếu trường bắt buộc ----
+    n_req = 0; ex_r = ''
+    _req = [('accessor', accs, ['componentType', 'count', 'type']),
+            ('bufferView', g.get('bufferViews', []), ['buffer', 'byteLength']),
+            ('buffer', g.get('buffers', []), ['byteLength']),
+            ('mesh', g.get('meshes', []), ['primitives']),
+            ('skin', g.get('skins', []), ['joints']),
+            ('animation', g.get('animations', []), ['channels', 'samplers'])]
+    for kind, arr, fields in _req:
+        for i, o in enumerate(arr):
+            for f in fields:
+                if f not in o:
+                    n_req += 1
+                    if not ex_r:
+                        ex_r = f'{kind}[{i}] thiếu "{f}"'
+    for i, m in enumerate(g.get('meshes', [])):
+        for pi, p in enumerate(m.get('primitives', [])):
+            if 'attributes' not in p:
+                n_req += 1
+                if not ex_r:
+                    ex_r = f'meshes[{i}].primitives[{pi}] thiếu "attributes"'
+    for i, smp in enumerate([s for an in g.get('animations', []) for s in an.get('samplers', [])]):
+        for f in ('input', 'output'):
+            if f not in smp:
+                n_req += 1
+                if not ex_r:
+                    ex_r = f'animation sampler[{i}] thiếu "{f}"'
+    if 'asset' not in g or 'version' not in g.get('asset', {}):
+        n_req += 1
+        if not ex_r:
+            ex_r = 'thiếu asset.version'
+    for i, im in enumerate(g.get('images', [])):
+        if 'uri' not in im and 'bufferView' not in im:
+            n_req += 1
+            if not ex_r:
+                ex_r = f'images[{i}] thiếu cả uri lẫn bufferView'
+    R.add('GEN_S_schema_undefined_property', G, 'Thiếu trường bắt buộc (Khronos UNDEFINED_PROPERTY)',
+          'FAIL' if n_req else 'PASS', f'{n_req} trường thiếu',
+          (ex_r if n_req else 'mọi trường bắt buộc đều có'))
+    # ---- NODE_LOOP: vòng lặp parent trong cây node ----
+    _par = {}
+    for i, nd in enumerate(g.get('nodes', [])):
+        for c in nd.get('children', []):
+            if 0 <= c < _nnode:
+                _par[c] = i
+    _loop_nodes = set()
+    for i in range(_nnode):
+        seen = {}; t = i
+        while t is not None and t not in seen:
+            seen[t] = True; t = _par.get(t)
+        if t is not None:
+            _loop_nodes.add(t)
+    R.add('GEN_S_node_loop', G, 'Node nằm trong vòng lặp parent (Khronos NODE_LOOP)',
+          'FAIL' if _loop_nodes else 'PASS', f'{len(_loop_nodes)} node',
+          ('Vòng lặp ở node: ' + ', '.join(str(x) for x in sorted(_loop_nodes)[:8]) if _loop_nodes else 'cây node không có vòng lặp (luật rig GEN_S_rig_structure chỉ kiểm chuỗi parent của khớp)'))
+
+
+def _kh_g_mesh(glb, R):
+    """Kiểm primitive mesh (nhóm G): POSITION, TANGENT/NORMAL, morph weights count."""
+    g = glb.g; G = 'G'
+    n_nopos = 0; n_tan = 0; n_wc = 0; ex = ''
+    for mi, mesh in enumerate(g.get('meshes', [])):
+        tc = None
+        for pi, prim in enumerate(mesh.get('primitives', [])):
+            at = prim.get('attributes', {})
+            if 'POSITION' not in at:
+                n_nopos += 1
+                if not ex:
+                    ex = f'mesh {mi} prim {pi} không có POSITION'
+            if 'TANGENT' in at and 'NORMAL' not in at:
+                n_tan += 1
+            if 'targets' in prim:
+                if tc is None:
+                    tc = len(prim['targets'])
+        if 'weights' in mesh:
+            if tc is None:
+                tc = 0
+            if len(mesh['weights']) != tc:
+                n_wc += 1
+    R.add('GEN_G_mesh_no_position', G, 'Primitive không có POSITION (Khronos MESH_PRIMITIVE_NO_POSITION)',
+          'WARN' if n_nopos else 'PASS', f'{n_nopos} primitive',
+          (ex if n_nopos else 'mọi primitive đều có POSITION'))
+    R.add('GEN_G_mesh_tangent_without_normal', G, 'Primitive có TANGENT nhưng không có NORMAL (Khronos MESH_PRIMITIVE_TANGENT_WITHOUT_NORMAL)',
+          'WARN' if n_tan else 'PASS', f'{n_tan} primitive',
+          'TANGENT cần NORMAL để dựng không gian tiếp tuyến' if n_tan else 'không có primitive nào lệch')
+    R.add('GEN_G_mesh_invalid_weights_count', G, 'mesh.weights ≠ số morph target (Khronos MESH_INVALID_WEIGHTS_COUNT)',
+          'FAIL' if n_wc else 'PASS', f'{n_wc} mesh',
+          'Số trọng số morph mặc định phải bằng số target' if n_wc else 'không có mesh nào lệch (không có morph target thì không kiểm)')
+
+
+def _kh_r_skin(glb, sm, rig, R, roles):
+    """Kiểm rig/skin (nhóm R): influences JOINTS/WEIGHTS, mismatch số set,
+    node skinned mesh, common root + skeleton (Khronos)."""
+    g = glb.g; G = 'R'; accs = g.get('accessors', [])
+    # --- influences (InfluencesChecker): OOB theo số khớp của skin, duplicate,
+    # weight âm, weight 0 mà joint != 0, tổng weight != 1 (ngưỡng float32 2e-7/xương).
+    # LƯU Ý: ngưỡng 0.0039216 (1/255) trong errors.dart là hằng KHÔNG DÙNG ở bản này.
+    mesh_min_joints = {}
+    for nd in g.get('nodes', []):
+        if 'mesh' in nd and 'skin' in nd:
+            si = nd['skin']
+            if si is not None and 0 <= si < len(g.get('skins', [])):
+                sk = g['skins'][si]
+                if 'joints' in sk:
+                    mesh_min_joints[nd['mesh']] = min(mesh_min_joints.get(nd['mesh'], 1 << 30), len(sk['joints']))
+    oob = dup = neg = zerow = nonnorm = 0; n_mismatch = 0; ex_mm = ''
+    for mi, mesh in enumerate(g.get('meshes', [])):
+        for pi, prim in enumerate(mesh.get('primitives', [])):
+            at = prim.get('attributes', {})
+            jkeys = sorted([k for k in at if k.startswith('JOINTS_')], key=lambda k: int(k.split('_')[1]))
+            wkeys = sorted([k for k in at if k.startswith('WEIGHTS_')], key=lambda k: int(k.split('_')[1]))
+            if len(jkeys) != len(wkeys):
+                n_mismatch += 1
+                if not ex_mm:
+                    ex_mm = f'mesh {mi} prim {pi}: {len(jkeys)} JOINTS set vs {len(wkeys)} WEIGHTS set'
+                continue
+            if not jkeys or mi not in mesh_min_joints:
+                continue
+            max_joint = mesh_min_joints[mi] - 1
+            vc = accs[at['POSITION']]['count'] if 'POSITION' in at else None
+            if vc is None:
+                continue
+            J = []; W = []; ok = True
+            for jk, wk in zip(jkeys, wkeys):
+                ja = accs[at[jk]]; wa = accs[at[wk]]
+                if ja.get('count') != vc or wa.get('count') != vc:
+                    ok = False; break
+                try:
+                    J.append(glb.acc(at[jk], raw=True)); W.append(glb.acc(at[wk]))
+                except Exception:
+                    ok = False; break
+            if not ok:
+                continue
+            nsets = len(jkeys)
+            for v in range(vc):
+                seen = set(); s = np.float32(0.0); thr = 0.0
+                for c in range(4):
+                    for si in range(nsets):
+                        j = int(J[si][v, c]); w = float(W[si][v, c])
+                        if j > max_joint:
+                            oob += 1; continue
+                        if w != 0.0:
+                            is_new = j not in seen
+                            if not is_new:
+                                dup += 1
+                            else:
+                                seen.add(j)
+                            if w < 0:
+                                neg += 1
+                            elif is_new:
+                                s = np.float32(s + np.float32(w)); thr += 2e-7
+                        elif j != 0:
+                            zerow += 1
+                if abs(float(s) - 1.0) > thr:
+                    nonnorm += 1
+    R.add('GEN_R_joints_index_oob', G, 'Chỉ số khớp vượt số khớp của skin (Khronos ACCESSOR_JOINTS_INDEX_OOB)',
+          'FAIL' if oob else 'PASS', f'{oob} slot',
+          'Giới hạn = số joints của skin (skin ít khớp nhất dùng mesh này) − 1, không phải số đỉnh' if oob else 'mọi chỉ số khớp đều trong giới hạn skin')
+    R.add('GEN_R_joints_index_duplicate', G, 'Trùng chỉ số khớp trong 1 đỉnh (Khronos ACCESSOR_JOINTS_INDEX_DUPLICATE)',
+          'FAIL' if dup else 'PASS', f'{dup} slot',
+          'Cùng 1 khớp xuất hiện 2 lần trong 4 slot của 1 đỉnh (weight != 0)' if dup else 'không có khớp trùng trong đỉnh')
+    R.add('GEN_R_weights_negative', G, 'Weight âm (Khronos ACCESSOR_WEIGHTS_NEGATIVE)',
+          'FAIL' if neg else 'PASS', f'{neg} slot',
+          'Weight âm làm mesh biến dạng ngược hướng' if neg else 'không có weight âm')
+    R.add('GEN_R_weights_non_normalized', G, 'Tổng weight/đỉnh ≠ 1 (Khronos ACCESSOR_WEIGHTS_NON_NORMALIZED)',
+          'FAIL' if nonnorm else 'PASS', f'{nonnorm} đỉnh',
+          'Ngưỡng thật là float32 2e-7/xương (không phải 0.0039216 — hằng đó không dùng ở bản validator này)' if nonnorm else 'mọi đỉnh đều có tổng weight = 1 (sai số float32)')
+    R.add('GEN_R_joints_used_zero_weight', G, 'Joint != 0 mà weight = 0 (Khronos ACCESSOR_JOINTS_USED_ZERO_WEIGHT)',
+          'WARN' if zerow else 'PASS', f'{zerow} slot',
+          'Slot khớp giữ chỗ nhưng weight 0 — tốn slot influence vô ích' if zerow else 'không có slot joint thừa weight 0')
+    R.add('GEN_R_mesh_joints_weights_mismatch', G, 'Số set JOINTS ≠ số set WEIGHTS (Khronos MESH_PRIMITIVE_JOINTS_WEIGHTS_MISMATCH)',
+          'FAIL' if n_mismatch else 'PASS', f'{n_mismatch} primitive',
+          (ex_mm if n_mismatch else 'mọi primitive đều có số set JOINTS = WEIGHTS'))
+    # --- node skinned mesh (gltf.dart): local / parent transforms / non-root ---
+    parents = {}
+    for i, nd in enumerate(g.get('nodes', [])):
+        for c in nd.get('children', []):
+            if 0 <= c < len(g.get('nodes', [])):
+                parents[c] = i
+    def _has_tr(nd):
+        if 'matrix' in nd:
+            return True
+        if list(nd.get('translation', [0, 0, 0])) != [0, 0, 0]:
+            return True
+        if list(nd.get('rotation', [0, 0, 0, 1])) != [0, 0, 0, 1]:
+            return True
+        if list(nd.get('scale', [1, 1, 1])) != [1, 1, 1]:
+            return True
+        return False
+    n_local = n_parent = n_nonroot = 0
+    for ni, nd in enumerate(g.get('nodes', [])):
+        if 'skin' not in nd:
+            continue
+        if _has_tr(nd):
+            n_local += 1
+        p = parents.get(ni)
+        if p is not None:
+            n_nonroot += 1
+            pp = p
+            while pp is not None:
+                if _has_tr(g['nodes'][pp]):
+                    n_parent += 1; break
+                pp = parents.get(pp)
+    R.add('GEN_R_skinned_mesh_local_transforms', G, 'Node có skin mà có transform cục bộ (Khronos NODE_SKINNED_MESH_LOCAL_TRANSFORMS)',
+          'WARN' if n_local else 'PASS', f'{n_local} node',
+          'Transform cục bộ trên node skinned mesh bị engine bỏ qua khi skin' if n_local else 'mọi node skinned mesh đều không có transform cục bộ')
+    R.add('GEN_R_skinned_mesh_parent_transforms', G, 'Cha của node skinned mesh có transform (Khronos NODE_SKINNED_MESH_PARENT_TRANSFORMS)',
+          'WARN' if n_parent else 'PASS', f'{n_parent} node',
+          'Transform của node cha không ảnh hưởng mesh đã skin (validator kiểm cả chuỗi cha)' if n_parent else 'không có node cha nào của skinned mesh có transform')
+    R.add('GEN_R_skinned_mesh_non_root', G, 'Node skinned mesh không phải root của scene (Khronos NODE_SKINNED_MESH_NON_ROOT)',
+          'INFO' if n_nonroot else 'PASS', f'{n_nonroot} node',
+          'Mức validator là Information — node skinned mesh nên là root, parent sẽ không ảnh hưởng nó' if n_nonroot else 'mọi node skinned mesh đều là root')
+    # --- skin: common root + skeleton (skin.dart) ---
+    n_noroot = 0; n_badskel = 0; ex_sk = ''
+    for si, sk in enumerate(g.get('skins', [])):
+        joints = sk.get('joints', [])
+        if not joints:
+            continue
+        common = None
+        for j in joints:
+            anc = set(); t = j
+            while t is not None and t not in anc:
+                anc.add(t); t = parents.get(t)
+            common = anc if common is None else (common & anc)
+            if not common:
+                break
+        if not common:
+            n_noroot += 1
+            if not ex_sk:
+                ex_sk = f'skin {si}: các khớp không có tổ tiên chung'
+            continue
+        if 'skeleton' in sk and sk['skeleton'] is not None:
+            if sk['skeleton'] not in common:
+                n_badskel += 1
+                if not ex_sk:
+                    ex_sk = f"skin {si}: skeleton node {sk['skeleton']} không phải tổ tiên chung của các khớp"
+    R.add('GEN_R_skin_no_common_root', G, 'Các khớp của skin không có tổ tiên chung (Khronos SKIN_NO_COMMON_ROOT)',
+          'FAIL' if n_noroot else 'PASS', f'{n_noroot} skin',
+          (ex_sk if n_noroot else 'mọi skin đều có tổ tiên chung cho các khớp'))
+    R.add('GEN_R_skin_skeleton_invalid', G, 'Skeleton không phải tổ tiên chung của khớp (Khronos SKIN_SKELETON_INVALID)',
+          'FAIL' if n_badskel else 'PASS', f'{n_badskel} skin',
+          (ex_sk if n_badskel else 'mọi skeleton đều là tổ tiên chung của các khớp'))
 
 
 def check_structure(glb, R):
@@ -1028,7 +2559,89 @@ def check_structure(glb, R):
     if not hard:
         R.add('S.valid', G, 'Cấu trúc glTF hợp lệ (buffer, accessor, index, skin, animation, ảnh)', 'PASS', '0 lỗi',
               'Không có lỗi mức error theo các luật của glTF-Validator đã mô phỏng')
+    # --- axis-foundry: cấu trúc rig (1 root, root tồn tại, parent tồn tại,
+    # không trùng tên, số xương khai báo khớp thật) ---
+    try:
+        _rg = rc.Rig(glb, 0)
+        _nJ = len(_rg.joints)
+        _roots = [k for k in range(_nJ) if _rg.jparent[k] < 0]
+        _names = _rg.names
+        _dup_names = sorted({n for n in _names if _names.count(n) > 1})
+        _dup_joints = _nJ - len(set(_rg.joints))
+        _cyc = []
+        for k in range(_nJ):
+            _seen, _p = set(), k
+            while _p >= 0:
+                if _p in _seen:
+                    _cyc.append(_names[k]); break
+                _seen.add(_p); _p = _rg.jparent[_p]
+        _skel = g.get('skins', [{}])[0].get('skeleton')
+        _root_ok = (_skel in _rg.joints) if _skel is not None else len(_roots) == 1
+        _prob = []
+        if len(_roots) != 1:
+            _prob.append(f"root: {', '.join(_names[k] for k in _roots) if _roots else 'không có'} ({len(_roots)} root, cần đúng 1)")
+        if not _root_ok:
+            _prob.append(f'root bone khai báo (skeleton node {_skel}) không nằm trong danh sách khớp')
+        if _dup_names:
+            _prob.append('trùng tên xương: ' + ', '.join(_dup_names))
+        if _dup_joints:
+            _prob.append(f'{_dup_joints} chỉ số khớp trùng nhau trong skin.joints')
+        if _cyc:
+            _prob.append('chuỗi parent có vòng lặp: ' + ', '.join(_cyc[:4]))
+        R.add('GEN_S_rig_structure', G, 'Cấu trúc rig (axis-foundry: 1 root, root tồn tại, parent tồn tại, không trùng tên, số xương khai báo khớp thật)',
+              'FAIL' if _prob else 'PASS', f'{_nJ} xương, {len(_roots)} root',
+              ('; '.join(_prob)) if _prob else f"1 root ({_names[_roots[0]]}); không trùng tên; khai báo {_nJ} khớp = thật {len(set(_rg.joints))} khớp")
+    except Exception as ex:
+        R.add('GEN_S_rig_structure', G, 'Cấu trúc rig (axis-foundry)', 'INFO', 'không đo được', str(ex))
 
+
+    # transform của armature chưa apply (blender-skills rig_check.py: scale |s-1| > 1e-4
+    # hoặc xoay |r| > 1e-4 -> ERROR). Trên GLB: kiểm node mesh có skin + node skeleton.
+    # Lưu ý: node skeleton có xoay là chuyện thường khi xuất (chuyển trục Z-up -> Y-up)
+    # nên chỉ kiểm SCALE của skeleton (xoay chỉ ghi chú, không tính lỗi); mesh node
+    # kiểm cả scale + xoay. Mức theo --profile (game/roblox=e, render/print=w).
+    try:
+        _bad = []; _note = []
+        _skel_nodes = set()
+        for _sk in glb.g.get('skins', []):
+            if _sk.get('skeleton') is not None:
+                _skel_nodes.add(_sk['skeleton'])
+        for _ni, _nd in enumerate(glb.g.get('nodes', [])):
+            _is_mesh = 'skin' in _nd
+            _is_skel = _ni in _skel_nodes
+            if not (_is_mesh or _is_skel):
+                continue
+            if 'matrix' in _nd:
+                _M = np.array(_nd['matrix'], float).reshape(4, 4).T
+                _sc = np.linalg.norm(_M[:3, :3], axis=0)
+                _Rm = _M[:3, :3] / np.maximum(_sc, 1e-12)
+                _ang = math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(_Rm) - 1) / 2))))
+            else:
+                _sc = np.array(_nd.get('scale', [1, 1, 1]), float)
+                _q = _nd.get('rotation', [0, 0, 0, 1])
+                _ang = math.degrees(2.0 * math.acos(min(1.0, abs(_q[3])))) if len(_q) == 4 else 0.0
+            _ds = float(np.abs(_sc - 1).max())
+            _nm = _nd.get('name', f'node{_ni}')
+            if _ds > 1e-4:
+                _bad.append(f'{_nm}: scale lệch {_ds:.2e}')
+            elif _is_mesh and _ang > math.degrees(1e-4):
+                _bad.append(f'{_nm}: xoay {_ang:.2e} độ')
+            elif _is_skel and _ang > 1.0:
+                _note.append(f'{_nm}: xoay {_ang:.1f} độ (có thể là chuyển trục Z-up->Y-up khi xuất)')
+        _st = _prof_status('armature', 'FAIL', bool(_bad))
+        _det = ('; '.join(_bad) if _bad else 'mesh node + skeleton node: scale 1, xoay ~0')
+        if _note:
+            _det += ' | ghi chú: ' + '; '.join(_note)
+        if PROFILE:
+            _det += f' (mức theo profile {PROFILE})'
+        R.add('GEN_S_armature_transform', G, 'Transform của armature chưa apply (blender-skills: scale/xoay > 1e-4)',
+              _st, f'{len(_bad)} node lệch', _det)
+    except Exception as ex:
+        R.add('GEN_S_armature_transform', G, 'Transform của armature chưa apply (blender-skills)', 'INFO', 'không đo được', str(ex))
+    # --- Khronos glTF-Validator: accessor / sampler animation / schema ---
+    _kh_s_accessor(glb, R)
+    _kh_s_anim(glb, R)
+    _kh_s_schema(glb, R)
 
 # ----------------------------------------------------------------------------
 # G — HÌNH HỌC
@@ -1038,12 +2651,18 @@ def check_geometry(glb, sm, rig, R, roles):
     a = P[F[:, 1]] - P[F[:, 0]]; b = P[F[:, 2]] - P[F[:, 0]]
     cr = np.cross(a, b); area = np.linalg.norm(cr, axis=1) / 2
     deg = int((area < 1e-10 * H * H).sum())
-    R.add('G.degenerate', G, 'Tam giác suy biến (diện tích ≈ 0)', 'PASS' if deg == 0 else 'WARN', deg)
+    _st = _prof_status('degenerate', 'WARN', deg > 0)
+    R.add('G.degenerate', G, 'Tam giác suy biến (diện tích ≈ 0)', _st, deg,
+          'không kiểm theo profile ' + PROFILE if _st == 'INFO' else 'ngưỡng qa_check.py: mặt suy biến diện tích < 1e-10')
     Fs = np.sort(sm.Fw, 1); _, c = np.unique(Fs, axis=0, return_counts=True)
     dup = int((c > 1).sum())
-    R.add('G.duplicate', G, 'Tam giác trùng lặp', 'PASS' if dup == 0 else 'WARN', dup)
+    _st = _prof_status('duplicate', 'WARN', dup > 0)
+    R.add('G.duplicate', G, 'Tam giác trùng lặp', _st, dup,
+          'không kiểm theo profile ' + PROFILE if _st == 'INFO' else '')
     nm = int((sm.Ecount > 2).sum())
-    R.add('G.nonmanifold', G, 'Cạnh non-manifold (>2 mặt chung)', 'PASS' if nm == 0 else 'WARN', nm)
+    _st = _prof_status('nonmanifold', 'WARN', nm > 0)
+    R.add('G.nonmanifold', G, 'Cạnh non-manifold (>2 mặt chung)', _st, nm,
+          'không kiểm theo profile ' + PROFILE if _st == 'INFO' else '')
     # lỗ hở: đếm vòng biên
     be = sm.Ew[sm.Ecount == 1]
     loops = 0
@@ -1065,8 +2684,9 @@ def check_geometry(glb, sm, rig, R, roles):
     he = he[he[:, 0] != he[:, 1]]
     u, cnt = np.unique(he, axis=0, return_counts=True)
     same_dir = int((cnt > 1).sum())
-    R.add('G.winding', G, 'Chiều mặt (winding) không nhất quán', 'PASS' if same_dir == 0 else 'WARN', f'{same_dir} cạnh',
-          'Cạnh chung được 2 tam giác duyệt cùng chiều → một mặt bị lật')
+    _st = _prof_status('winding', 'WARN', same_dir > 0)
+    R.add('G.winding', G, 'Chiều mặt (winding) không nhất quán', _st, f'{same_dir} cạnh',
+          'không kiểm theo profile ' + PROFILE if _st == 'INFO' else 'Cạnh chung được 2 tam giác duyệt cùng chiều → một mặt bị lật')
     # normal đỉnh ngược hướng mặt
     fn = cr / (np.linalg.norm(cr, axis=1, keepdims=True) + 1e-20)
     vn = np.zeros_like(P); np.add.at(vn, F.ravel(), np.repeat(fn * area[:, None], 3, 0))
@@ -1076,7 +2696,9 @@ def check_geometry(glb, sm, rig, R, roles):
     R.add('G.normals', G, 'Normal đỉnh ngược hướng mặt', 'PASS' if flipn < 0.001 * len(P) else 'WARN', flipn)
     used = np.zeros(len(P), bool); used[F.ravel()] = True
     loose = int((~used).sum())
-    R.add('G.loose', G, 'Đỉnh lơ lửng (không thuộc tam giác)', 'PASS' if loose == 0 else 'WARN', loose)
+    _st = _prof_status('duplicate', 'WARN', loose > 0)
+    R.add('G.loose', G, 'Đỉnh lơ lửng (không thuộc tam giác)', _st, loose,
+          'không kiểm theo profile ' + PROFILE if _st == 'INFO' else '')
     lab = sm.components(); ncomp = int(lab.max()) + 1
     R.add('G.islands', G, 'Số mảnh mesh rời', 'INFO', ncomp, 'Mảnh rời phải được skin theo thân (xem R.islands)')
     # UV
@@ -1098,6 +2720,55 @@ def check_geometry(glb, sm, rig, R, roles):
         spread = float(np.percentile(dens, 95) - np.percentile(dens, 5))
         R.add('G.texel', G, 'Độ đều mật độ texel (p95−p5, log)', 'PASS' if spread < 2.3 else 'WARN', f'{spread:.2f}',
               '>2.3 nghĩa là có vùng nét gấp 10 lần vùng khác')
+        # mật độ texel TUYỆT ĐỐI (px/m, ext2): sqrt(uv_area × W×H / world_area),
+        # trung vị có trọng số theo diện tích. Kích thước texture đọc từ header
+        # JPEG/PNG/WebP (rc.image_px_size, không giải nén pixel).
+        # Đo thật: HT2 fix4 median 126 px/m, LHS 152 px/m (texture 512²) — đều < 256.
+        dens_px, area_px = [], []
+        tri_off = 0
+        for (mi, pi, off, n) in sm.prims:
+            at = g['meshes'][mi]['primitives'][pi]['attributes']
+            if 'indices' in at:
+                ntri = len(glb.acc(at['indices']).ravel()) // 3
+            else:
+                ntri = n // 3
+            if 'TEXCOORD_0' in at:
+                W = Hh = None
+                mat = g['meshes'][mi]['primitives'][pi].get('material')
+                if mat is not None:
+                    m = g['materials'][mat]
+                    ti = m.get('pbrMetallicRoughness', {}).get('baseColorTexture', {}).get('index')
+                    if ti is not None and 'textures' in g and ti < len(g['textures']):
+                        ii = g['textures'][ti].get('source')
+                        if ii is not None and ii < len(g.get('images', [])):
+                            im = g['images'][ii]
+                            if 'bufferView' in im:
+                                bv = g['bufferViews'][im['bufferView']]
+                                b = glb.bin[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']]
+                                W, Hh = rc.image_px_size(b)
+                if W and Hh:
+                    Fp = F[tri_off:tri_off + ntri]
+                    uvp = glb.acc(at['TEXCOORD_0']).astype(float)
+                    Fl = Fp - off
+                    u0, u1, u2 = uvp[Fl[:, 0]], uvp[Fl[:, 1]], uvp[Fl[:, 2]]
+                    ua = 0.5 * np.abs((u1[:, 0] - u0[:, 0]) * (u2[:, 1] - u0[:, 1]) -
+                                     (u1[:, 1] - u0[:, 1]) * (u2[:, 0] - u0[:, 0]))
+                    ar = area[tri_off:tri_off + ntri]
+                    ok = (ar > 1e-12) & (ua > 1e-14)
+                    if ok.any():
+                        dens_px.append(np.sqrt(ua[ok] * W * Hh / ar[ok]))
+                        area_px.append(ar[ok])
+            tri_off += ntri
+        if dens_px:
+            d = np.concatenate(dens_px); aw = np.concatenate(area_px)
+            order = np.argsort(d); dc, ac = d[order], aw[order]
+            cw = np.cumsum(ac); med = float(dc[np.searchsorted(cw, cw[-1] / 2)])
+            R.grade('G.texel_density', G, 'Mật độ texel tuyệt đối (trung vị theo diện tích, px/m)', med,
+                    256, 128, '{:.0f} px/m', higher_bad=False,
+                    detail='Cần ≥ 256 px/m (ext2); 128–256 WARN, < 128 FAIL — texture 512² trên nhân vật ~2 m chỉ đạt ~126–152 px/m')
+        else:
+            R.add('G.texel_density', G, 'Mật độ texel tuyệt đối (px/m)', 'INFO', 'không đo được',
+                  'Không đọc được kích thước texture (ảnh ngoài file / định dạng lạ)')
     else:
         R.add('G.uv', G, 'Có UV', 'FAIL', 'không', 'Không có TEXCOORD_0')
     # tỉ lệ, gốc toạ độ, hướng
@@ -1115,6 +2786,13 @@ def check_geometry(glb, sm, rig, R, roles):
     if fwd is not None:
         R.add('G.facing', G, 'Nhân vật nhìn về +Z (chuẩn glTF)', 'PASS' if fwd > 0 else 'WARN', f'{fwd:+.3f}',
               'Âm = quay lưng, retarget/animation sẽ đi giật lùi')
+    # --- axis-foundry: điểm chất lượng mesh A–F ---
+    mq = _axis_mesh_quality(sm)
+    R.grade('GEN_G_mesh_quality', G, 'Điểm chất lượng mesh (axis-foundry, A–F)', mq['score'],
+            0.60, 0.40, '{:.2f}', higher_bad=False,
+            detail=f"Grade {mq['grade']} (manifold {'có' if mq['manifold'] else 'KHÔNG'}; kín nước {'có' if mq['watertight'] else 'không'}; normal nhất quán {mq['normal_ratio']:.0%} ({mq['flipped']}/{mq['checked']} lật); aspect trung bình {mq['mean_aspect']:.2f}; tam giác xấu aspect>10: {mq['degen']}; đỉnh cô lập {mq['isolated']})")
+    # --- Khronos glTF-Validator: primitive mesh ---
+    _kh_g_mesh(glb, R)
 
 
 # ----------------------------------------------------------------------------
@@ -1149,7 +2827,194 @@ def check_rig(glb, sm, rig, R, roles):
     ws = sm.W.sum(1)
     R.add('R.unweighted', G, 'Đỉnh không có weight', 'PASS' if (ws < 1e-6).sum() == 0 else 'FAIL', int((ws < 1e-6).sum()))
     inf = int((sm.W > 1e-4).sum(1).max())
-    R.add('R.influences', G, 'Số xương ảnh hưởng tối đa / đỉnh', 'PASS' if inf <= 4 else 'WARN', inf)
+    _st = _prof_status('influences', 'WARN', inf > 4)
+    R.add('R.influences', G, 'Số xương ảnh hưởng tối đa / đỉnh', _st, inf,
+          'không kiểm theo profile ' + PROFILE if _st == 'INFO' else 'qa_check.py: > 4 influence/đỉnh là lỗi (wt=e ở game/print/roblox)')
+    # --- axis-foundry: dominance / coverage / đối xứng số đỉnh / weight grade / humanoid chain ---
+    counts, _D = _axis_influence_counts(sm, nJ)
+    nverts = len(sm.P)
+    dom_k = int(counts.argmax()) if nJ else 0
+    dom_ratio = float(counts[dom_k] / nverts) if nverts else 0.0
+    R.add('GEN_R_bone_dominance', G, 'Một xương chiếm > 90% số đỉnh (skin suy biến, axis-foundry)',
+          'WARN' if dom_ratio > 0.90 else 'PASS', f'{dom_ratio:.0%}',
+          f"Xương chiếm nhiều nhất: {rig.names[dom_k]} ({int(counts[dom_k])}/{nverts} đỉnh)")
+    active = int((counts > 0).sum())
+    cov = active / nJ if nJ else 1.0
+    dead = [rig.names[k] for k in range(nJ) if counts[k] == 0]
+    R.add('GEN_R_bone_coverage', G, 'Ít nhất 20% số xương phải có ảnh hưởng lên đỉnh (axis-foundry)',
+          'WARN' if cov < 0.20 else 'PASS', f'{cov:.0%}',
+          f'{active}/{nJ} xương có ảnh hưởng; không ảnh hưởng đỉnh nào: ' + (', '.join(dead[:8]) if dead else 'không có'))
+    cmap = _axis_bone_map(rig.names)
+    cnt_by_canon = {}
+    for k, c in cmap.items():
+        cnt_by_canon[c] = cnt_by_canon.get(c, 0) + int(counts[k])
+    imb = []
+    for _, base in _AXIS_LIMB_PAIRS:
+        lc = cnt_by_canon.get('Left' + base, 0); rc_ = cnt_by_canon.get('Right' + base, 0)
+        if lc == 0 and rc_ == 0:
+            continue
+        if max(lc, rc_) / max(min(lc, rc_), 1) > 5.0:
+            imb.append(f'{base}: L={lc} vs R={rc_}')
+    R.add('GEN_R_sym_influence', G, 'Đối xứng ảnh hưởng trái/phải theo SỐ ĐỈNH, tỉ lệ > 5:1 (axis-foundry)',
+          'WARN' if imb else 'PASS', f'{len(imb)} cặp lệch',
+          ('Lệch: ' + '; '.join(imb)) if imb else '6 cặp tay/chân cân bằng (đếm đỉnh — khác với đối xứng weight R.weight_sym)')
+    wq = _axis_weight_quality(sm, rig)
+    R.grade('GEN_R_weight_quality', G, 'Điểm chất lượng weight (axis-foundry, A–F)', wq['score'],
+            0.60, 0.40, '{:.2f}', higher_bad=False,
+            detail=f"Grade {wq['grade']} (chuẩn hoá {wq['norm']:.2f}; influence {wq['inf']:.2f}; phủ {wq['cov']:.2f}; entropy {wq['dist']:.2f} ({wq['entropy']:.2f}/{wq['max_entropy']:.2f} bit); đối xứng {wq['sym']:.2f}; lệch weight trung bình {wq['mean_dev']:.4f}, lớn nhất {wq['max_dev']:.4f}; {wq['over']} đỉnh > 4 xương; {wq['no_influence']} xương không ảnh hưởng đỉnh nào)")
+    canon = {}
+    for k, c in cmap.items():
+        canon.setdefault(c, k)
+    missing20 = sorted(_AXIS_REQUIRED_20 - set(canon))
+    viol = []
+    for child, par in _AXIS_CHAIN_PARENTS.items():
+        if child in canon and par in canon:
+            jp = rig.jparent[canon[child]]
+            if jp != canon[par]:
+                viol.append(f"{child}: cha là {rig.names[jp] if jp >= 0 else 'không có'} (cần {par})")
+    R.add('GEN_R_humanoid_chain', G, 'Xương humanoid bắt buộc đủ + đúng chuỗi phân cấp (axis-foundry)',
+          'FAIL' if missing20 or viol else 'PASS', f'{len(_AXIS_REQUIRED_20) - len(missing20)}/20',
+          ('Thiếu: ' + ', '.join(missing20) if missing20 else 'đủ 20 xương bắt buộc') +
+          ('; sai chuỗi: ' + '; '.join(viol) if viol else ''))
+    # --- blender-skills (rig_check.py, viết lại trên GLB) ---
+    _roots = [k for k in range(nJ) if rig.jparent[k] < 0]
+    _hips_k = roles.get('hips')
+    # 1. root bone không ở gốc (>1e-3 m) -> WARN. Hips làm root thì chỉ đo XZ (Y là
+    # chiều cao hông theo thiết kế); root riêng (vd 'Root') thì đo đủ 3D. Ngoài ra
+    # kiểm node armature (cha của khớp root) có đặt ở gốc không.
+    try:
+        _ro = []
+        for _rk in _roots:
+            _bp = rig.bind[_rk, :3, 3]
+            if _rk == _hips_k:
+                _d = float(np.linalg.norm(_bp[[0, 2]]))
+                _feet_mid = ''
+                if 'foot_L' in roles and 'foot_R' in roles:
+                    _fm = (rig.bind[roles['foot_L'], :3, 3] + rig.bind[roles['foot_R'], :3, 3]) / 2
+                    _feet_mid = f'; giữa 2 bàn chân (x={_fm[0] * 1000:.0f}, z={_fm[2] * 1000:.0f} mm) -> Hips lệch {float(np.linalg.norm(_bp[[0, 2]] - _fm[[0, 2]])) * 1000:.0f} mm so với đế chân'
+                _ro.append((_d, f"{rig.names[_rk]} lệch XZ {_d * 1000:.1f} mm (x={_bp[0] * 1000:.0f}, z={_bp[2] * 1000:.0f}; Y={_bp[1]:.3f} m là chiều cao hông, không tính){_feet_mid}"))
+            else:
+                _d = float(np.linalg.norm(_bp))
+                _ro.append((_d, f"{rig.names[_rk]} lệch {_d * 1000:.1f} mm khỏi gốc"))
+        _arm_node = rig.parent.get(rig.joints[_roots[0]]) if _roots else None
+        if _arm_node is not None:
+            _ap = rig.world(_arm_node, {}, {})[:3, 3]
+            _d = float(np.linalg.norm(_ap))
+            if _d > 1e-3:
+                _ro.append((_d, f"node armature '{glb.g['nodes'][_arm_node].get('name', _arm_node)}' lệch {_d * 1000:.1f} mm"))
+        _worst_ro = max((d for d, _ in _ro), default=0.0)
+        R.add('GEN_R_root_origin', G, 'Root bone không nằm ở gốc tọa độ (> 1e-3 m, blender-skills)',
+              'WARN' if _worst_ro > 1e-3 else 'PASS', f'{_worst_ro * 1000:.1f} mm',
+              ('; '.join(x for _, x in _ro)) if _ro else 'không có root')
+    except Exception as ex:
+        R.add('GEN_R_root_origin', G, 'Root bone không nằm ở gốc (blender-skills)', 'INFO', 'không đo được', str(ex))
+    # 2. xương deform còn constraint (đo gián tiếp qua tên control/IK còn sót trong
+    # file; GLB KHÔNG lưu constraint nên không đo trực tiếp được — ghi rõ giới hạn).
+    _ctrl = [rig.names[k] for k in range(nJ)
+             if re.search(r'(_ik|ik_|ctrl|control|target|pole|_mch|mch_|_org|org_)', rig.names[k], re.I)]
+    R.add('GEN_R_deform_constraint', G, 'Xương deform còn gắn constraint đang bật (blender-skills)',
+          'WARN' if _ctrl else 'PASS', f'{len(_ctrl)} xương control/IK',
+          ('Còn sót trong file: ' + ', '.join(_ctrl[:8])) if _ctrl else
+          'Không có xương control/IK trong file; GLB không lưu constraint — vẫn cần kiểm trong Blender trước khi xuất FBX')
+    # 3. weight trên root (không phải Hips) + trên xương không deform (*_End)
+    _nonhips_roots = [k for k in _roots if k != _hips_k]
+    _end_joints = [k for k in range(nJ) if rig.names[k].lower().endswith('_end')]
+    _on_root = int((nJd[:, _nonhips_roots] > 0).any(1).sum()) if _nonhips_roots else 0
+    _on_nd = int((nJd[:, _end_joints] > 0).any(1).sum()) if _end_joints else 0
+    _st_root = _prof_status('weight_root', 'WARN', _on_root > 0)
+    R.add('GEN_R_weight_root', G, 'Weight gắn lên xương root (blender-skills; ERROR với Roblox)',
+          _st_root, f'{_on_root} đỉnh',
+          (f"Xương root giữ weight: {', '.join(rig.names[k] for k in _nonhips_roots)}" +
+           (f' (mức theo profile {PROFILE})' if PROFILE else '')) if _on_root else
+          'Không có weight trên xương root riêng (Hips vừa root vừa deform thì không tính)')
+    R.add('GEN_R_weight_nondeform', G, 'Weight gắn lên xương không deform (blender-skills)',
+          'WARN' if _on_nd > 0 else 'PASS', f'{_on_nd} đỉnh',
+          (f"Xương *_End giữ weight: {', '.join(rig.names[k] for k in _end_joints)}") if _on_nd else 'Xương *_End không giữ weight')
+    # 4. group mồ côi (slot JOINTS_0 ngoài skin) + xương deform không có group
+    _bad_slots = int((sm.J >= nJ).sum()) if len(sm.J) else 0
+    _deform = [k for k in range(nJ) if k not in _nonhips_roots and k not in _end_joints]
+    _empty_def = [rig.names[k] for k in _deform if counts[k] == 0]
+    R.add('GEN_R_orphan_groups', G, 'Vertex group mồ côi / xương deform không có group (blender-skills)',
+          'WARN' if _bad_slots or _empty_def else 'PASS', f'{_bad_slots} slot lạ, {len(_empty_def)} xương trống',
+          ('Slot JOINTS_0 ngoài skin: ' + str(_bad_slots) + '; ' if _bad_slots else '') +
+          (('Xương deform không có group: ' + ', '.join(_empty_def[:8])) if _empty_def else 'mọi xương deform đều có group'))
+    # 5. roll mirror: trục Z của 2 xương mirror lệch > 0.05 (x đảo dấu, y/z giữ nguyên)
+    _cmap = _axis_bone_map(rig.names)
+    _canon2idx = {}
+    for _k, _c in _cmap.items():
+        _canon2idx.setdefault(_c, _k)
+    _roll_bad = []
+    for _c in sorted(_canon2idx):
+        if not _c.startswith('Left'):
+            continue
+        _rc = 'Right' + _c[4:]
+        if _rc not in _canon2idx:
+            continue
+        _za = rig.bind[_canon2idx[_c], :3, 2]; _zb = rig.bind[_canon2idx[_rc], :3, 2]
+        _za = _za / (np.linalg.norm(_za) + 1e-12); _zb = _zb / (np.linalg.norm(_zb) + 1e-12)
+        _dx = abs(_za[0] + _zb[0]); _dy = abs(_za[1] - _zb[1]); _dz = abs(_za[2] - _zb[2])
+        if max(_dx, _dy, _dz) > 0.05:
+            _roll_bad.append(f'{_c[4:]}: dx={_dx:.2f} dy={_dy:.2f} dz={_dz:.2f}')
+    R.add('GEN_R_roll_mirror', G, 'Roll xương đối xứng trái/phải lệch > 0.05 (blender-skills)',
+          'WARN' if _roll_bad else 'PASS', f'{len(_roll_bad)} cặp lệch',
+          ('; '.join(_roll_bad[:6])) if _roll_bad else 'trục Z các cặp mirror khớp nhau (x đảo dấu, y/z giữ nguyên)')
+    # 6. xương L/R không có bạn mirror
+    _names_set = set(rig.names)
+    _unpaired = []
+    for _nm in rig.names:
+        _m = _bs_mirror_name(_nm)
+        if _m and _m != _nm and _m not in _names_set:
+            _unpaired.append(_nm)
+    R.add('GEN_R_mirror_mate', G, 'Xương L/R không có bạn mirror (blender-skills)',
+          'WARN' if _unpaired else 'PASS', f'{len(_unpaired)} xương đơn phía',
+          ('Thiếu bạn: ' + ', '.join(_unpaired[:10])) if _unpaired else 'mọi xương có phía đều có bạn mirror')
+    # 7. bất đối xứng weight theo từng đỉnh mirror (KD-tree, mẫu 1/2000, sai số 1e-3 m, chênh > 0.1)
+    try:
+        _P = sm.P; _mid_x = float((_P[:, 0].min() + _P[:, 0].max()) / 2)
+        _step = max(1, len(_P) // 2000)
+        _name2idx = {nm: k for k, nm in enumerate(rig.names)}
+        _asym = 0; _checked = 0; _nosym = 0
+        _qs = [int(i) for i in np.arange(0, len(_P), _step) if float(_P[i, 0]) - _mid_x >= 1e-4]
+        if _qs:
+            _qp = np.array([[2 * _mid_x - _P[i, 0], _P[i, 1], _P[i, 2]] for i in _qs])
+            _dd, _jj = rc.knn(_P, _qp, 1)
+            _dd = np.asarray(_dd).ravel(); _jj = np.asarray(_jj).ravel()
+            for _n, _i in enumerate(_qs):
+                if _dd[_n] > 1e-3:
+                    _nosym += 1
+                    continue
+                _j = int(_jj[_n])
+                _checked += 1
+                _bad_v = False
+                for _kk in range(sm.J.shape[1]):
+                    _jk = int(sm.J[_i, _kk]); _w = float(sm.W[_i, _kk])
+                    if _w <= 0:
+                        continue
+                    _mn = _bs_mirror_name(rig.names[_jk])
+                    if _mn is None or _mn not in _name2idx:
+                        continue
+                    _mk = _name2idx[_mn]
+                    _mw = 0.0
+                    for _kk2 in range(sm.J.shape[1]):
+                        if int(sm.J[_j, _kk2]) == _mk:
+                            _mw = float(sm.W[_j, _kk2]); break
+                    if abs(_w - _mw) > 0.1:
+                        _bad_v = True; break
+                if _bad_v:
+                    _asym += 1
+        R.add('GEN_R_mirror_weight', G, 'Bất đối xứng weight theo từng đỉnh mirror (blender-skills)',
+              'WARN' if _asym else 'PASS', f'{_asym}/{_checked} đỉnh mẫu lệch',
+              f'Mẫu {len(_qs)} đỉnh phía +X (mặt phẳng mirror x={_mid_x:.3f} m); {_nosym} đỉnh không có bạn mirror trong 1e-3 m; chênh weight > 0.1 tính là lệch')
+    except Exception as ex:
+        R.add('GEN_R_mirror_weight', G, 'Bất đối xứng weight theo từng đỉnh mirror (blender-skills)', 'INFO', 'không đo được', str(ex))
+    # 8. > 300 xương deform -> WARN (nặng cho game). Trên GLB: deform ≈ xương có
+    # ảnh hưởng lên đỉnh (không có cờ use_deform trong file).
+    _active = int((counts > 0).sum())
+    R.add('GEN_R_deform_count', G, 'Số xương deform > 300 (blender-skills)',
+          'WARN' if _active > 300 else 'PASS', f'{_active} xương có ảnh hưởng',
+          'GLB không lưu cờ use_deform — đếm xương có ảnh hưởng lên đỉnh thay thế')
+    # --- Khronos glTF-Validator: influences JOINTS/WEIGHTS, skinned mesh, skin ---
+    _kh_r_skin(glb, sm, rig, R, roles)
     Dmin = np.full((sm.nW, nJ), np.inf); Dmax = np.full((sm.nW, nJ), -np.inf)
     np.minimum.at(Dmin, sm.inv, nJd); np.maximum.at(Dmax, sm.inv, nJd)
     diff = (Dmax - Dmin).max(1); dupm = np.bincount(sm.inv, minlength=sm.nW) > 1
@@ -1464,6 +3329,30 @@ def check_animations(glb, sm, rig, R, roles, seg, dom, fps_mesh=15, fps_bone=30,
             hp = np.array([Wm[hips][:3, 3] for Wm in Ws])
             drift = float(np.linalg.norm(hp[-1, [0, 2]] - hp[0, [0, 2]])) / H
             R.grade('A.drift', G, 'Trôi gốc (hông) trong loop tại chỗ / H', drift, TH['drift_warn'], TH['drift_fail'], '{:.2%}', clip=name)
+            # --- blender-skills loop_check.py: pop từng xương + phân loại kink/dip ---
+            _ls = _loop_seam_detail(glb, rig, an, dur, fps=fps_bone)
+            _pop_worst = _ls['pop'][0] if _ls['pop'] else None
+            _cul = _ls.get('culprit_pop')
+            R.grade('GEN_A_loop_pop', G, 'Pop từng xương ở điểm nối vòng lặp (blender-skills)',
+                    _ls['worst_rot'], 0.5, 5.0, '{:.2f}°', clip=name,
+                    detail=(f"Thủ phạm (xương nông nhất): {_cul[0]} ({_cul[1]:.2f}°, {_cul[2] * 1000:.1f} mm); "
+                            f"{len(_ls['pop'])} xương pop (xoay > 0,5° hoặc dịch > 1 mm); lệch lớn nhất {_ls['worst_rot']:.2f}°") if _cul else
+                           f"không xương nào pop; lệch xoay lớn nhất {_ls['worst_rot']:.2f}°, dịch lớn nhất {_ls['worst_loc'] * 1000:.1f} mm")
+            _kink_worst = _ls['kink'][0] if _ls['kink'] else None
+            _cul = _ls.get('culprit_kink')
+            R.grade('GEN_A_loop_kink', G, 'Khựng dạng kink ở điểm nối (blender-skills)',
+                    _ls['worst_jerk'], 0.5, 5.0, '{:.2f}°', clip=name,
+                    detail=(f"Thủ phạm (xương nông nhất): {_cul[0]} (jerk {_cul[1]:.2f}°/bước); "
+                            f"{len(_ls['kink'])} xương kink; jerk lớn nhất {_ls['worst_jerk']:.2f}°/bước") if _cul else
+                           f"không xương nào kink; jerk lớn nhất {_ls['worst_jerk']:.2f}°/bước")
+            _dip_worst = _ls['dip'][0] if _ls['dip'] else None
+            _cul = _ls.get('culprit_dip')
+            R.grade('GEN_A_loop_dip', G, 'Khựng dạng dip ở điểm nối (blender-skills)',
+                    _ls['worst_drop'], 0.5, 5.0, '{:.2f}°', clip=name,
+                    detail=(f"Thủ phạm (xương nông nhất): {_cul[0]} (tụt {_cul[1]:.2f}°/bước); "
+                            f"{len(_ls['dip'])} xương dip; tụt lớn nhất {_ls['worst_drop']:.2f}°/bước") if _cul else
+                           f"không xương nào dip; tụt tốc độ lớn nhất {_ls['worst_drop']:.2f}°/bước")
+
         R.clips.append(clip)
         for k_ in ('gap', 'strain', 'flip'):
             worst_frames.append((worst[k_][0] / TH[{'gap': 'seam_gap_fail', 'strain': 'strain_area_fail', 'flip': 'flip_area_fail'}[k_]],
@@ -1963,7 +3852,7 @@ TH_L = dict(rest_sym_warn=10, rest_sym_fail=30,          # lech guong nghi (mm)
             knee_asym_warn=15, knee_asym_fail=25,        # chenh goi max L/R (do)
             slide_warn=0.03, slide_fail=0.08,            # truot/bent / H (khong tinh Walk/Run/Jump)
             slide_asym_warn=0.05, slide_asym_fail=0.10,  # chenh truot L/R / H
-            ankle_sink_warn=0.010, ankle_sink_fail=0.020,  # mat ca ha duoi nghi (m)
+            ankle_sink_warn=0.010, ankle_sink_fail=0.025,  # mat ca ha duoi nghi (m) — THỐNG NHẤT với toe_sink (ext2): 1 ngưỡng chạm đất duy nhất 10/25 mm cho cả ngón chân và mắt cá (trước đây ankle 10/20 mm, toe 10/25 mm rải rác)
             lift_asym_warn=0.05, lift_asym_fail=0.10,    # chenh nhac chan Walk/Run (m)
             toe_sink_warn=0.010, toe_sink_fail=0.025,     # ngon chim duoi dat (m)
             ankle_twist_warn=25, ankle_twist_fail=45,     # bien do xoan co chan (do)
@@ -1975,6 +3864,7 @@ TH_W = dict(stride_lo=0.15, stride_hi=0.60,              # sai chan / H (qua nga
             hipbob_warn=0.05, hipbob_fail=0.10,           # hong bob / H
             slide_loco_warn=0.20, slide_loco_fail=0.40,   # truot Walk/Run / H (tai cho)
             float_warn=0.05, float_fail=0.20,             # ti le ca 2 chan bay luc Walk
+            float_run_warn=0.50, float_run_fail=0.70,     # ti le ca 2 chan bay luc Run (ext2: pha bay binh thuong cua chay 30-45% — tru pha bay, vuot 50% WARN, 70% FAIL)
             contact_warn=0.50, contact_fail=0.40)          # ti le cham dat Walk (thap = xau)
 TH_D = dict(shin_twist_warn=25, shin_twist_fail=45,
             knee_flex_warn=1.0, knee_flex_fail=1.3,       # goi gap max / 140 do
@@ -2203,6 +4093,15 @@ def check_gait(glb, sm, rig, R, roles, seg, dom, ctype='biped'):
                  'WARN' if sd['planted_pct'] / 100 >= TH_W['contact_fail'] else 'FAIL'
             R.add(f'W.contact_walk_{s}', G, f'Chân {s} chạm đất lúc Walk', st, f"{sd['planted_pct']:.0f}%",
                   'Tỉ lệ frame mắt cá ≤ nghỉ + 1%H', clip='Walk')
+    if 'Run' in loco:
+        # ext2: lơ lửng khi chạy — pha bay bình thường của chạy chiếm ~30–45% chu kỳ
+        # nên KHÔNG tính pha bay là lơ lửng: trừ 45% rồi mới chấm (WARN > 50%, FAIL > 70%
+        # trên tỉ lệ cả 2 chân cùng bay).
+        cd = loco['Run']; L, Rr = cd['sides']['L'], cd['sides']['R']
+        both_air = float((~L['planted'] & ~Rr['planted']).mean())
+        st = 'FAIL' if both_air > TH_W['float_run_fail'] else 'WARN' if both_air > TH_W['float_run_warn'] else 'PASS'
+        R.add('W.float_run', G, 'Tỉ lệ cả 2 chân cùng bay lúc Run', st, f'{both_air:.0%}',
+              f'Pha bay bình thường 30–45% đã trừ (ngưỡng WARN 50% / FAIL 70%); vượt là lơ lửng — nhân vật bay thay vì chạy', clip='Run')
 
 
 def check_deform(glb, sm, rig, R, roles, seg, dom, ctype='biped'):
@@ -2509,6 +4408,11 @@ def check_perf(glb, sm, rig, R):
     prims = sum(len(m['primitives']) for m in g['meshes'])
     R.grade('P.drawcalls', G, 'Draw call (primitive)', prims, 4, 16, '{:.0f}')
     R.grade('P.materials', G, 'Số material', len(g.get('materials', [])), 3, 8, '{:.0f}')
+    # --- axis-foundry: số đỉnh hợp lý khi xuất ---
+    nverts = len(sm.P)
+    R.add('GEN_P_vertex_count', G, 'Số đỉnh hợp lý khi xuất (axis-foundry: 0 → FAIL, > 500.000 → WARN)',
+          'FAIL' if nverts == 0 else 'WARN' if nverts > 500_000 else 'PASS', f'{nverts:,}',
+          'Mobile/VR < 100k đỉnh, desktop ~300k — trên 500k có thể giật trên GPU phổ thông')
     mem = 0; npot = []; tex_ok = True
     try:
         from PIL import Image
@@ -2854,6 +4758,49 @@ TH_E = dict(dup_verts_pct_warn=0.30, dup_verts_pct_fail=0.50,   # ti le dinh tru
             uv_overlap_warn=100, uv_overlap_fail=500,
             aspect_pct_warn=0.01, aspect_pct_fail=0.03,        # ti le tris aspect > 20
             texel_ratio_warn=2.0, texel_ratio_fail=4.0)       # ti le texel max/min giua cac prim
+
+# --- Ngưỡng nhóm N/O/J/B (đợt 2 — phân tích.html expand2). Hiệu chuẩn bằng probe
+# trên 2 file mẫu fix4 + LHS (xem .phantich-build/expand2/probe_nojb.py,
+# probe_load.py). Ngưỡng tốc độ góc = bước nhảy 15°/25°/frame @30fps như V.pop.
+TH_N = dict(speed_warn=450, speed_fail=750,              # toc do goc khop lon nhat (do/giay)
+            footspeed_warn=2500, footspeed_fail=5000,    # toc do ban chan lon nhat (mm/s)
+            accel_warn=15000, accel_fail=30000,          # gia toc goc lon nhat (do/s^2)
+            jerk_warn=500000, jerk_fail=1000000,         # jerk goc lon nhat (do/s^3)
+            knee_asym_warn=15, knee_asym_fail=30,        # chenh bien do goi L/R o clip Walk/Run (do)
+            cadence_dev_warn=20, cadence_dev_fail=50,    # lech nhip khoi dai chuan (buoc/phut)
+            rootstep_warn=0.10, rootstep_fail=0.30,      # ti le frame ca 2 chan planted ma Hips van troi
+            handspeed_asym_warn=0.30, handspeed_asym_fail=0.60,  # chenh toc do tay L/R (ti le)
+            hips_accel_warn=30, hips_accel_fail=60)      # gia toc Hips lon nhat (m/s^2)
+TH_O = dict(knee_rest_warn=10, knee_rest_fail=25,        # goi gap san luc nghi (do)
+            elbow_rest_warn=15, elbow_rest_fail=30,      # khuyu gap san luc nghi (do)
+            spine_rest_warn=12, spine_rest_fail=20,      # cot song nghieng luc nghi (do)
+            head_rest_warn=10, head_rest_fail=20,        # dau nghieng luc nghi (do)
+            shoulder_hip_warn=20, shoulder_hip_fail=50,  # vai/hong lech cao do 2 ben (mm)
+            arm_mirror_warn=30, arm_mirror_fail=60,      # tay doi xung luc nghi (mm)
+            balance_warn=50, balance_fail=100,           # trong tam lech khoi doan 2 ban chan, clip dung yen (mm)
+            spine_bend_warn=30, spine_bend_fail=50,      # cot song cong trong clip (do)
+            shoulder_tilt_warn=50, shoulder_tilt_fail=100)  # vai lech cao do trong clip (mm)
+# Tải trọng — công thức đơn giản có cơ sở (ghi rõ trong docs/PHAN-TICH.md):
+# tải mỗi chân ≈ tỉ lệ nghịch khoảng cách trọng tâm (Hips XZ) tới bàn chân đó
+# (trọng tâm càng gần chân nào thì chân đó chịu càng nhiều):
+#   share_L = d_R / (d_L + d_R)  (d = khoảng cách ngang trọng tâm–bàn chân).
+# Chỉ số tải khớp = share_chân × sin(góc gập khớp) (gập càng sâu + tải càng
+# nhiều = khớp chịu càng lớn). Sốc đáp ≈ gia tốc dọc Hips khi chân vừa chạm đất.
+TH_J = dict(split_warn=30, split_fail=50,                # chenh tai 2 chan luc ca 2 chan cham dat (diem %)
+            loadmax_warn=70, loadmax_fail=85,            # chan chiu tai nhieu nhat (%)
+            knee_idx_warn=0.5, knee_idx_fail=0.75,       # chi so tai goi = share x sin(goc gap goi)
+            deep_warn=1.0, deep_fail=3.0,                # giu goi >90 do + planted (giay)
+            shock_warn=20, shock_fail=40,                # soc dap: gia toc doc Hips khi dap (m/s^2)
+            com_out_warn=0.15, com_out_fail=0.25,         # trong tam lech khoi giua 2 chan (/H)
+            shift_warn=200, shift_fail=400,              # toc do chuyen tai L<->R (%/giay)
+            dsupport_warn=0.50, dsupport_fail=0.10)      # ti le frame ca 2 chan cham dat o clip dung yen (thap=xau)
+TH_B = dict(loop_feet_warn=50, loop_feet_fail=150,       # ban chan dau-cuoi lech o clip loop (mm)
+            jump_warn=1500, jump_fail=3000,              # toc do khop trong 0,2 s dau/cuoi clip (mm/s)
+            idle_bob_warn=10, idle_bob_fail=5,           # Hips bob clip Idle (mm, thap=xau)
+            dup_warn=20, dup_fail=5,                     # gap tu the dau cap clip trung (mm, thap=xau)
+            speed_warn=8000, speed_fail=15000,           # toc do tuyen tinh tay/chan lon nhat (mm/s)
+            static_warn=50, static_fail=20,              # di chuyen khop lon nhat o clip tinh (mm, thap=xau)
+            short_warn=1, short_fail=2)                  # so clip qua ngan (<0,5 s)
 
 _SPIN_RE = re.compile(r'spin|xoay|toan|phong|kick|cuoc|tornado|quay|whirl', re.I)
 
@@ -3271,6 +5218,8 @@ def _secondary_samples(glb, rig, roles):
     for an in glb.g.get('animations', []):
         name = an.get('name') or 'anim'; dur = rig.duration(an)
         n = max(2, int(round(dur * 30)) + 1)
+        # ext2: hệ số chuẩn hoá jitter theo bước key của clip này (1 lần/clip).
+        jk = rc.jitter_key_factor(rc.key_dt_median(glb, an))
         pos = {k: [] for k in range(len(rig.joints))}
         arm_ang = {s: [] for s in ('L', 'R')}
         hips_y = []; chest_y = []
@@ -3296,7 +5245,9 @@ def _secondary_samples(glb, rig, roles):
             if len(p) < 3:
                 return 0.0, 0.0
             d2 = np.linalg.norm(p[2:] - 2 * p[1:-1] + p[:-2], axis=1)
-            return float(np.sqrt((d2 ** 2).mean()) * 1000), float(d2.max() * 1000)
+            # ext2: chuẩn hoá jitter theo bước key (jk tính 1 lần/clip) —
+            # clip giảm key thưa không bị báo rung giả chỉ vì key thưa.
+            return float(np.sqrt((d2 ** 2).mean()) * 1000) * jk, float(d2.max() * 1000) * jk
 
         def overshoot(s):
             hk = roles.get(f'hand_{s}'); uk = roles.get(f'upperarm_{s}')
@@ -3469,7 +5420,521 @@ def check_retarget(glb, sm, rig, R, roles, seg, dom, ctype='biped'):
                                  (['ngón tay'] if not fingers else [])]) or 'đủ điều kiện retarget Mixamo/CMU')
 
 
-def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None):
+# ----------------------------------------------------------------------------
+# NHÓM MỚI ĐỢT 2: N chuyển động · O tư thế · J tải trọng · B hoạt ảnh mở rộng.
+# Ngưỡng hiệu chuẩn bằng probe trên 2 file mẫu fix4 + LHS
+# (.phantich-build/expand2/probe_nojb.py, probe_load.py). Các nhóm dùng chung
+# 1 lần mẫu @30fps (_motion_samples, cache theo id(glb); run() xóa cache mỗi
+# file) + _leg_samples (15fps) như các nhóm L/W/U/Z.
+# ----------------------------------------------------------------------------
+_MOTION_CACHE = {}
+
+
+def _motion_samples(glb, rig, roles, fps=30):
+    """Mẫu @fps: góc từng khớp so với nghỉ + vị trí world từng khớp, theo clip.
+    Trả {tên_clip: {dur, n, fps, angs: {k: np.array(deg)}, pos: {k: np.array(n,3)}}}.
+    Cache theo id(glb) để 4 nhóm N/O/J/B dùng chung 1 lần mẫu."""
+    key = (id(glb), fps)
+    if key in _MOTION_CACHE:
+        return _MOTION_CACHE[key]
+    rest_q = {k: np.array(glb.g['nodes'][j].get('rotation', [0, 0, 0, 1]), float)
+              for k, j in enumerate(rig.joints)}
+    out = {}
+    for an in glb.g.get('animations', []):
+        name = an.get('name') or 'anim'; dur = rig.duration(an)
+        n = max(2, int(round(dur * fps)) + 1)
+        angs = {k: [] for k in range(len(rig.joints))}
+        pos = {k: [] for k in range(len(rig.joints))}
+        for t in np.linspace(0, dur, n):
+            ov = rig.sample(an, t)
+            Wm = joint_world(rig, ov)
+            for k, j in enumerate(rig.joints):
+                q = np.array(ov.get(j, {}).get('rotation', rest_q[k]), float)
+                angs[k].append(qangle(q, rest_q[k]))
+                pos[k].append(Wm[k][:3, 3].copy())
+        out[name] = dict(dur=dur, n=n, fps=fps,
+                         angs={k: np.array(v) for k, v in angs.items()},
+                         pos={k: np.array(v) for k, v in pos.items()})
+    _MOTION_CACHE[key] = out
+    return out
+
+
+def _seg_dist_mm(p, a, b):
+    """Khoảng cách (mm) từ điểm p tới đoạn thẳng a–b (mặt phẳng XZ)."""
+    ab = b - a
+    t = float(np.clip(np.dot(p - a, ab) / (np.dot(ab, ab) + 1e-12), 0, 1))
+    return float(np.linalg.norm(p - (a + t * ab)) * 1000)
+
+
+def _angle3(P, a, b, c):
+    """Góc (độ) tại b của 3 điểm a–b–c (vị trí world)."""
+    v1 = P[a] - P[b]; v2 = P[c] - P[b]
+    return math.degrees(math.acos(float(np.clip(np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2) + 1e-12), -1, 1))))
+
+
+def check_motion_dyn(glb, sm, rig, R, roles, seg, dom, ctype='biped'):
+    """Nhóm N — Chuyển động: tốc độ/gia tốc/jerk khớp, đối xứng chuyển động,
+    nhịp/bước, root motion có khớp bước chân không."""
+    G = 'N'; Hh = sm.height
+    try:
+        ms = _motion_samples(glb, rig, roles)
+        ls = rc._leg_samples(glb)
+    except Exception as e:
+        R.add('N.error', G, 'Đo chuyển động (motion_samples)', 'INFO', 'không đo được', str(e))
+        return
+    if not ms:
+        R.add('N.na', G, 'Chuyển động', 'INFO', 'không có clip', 'File không có animation để đo')
+        return
+    fps = 30
+    spd_m = acc_m = jerk_m = 0.0; spd_nm = ''
+    for name, d in ms.items():
+        for k, a in d['angs'].items():
+            if len(a) < 2:
+                continue
+            d1 = np.abs(np.diff(a)) * fps
+            if len(d1) and float(d1.max()) > spd_m:
+                spd_m, spd_nm = float(d1.max()), f'{rig.names[k]}@{name}'
+            if len(a) >= 3:
+                d2 = np.abs(np.diff(d1)) * fps
+                if len(d2):
+                    acc_m = max(acc_m, float(d2.max()))
+                if len(a) >= 4:
+                    d3 = np.abs(np.diff(d2)) * fps
+                    if len(d3):
+                        jerk_m = max(jerk_m, float(d3.max()))
+    R.grade('N.joint_speed_max', G, 'Tốc độ góc khớp lớn nhất (độ/giây)', spd_m,
+            TH_N['speed_warn'], TH_N['speed_fail'], '{:.0f}°/s',
+            detail=f'{spd_nm} — ngưỡng = bước nhảy 15°/25°/frame @30fps (như V.pop)')
+    # tốc độ tuyến tính tay/chân + gia tốc Hips
+    foot_spd = 0.0; hand_spd = {'L': 0.0, 'R': 0.0}; hips_acc = 0.0; human_spd = 0.0
+    hips_k = roles.get('hips')
+    for name, d in ms.items():
+        for s in ('L', 'R'):
+            for role, store in ((f'foot_{s}', None), (f'hand_{s}', hand_spd)):
+                k = roles.get(role)
+                if k is None or len(d['pos'][k]) < 2:
+                    continue
+                v = np.linalg.norm(np.diff(d['pos'][k], axis=0), axis=1) * fps * 1000
+                if len(v):
+                    m = float(v.max())
+                    if role.startswith('foot'):
+                        foot_spd = max(foot_spd, m)
+                    else:
+                        hand_spd[s] = max(hand_spd[s], m)
+                    human_spd = max(human_spd, m)
+        if hips_k is not None and len(d['pos'][hips_k]) >= 3:
+            p = d['pos'][hips_k]
+            a2 = np.linalg.norm(p[2:] - 2 * p[1:-1] + p[:-2], axis=1) * fps * fps
+            if len(a2):
+                hips_acc = max(hips_acc, float(a2.max()))
+    R.grade('N.foot_speed_max', G, 'Tốc độ bàn chân lớn nhất (mm/giây)', foot_spd,
+            TH_N['footspeed_warn'], TH_N['footspeed_fail'], '{:.0f} mm/s',
+            detail='Bàn chân chạy nhanh hơn thân = bước chân không khớp tốc độ thân')
+    R.grade('N.joint_accel_max', G, 'Gia tốc góc khớp lớn nhất (độ/giây²)', acc_m,
+            TH_N['accel_warn'], TH_N['accel_fail'], '{:.0f}°/s²',
+            detail='Gia tốc = |Δtốc độ góc| × 30 — khớp tăng tốc đột ngột')
+    R.grade('N.joint_jerk_max', G, 'Jerk góc lớn nhất (độ/giây³)', jerk_m,
+            TH_N['jerk_warn'], TH_N['jerk_fail'], '{:.0f}°/s³',
+            detail='Jerk = |Δgia tốc| × 30 — gia tốc đổi chiều liên tiếp trong vài frame')
+    R.grade('N.hips_accel', G, 'Gia tốc Hips lớn nhất (m/giây²)', hips_acc,
+            TH_N['hips_accel_warn'], TH_N['hips_accel_fail'], '{:.1f} m/s²',
+            detail='Gia tốc hông từ hiệu cấp 2 vị trí Hips @30fps')
+    # đối xứng chuyển động: biên độ gối L/R ở clip Walk/Run + tốc độ tay L/R
+    loco = re.compile(r'walk|run|jog|sprint', re.I)
+    kasym = 0.0; kname = ''
+    for n, cd in ls['clips'].items():
+        if not loco.search(n) or 'L' not in cd['sides'] or 'R' not in cd['sides']:
+            continue
+        d = abs(cd['sides']['L']['th_range'] - cd['sides']['R']['th_range'])
+        if d > kasym:
+            kasym, kname = d, n
+    R.grade('N.knee_range_asym', G, 'Chênh biên độ gối L/R lớn nhất lúc Walk/Run (độ)', kasym,
+            TH_N['knee_asym_warn'], TH_N['knee_asym_fail'], '{:.1f}°', clip=kname,
+            detail=f'clip {kname} — chỉ đo clip di chuyển (clip đá/xoay lệch 1 chân là cố ý)')
+    hm = max(hand_spd['L'], hand_spd['R'])
+    hasym = abs(hand_spd['L'] - hand_spd['R']) / hm if hm > 1e-9 else 0.0
+    R.grade('N.hand_speed_asym', G, 'Chênh tốc độ tay L/R lớn nhất (tỉ lệ)', hasym,
+            TH_N['handspeed_asym_warn'], TH_N['handspeed_asym_fail'], '{:.0%}',
+            detail=f"tay L {hand_spd['L']:.0f} mm/s, tay R {hand_spd['R']:.0f} mm/s — 1 tay vung mạnh, 1 tay đơ")
+    # nhịp: chỉ clip di chuyển dài >= 1,5 s (clip ngắn 1 s chỉ bắt được 1 bước -> nhịp ảo)
+    cad_dev = 0.0; cad_nm = ''
+    fwd = ls['rest']['fwd0'][[0, 2]]
+    for n, cd in ls['clips'].items():
+        if not loco.search(n) or cd['dur'] < 1.5:
+            continue
+        steps = sum(rc._step_peaks(cd['sides'][s]['foot'][:, [0, 2]] @ fwd) for s in cd['sides'])
+        cad = steps / cd['dur'] * 60 if cd['dur'] > 0 else 0.0
+        lo, hi = (90, 130) if re.search(r'walk', n, re.I) else (150, 190)
+        dev = 0.0 if lo <= cad <= hi else min(abs(cad - lo), abs(cad - hi))
+        if dev > cad_dev:
+            cad_dev, cad_nm = dev, f'{n} ({cad:.0f} bước/phút, chuẩn {lo}–{hi})'
+    if cad_nm:
+        R.grade('N.cadence_dev', G, 'Lệch nhịp lớn nhất so với dải chuẩn (bước/phút)', cad_dev,
+                TH_N['cadence_dev_warn'], TH_N['cadence_dev_fail'], '{:.0f}/ph', clip=cad_nm,
+                detail=cad_nm + ' — Walk chuẩn 90–130, Run chuẩn 150–190 bước/phút')
+    else:
+        R.add('N.cadence_na', G, 'Nhịp/bước (cadence)', 'INFO', 'không đo được',
+              'Không có clip di chuyển dài ≥ 1,5 s để đếm nhịp')
+    # root motion vs bước chân: Hips trôi trong khi cả 2 chân đang chạm đất
+    bad = 0; tot = 0
+    for n, cd in ls['clips'].items():
+        if 'L' not in cd['sides'] or 'R' not in cd['sides']:
+            continue
+        both = cd['sides']['L']['planted'] & cd['sides']['R']['planted']
+        hv = np.linalg.norm(np.diff(cd['hips_xz'], axis=0), axis=1) * 15 if len(cd['hips_xz']) > 1 else np.array([0.0])
+        bad += int((both[:-1] & (hv > 0.05 * Hh)).sum()); tot += int(both.sum())
+    R.grade('N.root_vs_step', G, 'Tỉ lệ frame cả 2 chân chạm đất mà Hips vẫn trôi >5%H/giây',
+            bad / tot if tot else 0.0, TH_N['rootstep_warn'], TH_N['rootstep_fail'], '{:.0%}',
+            detail=f'{bad}/{tot} frame — root motion không khớp bước chân, nhân vật trượt')
+
+
+def check_posture(glb, sm, rig, R, roles, seg, dom, ctype='biped'):
+    """Nhóm O — Tư thế: nghỉ có trung tính không, từng clip có cân bằng không,
+    cột sống cong quá mức, vai/hông lệch, đầu nghiêng, tay/chân đối xứng lúc nghỉ."""
+    G = 'O'; Hh = sm.height
+    try:
+        ms = _motion_samples(glb, rig, roles)
+        ls = rc._leg_samples(glb)
+    except Exception as e:
+        R.add('O.error', G, 'Đo tư thế (motion_samples)', 'INFO', 'không đo được', str(e))
+        return
+    W0 = joint_world(rig, {})
+    P0 = {k: W0[k][:3, 3].copy() for k in range(len(rig.joints))}
+    hips_k = roles.get('hips')
+    rest = ls['rest']
+    # gối/khuỷu gập sẵn lúc nghỉ
+    knee_rest = max((abs(rest['th0'].get(s, 0.0)) for s in ('L', 'R')), default=0.0)
+    R.grade('O.rest_knee', G, 'Gối gập sẵn lúc nghỉ lớn nhất (độ)', knee_rest,
+            TH_O['knee_rest_warn'], TH_O['knee_rest_fail'], '{:.1f}°',
+            detail='Góc gập gối ở rest pose (0° = duỗi thẳng) — gối phải file Lệnh Hồ Sung gốc từng gập sẵn 71°')
+    elbow_rest = 0.0; ename = ''
+    for s in ('L', 'R'):
+        if f'upperarm_{s}' in roles and f'lowerarm_{s}' in roles and f'hand_{s}' in roles:
+            f = 180 - _angle3(P0, roles[f'upperarm_{s}'], roles[f'lowerarm_{s}'], roles[f'hand_{s}'])
+            if f > elbow_rest:
+                elbow_rest, ename = f, s
+    R.grade('O.rest_elbow', G, 'Khuỷu gập sẵn lúc nghỉ lớn nhất (độ)', elbow_rest,
+            TH_O['elbow_rest_warn'], TH_O['elbow_rest_fail'], '{:.1f}°',
+            detail=f'bên {ename} — khuỷu nghỉ buông thẳng tự nhiên thì ≈ 0–10°')
+    # cột sống + đầu nghiêng lúc nghỉ (so với thẳng đứng +Y)
+    def lean(a, b):
+        v = P0[b] - P0[a]
+        return math.degrees(math.acos(float(np.clip(v[1] / (np.linalg.norm(v) + 1e-12), -1, 1))))
+    spine_rest = lean(hips_k, roles['chest']) if hips_k is not None and 'chest' in roles else 0.0
+    R.grade('O.rest_spine', G, 'Cột sống nghiêng lúc nghỉ (độ)', spine_rest,
+            TH_O['spine_rest_warn'], TH_O['spine_rest_fail'], '{:.1f}°',
+            detail='Góc Hips→Chest so với thẳng đứng ở rest pose')
+    head_rest = lean(roles['neck'], roles['head']) if 'neck' in roles and 'head' in roles else 0.0
+    R.grade('O.rest_head', G, 'Đầu nghiêng lúc nghỉ (độ)', head_rest,
+            TH_O['head_rest_warn'], TH_O['head_rest_fail'], '{:.1f}°',
+            detail='Góc Neck→Head so với thẳng đứng ở rest pose')
+    # vai/hông lệch cao độ 2 bên lúc nghỉ
+    sh_hip = 0.0; shname = ''
+    for a, b, nm in (('shoulder_L', 'shoulder_R', 'vai'), ('upperleg_L', 'upperleg_R', 'hông')):
+        if a in roles and b in roles:
+            d = abs(float(P0[roles[a]][1] - P0[roles[b]][1])) * 1000
+            if d > sh_hip:
+                sh_hip, shname = d, nm
+    R.grade('O.rest_shoulder_hip', G, 'Vai/hông lệch cao độ 2 bên lúc nghỉ lớn nhất (mm)', sh_hip,
+            TH_O['shoulder_hip_warn'], TH_O['shoulder_hip_fail'], '{:.1f} mm',
+            detail=shname + ' — khung xương nghỉ đã lệch thì mọi clip đều lệch theo')
+    # tay đối xứng lúc nghỉ (gương qua điểm giữa cặp xương)
+    arm_mirror = max((rest['mirror_mm'].get(k, 0.0) for k in ('upperarm', 'lowerarm', 'hand', 'shoulder')), default=0.0)
+    R.grade('O.rest_arm_sym', G, 'Tay trái/phải lệch gương lúc nghỉ lớn nhất (mm)', arm_mirror,
+            TH_O['arm_mirror_warn'], TH_O['arm_mirror_fail'], '{:.1f} mm',
+            detail='Gương qua điểm giữa 2 vai (như L.rest_sym nhưng chỉ tính tay)')
+    # cân bằng lúc nghỉ: trọng tâm (Hips XZ) tới đoạn nối 2 bàn chân
+    bal_rest = 0.0
+    if hips_k is not None and 'foot_L' in roles and 'foot_R' in roles:
+        bal_rest = _seg_dist_mm(P0[hips_k][[0, 2]], P0[roles['foot_L']][[0, 2]], P0[roles['foot_R']][[0, 2]])
+    R.grade('O.balance_rest', G, 'Trọng tâm lúc nghỉ lệch khỏi đoạn 2 bàn chân (mm)', bal_rest,
+            TH_O['balance_warn'], TH_O['balance_fail'], '{:.0f} mm',
+            detail='Khoảng cách Hips XZ tới đoạn nối 2 bàn chân ở rest pose (0 = đúng giữa)')
+    # cân bằng từng clip đứng yên (Idle/đứng/thở): chỉ đo clip đứng yên — lúc
+    # chạy/đá/xoay trọng tâm ngoài đoạn chân là bình thường (có lúc bay, lunge)
+    bal_max = 0.0; bname = ''
+    for n, cd in ls['clips'].items():
+        if not re.search(r'idle|stand|breath', n, re.I):
+            continue
+        if 'L' not in cd['sides'] or 'R' not in cd['sides']:
+            continue
+        for i in range(len(cd['hips_xz'])):
+            d = _seg_dist_mm(cd['hips_xz'][i], cd['sides']['L']['foot'][i][[0, 2]], cd['sides']['R']['foot'][i][[0, 2]])
+            if d > bal_max:
+                bal_max, bname = d, n
+    if bname:
+        R.grade('O.balance_clip', G, 'Trọng tâm lệch khỏi đoạn 2 bàn chân lớn nhất ở clip đứng yên (mm)', bal_max,
+                TH_O['balance_warn'], TH_O['balance_fail'], '{:.0f} mm', clip=bname,
+                detail=f'clip {bname} — chỉ đo clip Idle/đứng/thở; clip chạy/đá/xoay lệch trọng tâm là cố ý nên không tính')
+    else:
+        R.add('O.balance_na', G, 'Cân bằng từng clip', 'INFO', 'không có clip đứng yên',
+              'Mọi clip đều là clip di chuyển nên không đo cân bằng tĩnh')
+    # cột sống cong + vai lệch trong clip
+    spine_max = 0.0; tilt_max = 0.0; sname = ''
+    for name, d in ms.items():
+        if isinstance(name, str) and name.startswith('__'):
+            continue
+        if hips_k is not None and 'spine' in roles and 'chest' in roles:
+            v1 = d['pos'][roles['spine']] - d['pos'][hips_k]
+            v2 = d['pos'][roles['chest']] - d['pos'][roles['spine']]
+            n1 = np.linalg.norm(v1, axis=1); n2 = np.linalg.norm(v2, axis=1)
+            cos = np.clip(np.einsum('ij,ij->i', v1, v2) / (n1 * n2 + 1e-12), -1, 1)
+            m = float(np.degrees(np.arccos(cos)).max()) if len(cos) else 0.0
+            if m > spine_max:
+                spine_max, sname = m, name
+        if 'shoulder_L' in roles and 'shoulder_R' in roles:
+            tilt_max = max(tilt_max, float(np.abs(d['pos'][roles['shoulder_L']][:, 1] - d['pos'][roles['shoulder_R']][:, 1]).max() * 1000))
+    R.grade('O.spine_bend', G, 'Cột sống cong quá mức lớn nhất trong clip (độ)', spine_max,
+            TH_O['spine_bend_warn'], TH_O['spine_bend_fail'], '{:.1f}°', clip=sname,
+            detail=f'clip {sname} — góc giữa đoạn Hips→Spine và Spine→Chest')
+    R.grade('O.shoulder_tilt', G, 'Vai lệch cao độ 2 bên lớn nhất trong clip (mm)', tilt_max,
+            TH_O['shoulder_tilt_warn'], TH_O['shoulder_tilt_fail'], '{:.0f} mm',
+            detail='Vai 2 bên phải gần ngang nhau trừ khi cố ý nghiêng (đòn đánh, né)')
+
+
+def check_load(glb, sm, rig, R, roles, seg, dom, ctype='biped'):
+    """Nhóm J — Tải trọng. Công thức đơn giản có cơ sở (xem TH_J):
+    share_chân = d_chân_kia / (d_L + d_R), d = khoảng cách ngang trọng tâm
+    (Hips XZ) tới bàn chân đó. Chỉ số tải khớp = share × sin(góc gập khớp).
+    Sốc đáp ≈ gia tốc dọc Hips khi chân vừa chạm đất."""
+    G = 'J'; Hh = sm.height
+    try:
+        ls = rc._leg_samples(glb)
+    except Exception as e:
+        R.add('J.error', G, 'Đo tải trọng (leg_samples)', 'INFO', 'không đo được', str(e))
+        return
+    clips = ls['clips']
+    split_m = load_m = knee_m = 0.0; knee_nm = ''
+    hip_m = 0.0; hip_nm = ''
+    deep_m = 0.0; shock_m = 0.0; com_m = 0.0; shift_m = 0.0
+    ds_min = None; ds_name = ''
+    loco = re.compile(r'walk|run|jog|sprint|jump', re.I)
+    any_ds = False
+    for n, cd in clips.items():
+        if 'L' not in cd['sides'] or 'R' not in cd['sides']:
+            continue
+        both = cd['sides']['L']['planted'] & cd['sides']['R']['planted']
+        n_both = int(both.sum())
+        shares = []
+        for i in range(len(cd['hips_xz'])):
+            com = cd['hips_xz'][i]
+            dL = float(np.linalg.norm(com - cd['sides']['L']['foot'][i][[0, 2]]))
+            dR = float(np.linalg.norm(com - cd['sides']['R']['foot'][i][[0, 2]]))
+            tot = dL + dR
+            sL = dR / tot if tot > 1e-9 else 0.5
+            shares.append(sL)
+            if both[i]:
+                any_ds = True
+                split_m = max(split_m, abs(sL - (1 - sL)) * 100)
+                load_m = max(load_m, max(sL, 1 - sL) * 100)
+            for s, sh in (('L', sL), ('R', 1 - sL)):
+                th = cd['sides'][s]['th'][i] if len(cd['sides'][s]['th']) > i else 0.0
+                idx = sh * math.sin(math.radians(max(0.0, th)))
+                if idx > knee_m:
+                    knee_m, knee_nm = idx, f'gối {s}@{n}'
+                # gập hông ≈ góc giữa đùi và thẳng đứng xuống (proxy: không có chest ở 15fps)
+                hip_pos = cd['sides'][s]['hip'][i]; knee_pos = cd['sides'][s]['knee'][i]
+                thigh = knee_pos - hip_pos
+                nl = np.linalg.norm(thigh)
+                if nl > 1e-9:
+                    flex = math.degrees(math.acos(float(np.clip(-thigh[1] / nl, -1, 1))))
+                    hidx = sh * math.sin(math.radians(max(0.0, flex)))
+                    if hidx > hip_m:
+                        hip_m, hip_nm = hidx, f'hông {s}@{n}'
+            com_m = max(com_m, float(np.linalg.norm(com - (cd['sides']['L']['foot'][i][[0, 2]] + cd['sides']['R']['foot'][i][[0, 2]]) / 2)) / Hh)
+        shares = np.array(shares)
+        if len(shares) > 1:
+            shift_m = max(shift_m, float(np.abs(np.diff(shares)).max() * 15 * 100))
+        for s in ('L', 'R'):
+            th = cd['sides'][s]['th']; pl = cd['sides'][s]['planted']
+            run = 0
+            for i in range(len(th)):
+                if th[i] > 90 and pl[i]:
+                    run += 1
+                else:
+                    deep_m = max(deep_m, run / 15); run = 0
+            deep_m = max(deep_m, run / 15)
+        hy = cd['hips_y']
+        if len(hy) > 2:
+            acc = np.abs(np.diff(hy, 2)) * 15 * 15
+            for s in ('L', 'R'):
+                pl = cd['sides'][s]['planted']
+                land = np.where(pl[1:] & ~pl[:-1])[0]
+                for j in land:
+                    if j + 1 < len(acc):
+                        shock_m = max(shock_m, float(acc[j + 1]))
+        if re.search(r'idle|stand|breath', n, re.I):
+            frac = n_both / max(1, len(cd['hips_xz']))
+            if ds_min is None or frac < ds_min:
+                ds_min, ds_name = frac, n
+    if any_ds:
+        R.grade('J.load_split', G, 'Chênh tải 2 chân lớn nhất lúc cả 2 chân chạm đất (điểm %)', split_m,
+                TH_J['split_warn'], TH_J['split_fail'], '{:.0f} pp',
+                detail='share_L = d_R/(d_L+d_R) — trọng tâm càng gần chân nào thì chân đó chịu càng nhiều')
+        R.grade('J.load_leg_max', G, 'Chân chịu tải lớn nhất lúc cả 2 chân chạm đất (%)', load_m,
+                TH_J['loadmax_warn'], TH_J['loadmax_fail'], '{:.0f}%',
+                detail='100% = toàn bộ trọng lượng dồn 1 chân trong lúc 2 chân đều chạm đất')
+    else:
+        R.add('J.load_na', G, 'Chia tải 2 chân', 'INFO', 'không có frame cả 2 chân chạm đất',
+              'Không đo được chia tải (xem J.double_support — chân lơ lửng)')
+    R.grade('J.knee_load', G, 'Chỉ số tải gối lớn nhất (share × sin(góc gập))', knee_m,
+            TH_J['knee_idx_warn'], TH_J['knee_idx_fail'], '{:.2f}',
+            detail=f'{knee_nm} — gập càng sâu + tải càng nhiều = gối chịu càng lớn')
+    jm, jnm = (knee_m, knee_nm) if knee_m >= hip_m else (hip_m, hip_nm)
+    R.grade('J.knee_joint_max', G, 'Khớp chịu tải lớn nhất', jm,
+            TH_J['knee_idx_warn'], TH_J['knee_idx_fail'], '{:.2f}',
+            detail=f'{jnm} — so gối (gập gối) với hông (gập hông, đùi vs thẳng đứng), lấy lớn nhất')
+    R.grade('J.deep_stance', G, 'Giữ tấn sâu (gối >90° + chân chạm đất) dài nhất (giây)', deep_m,
+            TH_J['deep_warn'], TH_J['deep_fail'], '{:.2f} s',
+            detail='Tấn sâu giữ lâu = gối chịu tải liên tục, mỏi/quá tải')
+    R.grade('J.land_shock', G, 'Sốc đáp lớn nhất (gia tốc dọc Hips khi chân vừa chạm đất, m/giây²)', shock_m,
+            TH_J['shock_warn'], TH_J['shock_fail'], '{:.1f} m/s²',
+            detail='Đáp cứng: Hips giảm tốc đột ngột khi chân chạm đất (g ≈ 9,8 m/s²)')
+    R.grade('J.com_out', G, 'Trọng tâm lệch khỏi điểm giữa 2 chân lớn nhất (/H)', com_m,
+            TH_J['com_out_warn'], TH_J['com_out_fail'], '{:.2f}',
+            detail='Trọng tâm càng xa giữa 2 chân thì thân càng đổ ra ngoài đế chân')
+    R.grade('J.load_shift', G, 'Tốc độ chuyển tải L↔R lớn nhất (%/giây)', shift_m,
+            TH_J['shift_warn'], TH_J['shift_fail'], '{:.0f} %/s',
+            detail='Tải đảo từ chân này sang chân kia quá nhanh = trọng tâm đảo đột ngột')
+    if ds_min is not None:
+        R.grade('J.double_support', G, 'Tỉ lệ frame cả 2 chân chạm đất thấp nhất ở clip đứng yên', ds_min,
+                TH_J['dsupport_warn'], TH_J['dsupport_fail'], '{:.0%}', clip=ds_name, higher_bad=False,
+                detail=f'clip {ds_name} — clip đứng yên mà chân không cùng chạm đất = chân lơ lửng (xem nhóm L)')
+    else:
+        R.add('J.double_support_na', G, 'Cả 2 chân chạm đất', 'INFO', 'không có clip đứng yên',
+              'Mọi clip đều là clip di chuyển nên không đo tỉ lệ double-support tĩnh')
+
+
+def check_anim_ext(glb, sm, rig, R, roles, seg, dom, ctype='biped'):
+    """Nhóm B — Hoạt ảnh mở rộng: khớp vòng lặp, mở đầu/kết thúc đột ngột,
+    Idle đứng im, clip trùng nhau, tốc độ khớp vượt mức người thật."""
+    G = 'B'; Hh = sm.height
+    try:
+        ms = _motion_samples(glb, rig, roles)
+        ls = rc._leg_samples(glb)
+    except Exception as e:
+        R.add('B.error', G, 'Đo hoạt ảnh mở rộng (motion_samples)', 'INFO', 'không đo được', str(e))
+        return
+    if not ms:
+        R.add('B.na', G, 'Hoạt ảnh mở rộng', 'INFO', 'không có clip', 'File không có animation để đo')
+        return
+    fps = 30
+    fl = roles.get('foot_L'); fr = roles.get('foot_R')
+    loop_m = 0.0; loop_nm = ''
+    start_m = 0.0; start_nm = ''; end_m = 0.0; end_nm = ''
+    travel_min = None; travel_nm = ''
+    for name, d in ms.items():
+        if isinstance(name, str) and name.startswith('__'):
+            continue
+        n = d['n']
+        k02 = min(n - 1, int(round(0.2 * fps)))
+        for k, p in d['pos'].items():
+            if len(p) < 2:
+                continue
+            if k02 > 0:
+                s0 = float(np.linalg.norm(p[k02] - p[0]) * 1000) / (k02 / fps)
+                e0 = float(np.linalg.norm(p[-1] - p[-1 - k02]) * 1000) / (k02 / fps)
+                if s0 > start_m:
+                    start_m, start_nm = s0, f'{rig.names[k]}@{name}'
+                if e0 > end_m:
+                    end_m, end_nm = e0, f'{rig.names[k]}@{name}'
+        if LOOP_RE.search(name) and fl is not None and fr is not None:
+            m = max(float(np.linalg.norm(d['pos'][fl][0] - d['pos'][fl][-1]) * 1000),
+                    float(np.linalg.norm(d['pos'][fr][0] - d['pos'][fr][-1]) * 1000))
+            if loop_nm == '' or m > loop_m:
+                loop_m, loop_nm = m, name
+        if not re.search(r'idle', name, re.I):
+            tr = 0.0
+            for k, p in d['pos'].items():
+                if len(p):
+                    tr = max(tr, float(np.linalg.norm(p.max(0) - p.min(0)) * 1000))
+            if travel_min is None or tr < travel_min:
+                travel_min, travel_nm = tr, name
+    if loop_nm:
+        R.grade('B.loop_feet', G, 'Bàn chân đầu–cuối lệch lớn nhất ở clip loop (mm)', loop_m,
+                TH_B['loop_feet_warn'], TH_B['loop_feet_fail'], '{:.0f} mm', clip=loop_nm,
+                detail=f'clip {loop_nm} — loop không khép: chạy lặp sẽ giật 1 cái mỗi vòng')
+    else:
+        R.add('B.loop_na', G, 'Khớp vòng lặp', 'INFO', 'không có clip loop',
+              'Không có clip tên loop/walk/run/idle để đo khớp vòng lặp')
+    R.grade('B.clip_start', G, 'Clip mở đầu đột ngột — tốc độ khớp lớn nhất trong 0,2 s đầu (mm/giây)', start_m,
+            TH_B['jump_warn'], TH_B['jump_fail'], '{:.0f} mm/s',
+            detail=start_nm + ' — bật clip lên là giật nếu khớp đã chạy nhanh ngay từ đầu')
+    R.grade('B.clip_end', G, 'Clip kết thúc đột ngột — tốc độ khớp lớn nhất trong 0,2 s cuối (mm/giây)', end_m,
+            TH_B['jump_warn'], TH_B['jump_fail'], '{:.0f} mm/s',
+            detail=end_nm + ' — dừng clip là giật nếu khớp vẫn chạy nhanh ở cuối')
+    # Idle đứng im: Hips bob
+    idle_bob = None; idle_nm = ''
+    for n, cd in ls['clips'].items():
+        if re.search(r'idle', n, re.I):
+            b = cd['hip_bob'] * 1000
+            if idle_bob is None or b < idle_bob:
+                idle_bob, idle_nm = b, n
+    if idle_bob is not None:
+        R.grade('B.idle_still', G, 'Idle đứng im — Hips bob (mm)', idle_bob,
+                TH_B['idle_bob_warn'], TH_B['idle_bob_fail'], '{:.1f} mm', clip=idle_nm, higher_bad=False,
+                detail=f'clip {idle_nm} — dưới 5 mm là đứng im như tượng, không phải idle thở')
+    else:
+        R.add('B.idle_na', G, 'Idle đứng im', 'INFO', 'không có clip Idle',
+              'Không có clip tên Idle để đo nhịp thở')
+    # clip trùng: tư thế đầu + cuối gần nhau VÀ thời lượng gần bằng nhau
+    starts = {}; ends = {}; durs = {}
+    for name, d in ms.items():
+        if isinstance(name, str) and name.startswith('__'):
+            continue
+        starts[name] = {k: p[0].copy() for k, p in d['pos'].items()}
+        ends[name] = {k: p[-1].copy() for k, p in d['pos'].items()}
+        durs[name] = d['dur']
+    names = list(starts)
+    dup_gap = None; dup_pair = ''; min_gap = None; min_pair = ''
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            a, b = names[i], names[j]
+            sg = max(float(np.linalg.norm(starts[a][k] - starts[b][k]) * 1000) for k in starts[a])
+            eg = max(float(np.linalg.norm(ends[a][k] - ends[b][k]) * 1000) for k in ends[a])
+            dur_ok = abs(durs[a] - durs[b]) / max(durs[a], durs[b]) < 0.2
+            if min_gap is None or sg < min_gap:
+                min_gap, min_pair = sg, f'{a} vs {b}'
+            if sg < 20 and eg < 20 and dur_ok:
+                if dup_gap is None or sg < dup_gap:
+                    dup_gap, dup_pair = sg, f'{a} vs {b}'
+    if dup_gap is not None:
+        R.grade('B.clip_dup', G, 'Clip trùng nhau — tư thế đầu lệch (mm)', dup_gap,
+                TH_B['dup_warn'], TH_B['dup_fail'], '{:.0f} mm', clip=dup_pair, higher_bad=False,
+                detail=f'{dup_pair} — tư thế đầu + cuối lệch < 20 mm và thời lượng gần bằng nhau: 1 clip thừa')
+    else:
+        R.add('B.clip_dup', G, 'Clip trùng nhau', 'PASS', f'{min_gap:.0f} mm' if min_gap is not None else 'không có',
+              f'Không có cặp clip trùng (cặp gần nhất: {min_pair} — lệch tư thế đầu {min_gap:.0f} mm hoặc khác thời lượng)')
+    human_spd = 0.0
+    for name, d in ms.items():
+        if isinstance(name, str) and name.startswith('__'):
+            continue
+        for s in ('L', 'R'):
+            for role in (f'foot_{s}', f'hand_{s}'):
+                k = roles.get(role)
+                if k is None or len(d['pos'][k]) < 2:
+                    continue
+                v = np.linalg.norm(np.diff(d['pos'][k], axis=0), axis=1) * fps * 1000
+                if len(v):
+                    human_spd = max(human_spd, float(v.max()))
+    R.grade('B.joint_speed_human', G, 'Tốc độ tuyến tính tay/chân lớn nhất (mm/giây)', human_spd,
+            TH_B['speed_warn'], TH_B['speed_fail'], '{:.0f} mm/s',
+            detail='Tay/chân người thật hiếm khi vượt 6.000 mm/s trong võ thuật — trên 10.000 là clip bị tua nhanh hoặc key lỗi')
+    if travel_min is not None:
+        R.grade('B.clip_static', G, 'Clip tĩnh — di chuyển khớp lớn nhất nhỏ nhất (mm)', travel_min,
+                TH_B['static_warn'], TH_B['static_fail'], '{:.0f} mm', clip=travel_nm, higher_bad=False,
+                detail=f'clip {travel_nm} (trừ Idle) — khớp di chuyển tối đa cả clip chỉ {travel_min:.0f} mm: clip gần như tĩnh')
+    n_short = sum(1 for an in glb.g.get('animations', []) if rig.duration(an) < 0.5)
+    R.grade('B.short_clips', G, 'Số clip quá ngắn (<0,5 giây)', n_short,
+            TH_B['short_warn'], TH_B['short_fail'], '{:.0f}',
+            detail='Clip ngắn hơn 0,5 s thường là bị cắt cụt khi xuất')
+    _MOTION_CACHE.pop((id(glb), 30), None)
+
+
+def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None, profile=None):
+    global PROFILE
+    PROFILE = profile
+    _MOTION_CACHE.clear()
     glb = rc.GLB(path); R = Report(path); R.ctype = ctype
     th, rom = scaled_thresholds(ctype)
     R.meta = dict(size=os.path.getsize(path), generator=glb.g.get('asset', {}).get('generator'),
@@ -3487,7 +5952,8 @@ def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None):
     rig = rc.Rig(glb); sm = rc.SkinMesh(glb)
     roles = map_roles(rig.names)
     R.meta.update(verts=len(sm.P), tris=len(sm.F), joints=len(rig.joints), height=round(sm.height, 4),
-                  animations=len(glb.g.get('animations', [])), roles={k: rig.names[v] for k, v in roles.items()})
+                  animations=len(glb.g.get('animations', [])), roles={k: rig.names[v] for k, v in roles.items()},
+                  profile=profile or 'default')
     check_geometry(glb, sm, rig, R, roles)
     seg, dom = check_rig(glb, sm, rig, R, roles)
     worst = check_animations(glb, sm, rig, R, roles, seg, dom, fps_mesh=fps, TH=th, ROM=rom)
@@ -3506,6 +5972,40 @@ def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None):
     check_arm_pen(glb, sm, rig, R, roles, seg, dom, ctype)
     check_leg_asym(glb, sm, rig, R, roles, seg, dom, ctype)
     check_mesh(glb, sm, rig, R, roles, seg, dom, ctype)
+    check_motion_dyn(glb, sm, rig, R, roles, seg, dom, ctype)
+    check_posture(glb, sm, rig, R, roles, seg, dom, ctype)
+    check_load(glb, sm, rig, R, roles, seg, dom, ctype)
+    check_anim_ext(glb, sm, rig, R, roles, seg, dom, ctype)
+    # --- Bộ test mở rộng ext/ext2/ext3 (cùng thư mục) — ĐIỂM TỔNG TÍNH CHUNG:
+    # score_new lấy trung bình có trọng số trên TẤT CẢ nhóm có mặt (gốc + ext/ext2;
+    # ext3 dùng chung nhóm gốc S/R/A/P/C). Thiếu file thì ghi INFO, không hỏng lần chạy.
+    if _EXT1_OK and _check_ext is not None:
+        try:
+            _check_ext(glb, sm, rig, R, roles, seg, dom)
+        except Exception as e:
+            R.add('X.ext1', 'X', 'Bộ test mở rộng ext1', 'INFO', 'lỗi khi chạy', str(e)[:200])
+    else:
+        R.add('X.ext1', 'X', 'Bộ test mở rộng ext1', 'INFO', 'không có file',
+              'Thiếu scripts/rigclaude_test_ext.py — nhóm S1/G1/U1/R1/A1/C1/P1 không chạy')
+    if _EXT2_OK and _check_ext2 is not None:
+        try:
+            _check_ext2(glb, sm, rig, R, roles, seg, dom)
+        except Exception as e:
+            R.add('X.ext2', 'X', 'Bộ test mở rộng ext2', 'INFO', 'lỗi khi chạy', str(e)[:200])
+    else:
+        R.add('X.ext2', 'X', 'Bộ test mở rộng ext2', 'INFO', 'không có file',
+              'Thiếu scripts/rigclaude_test_ext2.py — nhóm S2/G2/U2/R2/A2/P2/C2 không chạy')
+    if _EXT3_OK and _ext3 is not None:
+        try:
+            _ext3.check_struct3(glb, rig, R)
+            _ext3.check_rig3(glb, sm, rig, R, roles)
+            _ext3.check_anim3(glb, sm, rig, R, roles)
+            _ext3.check_perf3(glb, sm, rig, R, roles)
+        except Exception as e:
+            R.add('X.ext3', 'X', 'Bộ test mở rộng ext3 (file thật)', 'INFO', 'lỗi khi chạy', str(e)[:200])
+    else:
+        R.add('X.ext3', 'X', 'Bộ test mở rộng ext3 (file thật)', 'INFO', 'không có file',
+              'Thiếu scripts/rigclaude_test_ext3.py — 18 luật ext3 không chạy')
     if fbx_path:
         check_fbx(fbx_path, R)
     else:
@@ -3530,7 +6030,18 @@ GROUP_TITLES = {'S': 'Cấu trúc glTF', 'G': 'Hình học', 'R': 'Rig/skin', 'A
                 'U': 'Position/đơn vị (Hips ×100, lật ngược)', 'Q': 'Secondary motion (jitter/overshoot/lag)',
                 'K': 'Retarget readiness (phủ Mixamo/CMU)',
                 'Y': 'Tay xuyên thân khi xoay/đá', 'Z': 'Biến dạng chân trái (L/R)',
-                'E': 'Mesh (đỉnh/mặt/cạnh/UV/tự cắt)'}
+                'E': 'Mesh (đỉnh/mặt/cạnh/UV/tự cắt)',
+                'N': 'Chuyển động (tốc độ/gia tốc/jerk, nhịp, root motion)',
+                'O': 'Tư thế (nghỉ trung tính, cân bằng, cong cột sống)',
+                'J': 'Tải trọng (chia tải 2 chân, tải gối/hông, sốc đáp)',
+                'B': 'Hoạt ảnh mở rộng (loop, mở đầu/kết thúc, Idle, clip trùng)',
+                'S1': 'Cấu trúc mở rộng (ext1)', 'G1': 'Hình học mở rộng (ext1)',
+                'U1': 'UV mở rộng (ext1)', 'R1': 'Rig mở rộng (ext1)',
+                'A1': 'Animation mở rộng (ext1)', 'C1': 'Tương thích engine (ext1)',
+                'P1': 'Hiệu năng mở rộng (ext1)',
+                'S2': 'Định dạng file (ext2)', 'G2': 'Hình học (ext2)',
+                'U2': 'Texture (ext2)', 'R2': 'Rig (ext2)', 'A2': 'Animation (ext2)',
+                'P2': 'Hiệu năng (ext2)', 'C2': 'Nền tảng + prop-clearance (ext2)'}
 
 
 def print_report(R):
@@ -3538,7 +6049,7 @@ def print_report(R):
     sn = R.score_new()
     print(f'\n=== {os.path.basename(R.path)} — điểm cũ {s}/100 · điểm mới {sn}/100 · {f} FAIL · {w} WARN '
           f'(chỉ tính S/G/R/A/P) · loại {R.ctype}')
-    for grp in 'SGRAPTHFXLWDMVCUQKYZE':
+    for grp in ALL_GROUPS:
         its = [i for i in R.items if i['group'] == grp]
         if not its: continue
         title = GROUP_TITLES[grp]
@@ -3620,8 +6131,15 @@ def html_report(reports, path, thresholds=TH):
     names = {'S': 'Cấu trúc glTF', 'G': 'Hình học', 'R': 'Rig / skin', 'P': 'Hiệu năng',
              'T': 'Vết rách/khe hở (raycast)', 'H': 'Tay/chân', 'F': 'FBX', 'X': 'Auto Test Pro Gen',
              'L': 'Chân (gối/cổ chân/bàn chân)', 'W': 'Dáng đi/chuyển động', 'D': 'Biến dạng chi dưới',
-             'M': 'Tay (cổ tay/khuỷu/vai)', 'V': 'Interpolation/giật', 'C': 'Chuyển clip (pop)'}
-    for grp in 'SGRPTHFXLWDMVC':
+             'M': 'Tay (cổ tay/khuỷu/vai)', 'V': 'Interpolation/giật', 'C': 'Chuyển clip (pop)',
+             'U': 'Position/đơn vị (Hips ×100, lật ngược)', 'Q': 'Secondary motion (jitter/overshoot/lag)',
+             'K': 'Retarget readiness (phủ Mixamo/CMU)', 'Y': 'Tay xuyên thân khi xoay/đá',
+             'Z': 'Biến dạng chân trái (L/R)', 'E': 'Mesh (đỉnh/mặt/cạnh/UV/tự cắt)',
+             'N': 'Chuyển động (tốc độ/gia tốc/jerk, nhịp, root motion)',
+             'O': 'Tư thế (nghỉ trung tính, cân bằng, cong cột sống)',
+             'J': 'Tải trọng (chia tải 2 chân, tải gối/hông, sốc đáp)',
+             'B': 'Hoạt ảnh mở rộng (loop, mở đầu/kết thúc, Idle, clip trùng)'}
+    for grp in 'SGRPTHFXLWDMVCUQKYZENOJB':
         out.append(f'<h2>{names[grp]}</h2><div style="overflow:auto"><table><tr><th>Kiểm tra</th>' +
                    ''.join(f'<th>{esc(os.path.basename(R.path))}</th>' for R in reports) + '</tr>')
         ids = []
@@ -3668,17 +6186,30 @@ def html_report(reports, path, thresholds=TH):
             ('Texel tấm che', 'sqrt(diện tích UV tấm che × W×H texture) — cạnh texel', None),
             ('Xoắn cổ tay', 'góc xoay local của Hand so với tư thế nghỉ (độ)', None),
             ('Khuỷu/gối gập ngược (H)', 'góc gập ngược lớn nhất mọi clip (độ)', None),
-            ('Mắt cá Walk (khoảng đạt lo–hi, m)', 'độ cao mắt cá thấp nhất; ngoài khoảng = WARN, >0,15 m = FAIL', None)]
+            ('Mắt cá Walk (khoảng đạt lo–hi, m)', 'độ cao mắt cá thấp nhất; ngoài khoảng = WARN, >0,15 m = FAIL', None),
+            ('Tốc độ góc khớp (N)', 'max |Δgóc khớp| × 30 fps (độ/giây) — ngưỡng = 15°/25°/frame như V.pop', None),
+            ('Jerk góc (N)', 'max |Δgia tốc góc| × 30 (độ/giây³)', None),
+            ('Chia tải 2 chân (J)', 'share_L = d_R/(d_L+d_R), d = khoảng cách ngang trọng tâm (Hips XZ) tới bàn chân; chênh = |share_L − share_R|', None),
+            ('Chỉ số tải khớp (J)', 'share_chân × sin(góc gập khớp) — gập càng sâu + tải càng nhiều = khớp chịu càng lớn', None),
+            ('Sốc đáp (J)', '|Δ²Hips_y| × 15² khi chân vừa chạm đất (m/giây²)', None),
+            ('Khớp vòng lặp (B)', 'max ‖bàn chân(0) − bàn chân(T)‖ ở clip loop (mm)', None),
+            ('Mở đầu/kết thúc đột ngột (B)', 'tốc độ khớp lớn nhất trong 0,2 s đầu/cuối clip (mm/giây)', None)]
     extra = {'Gối/khuỷu bẻ ngang': (35, 60), 'Biên độ khớp': (1.0, 1.3),
              'Khe nách (raycast)': (5, 10), 'Khe chân (raycast)': (14, 18),
              'Texel tấm che': (100, 50), 'Xoắn cổ tay': (25, 45), 'Khuỷu/gối gập ngược (H)': (10, 25),
-             'Mắt cá Walk (khoảng đạt lo–hi, m)': (0.02, 0.09)}
+             'Mắt cá Walk (khoảng đạt lo–hi, m)': (0.02, 0.09),
+             'Tốc độ góc khớp (N)': (450, 750), 'Jerk góc (N)': (500000, 1000000),
+             'Chia tải 2 chân (J)': (30, 50), 'Chỉ số tải khớp (J)': (0.5, 0.75),
+             'Sốc đáp (J)': (20, 40), 'Khớp vòng lặp (B)': (50, 150),
+             'Mở đầu/kết thúc đột ngột (B)': (1500, 3000)}
     for nm, fm, k in rows:
         w, f = (thresholds[k + '_warn'], thresholds[k + '_fail']) if k else extra[nm]
         out.append(f'<tr><td>{nm}</td><td><code>{esc(fm)}</code></td><td class="n">{w:g}</td><td class="n">{f:g}</td></tr>')
     out.append('</table></details><p class="m">Điểm cũ (legacy) = tỉ lệ đạt = (PASS + ½·WARN) / (PASS + WARN + 2·FAIL) × 100 (FAIL tính gấp đôi); '
                'INFO không tính; chỉ tính 5 nhóm S/G/R/A/P để so sánh được với baseline trước vòng mở rộng. '
-               'Điểm mới = trung bình có trọng số của điểm từng nhóm (S 0,10 · G 0,10 · R 0,12 · A 0,16 · P 0,04 · T 0,06 · H 0,06 · X 0,08 · L 0,07 · W 0,05 · D 0,05 · M 0,05 · V 0,03 · C 0,03; '
+               'Điểm mới = trung bình có trọng số của điểm từng nhóm (S 0,09 · G 0,09 · R 0,09 · A 0,10 · P 0,04 · T 0,05 · H 0,05 · X 0,05 · '
+               'L 0,05 · W 0,04 · D 0,04 · M 0,05 · V 0,03 · C 0,03 · U 0,06 · Q 0,04 · K 0,04 · Y 0,02 · Z 0,02 · E 0,02 · '
+               'N 0,04 · O 0,04 · J 0,03 · B 0,03; chuẩn hóa theo tổng trọng số các nhóm có mặt; '
                'khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Ngưỡng theo loại nhân vật (--type): '
                'biped ×1,0; monster nới strain/flip/xuyên thân/gập ngược ×1,5 và ROM ×1,2; quadruped ngưỡng như biped, nhóm H tách fore/hind. '
                'Ngưỡng giãn/lật được hiệu chuẩn bằng một ống trụ có weight lý tưởng: gập 90° đã cho 2–3% diện tích giãn và 1.5–2% diện tích lật — đó là giới hạn của '
@@ -3692,7 +6223,17 @@ EPILOG = """Nhóm test: S cấu trúc glTF · G hình học · R rig/skin · A a
 T vết rách/khe hở (raycast) · H tay/chân · F FBX (chỉ khi input .fbx hoặc --fbx) ·
 X Auto Test Pro Gen (ca tự sinh theo từng xương × từng clip × từng vùng mesh) ·
 L chân · W dáng đi/chuyển động · D biến dạng chi dưới · M tay · V interpolation/giật ·
-C chuyển clip (pop).
+C chuyển clip (pop) · U Position/đơn vị · Q Secondary motion · K Retarget readiness ·
+Y tay xuyên thân khi xoay/đá · Z biến dạng chân trái (L/R) · E Mesh ·
+N chuyển động (tốc độ/gia tốc/jerk, nhịp, root motion) · O tư thế (nghỉ trung tính,
+cân bằng, cong cột sống) · J tải trọng (chia tải 2 chân, tải gối/hông, sốc đáp) ·
+B hoạt ảnh mở rộng (loop, mở đầu/kết thúc, Idle, clip trùng) ·
+S1/G1/U1/R1/A1/C1/P1 mở rộng ext (cấu trúc/hình học/UV/rig/animation/tương thích/hiệu năng) ·
+S2/G2/U2/R2/A2/P2/C2 mở rộng ext2 (định dạng/hình học/texture/rig/animation/hiệu năng/nền tảng) ·
+ext3 (file thật của Claude Pro, 18 luật — dùng chung nhóm gốc S/R/A/P/C) ·
+axis-foundry (9 luật gộp: cấu trúc rig, điểm mesh/weight A–F, dominance/coverage/đối xứng số đỉnh,
+số đỉnh xuất, xương tối thiểu nền tảng + humanoid chain).
+Tổng 39 nhóm, 456 luật (347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3).
 
 Ngưỡng theo loại nhân vật (--type):
   biped:     strain/flip/xuyên thân/gập ngược ×1,0; ROM ×1,0 (mặc định)
@@ -3701,8 +6242,10 @@ Ngưỡng theo loại nhân vật (--type):
 
 Điểm: điểm cũ = công thức (PASS + ½·WARN)/(PASS + WARN + 2·FAIL) × 100 chỉ trên 5 nhóm
 S/G/R/A/P (giữ nguyên để so sánh baseline); điểm mới = trung bình có trọng số theo nhóm
-(S 0,10 · G 0,10 · R 0,12 · A 0,16 · P 0,04 · T 0,06 · H 0,06 · X 0,08 · L 0,07 · W 0,05 ·
-D 0,05 · M 0,05 · V 0,03 · C 0,03; khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Mỗi mục FAIL/WARN trong JSON đều có trường
+(S 0,09 · G 0,09 · R 0,09 · A 0,10 · P 0,04 · T 0,05 · H 0,05 · X 0,05 · L 0,05 · W 0,04 ·
+D 0,04 · M 0,05 · V 0,03 · C 0,03 · U 0,06 · Q 0,04 · K 0,04 · Y 0,02 · Z 0,02 · E 0,02 ·
+N 0,04 · O 0,04 · J 0,03 · B 0,03, chuẩn hóa theo tổng trọng số các nhóm có mặt;
+khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Mỗi mục FAIL/WARN trong JSON đều có trường
 `diagnosis` {rule, cause, fix, priority} (rule-based, không gọi AI) — RigPython.html
 đọc trường này để hiển thị chẩn đoán."""
 
@@ -3715,6 +6258,8 @@ def main(argv=None):
     ap.add_argument('--fps', type=int, default=15); ap.add_argument('--images', type=int, default=3)
     ap.add_argument('--type', dest='ctype', choices=['biped', 'monster', 'quadruped'], default='biped',
                     help='Loại nhân vật — đổi ngưỡng strain/flip/ROM và cách tách nhóm H (mặc định: biped)')
+    ap.add_argument('--profile', choices=['game', 'render', 'print', 'roblox'], default=None,
+                    help='Hồ sơ mức độ theo qa_check.py (blender-skills): cùng 1 luật nhưng mức ERROR/WARN khác nhau theo mục đích dùng; không truyền thì giữ mức mặc định')
     ap.add_argument('--baseline', help='Report JSON của lần chạy trước (--json) để so sánh regression')
     ap.add_argument('--fbx', help='File .fbx kèm theo để chạy nhóm F cùng lúc với các file .glb')
     A = ap.parse_args(argv)
@@ -3723,7 +6268,7 @@ def main(argv=None):
         if f.lower().endswith('.fbx'):
             reps.append(run_fbx_only(f))
         else:
-            reps.append(run(f, A.fps, A.images, ctype=A.ctype, fbx_path=A.fbx))
+            reps.append(run(f, A.fps, A.images, ctype=A.ctype, fbx_path=A.fbx, profile=A.profile))
     if A.json:
         json.dump([r.to_json() for r in reps], open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
         print('JSON:', A.json)

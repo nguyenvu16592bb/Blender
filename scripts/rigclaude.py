@@ -13,9 +13,16 @@ Python của Blender. Lệnh `fbx` gọi Blender ở chế độ nền.
   python rigclaude.py analyze  in.glb [--json report.json]
   python rigclaude.py fix      in.glb out.glb [--mode rebuild|weld] [--smooth 3]
                                [--power 4] [--lock "Hips:z<-0.10,y<0.42"]
-                               [--exclude Root,IK_*]
+                               [--exclude Root,IK_*] [--weights-only]
+                               [--symmetrize]
   python rigclaude.py optimize in.glb out.glb [--tex 1024] [--jpeg-q 85]
                                [--no-quantize] [--anim-tol 1.0]
+                               [--drop-clip TenClip]
+  # Công thức GLB theo Claude Pro (đợt 2, 2026-12-03): fix chỉ làm lại skin
+  # weights (xem --weights-only); optimize lượng tử hoá KHR_mesh_quantization
+  # MẶC ĐỊNH BẬT (tắt bằng --no-quantize khi engine báo lỗi), mục tiêu nén
+  # đỉnh 56 -> 24 byte/đỉnh, KHÔNG dùng meshopt; --symmetrize MẶC ĐỊNH TẮT
+  # (làm đối xứng weight khiến mesh biến dạng nặng hơn).
   python rigclaude.py fbx      in.glb out.fbx [--blender PATH] [--decimate 1.0]
   python rigclaude.py all      in.glb OUTDIR  [mọi tuỳ chọn ở trên]
 
@@ -53,6 +60,13 @@ Python của Blender. Lệnh `fbx` gọi Blender ở chế độ nền.
   python rigclaude.py jointtravel in.glb [--json report.json]
   python rigclaude.py interp     in.glb [--json report.json]
   python rigclaude.py clipdiff   in.glb clipA clipB | in.glb --all [--json report.json]
+
+  # Vòng mở rộng 5 file (2026-12-03): nhóm N/O/J/B + ext3 thật (18 luật)
+  python rigclaude.py motion     in.glb [--json report.json]
+  python rigclaude.py bonename   in.glb [--json report.json]
+  python rigclaude.py loopseam   in.glb [--json report.json]
+  python rigclaude.py toescrape  in.glb [--json report.json]
+  python rigclaude.py propclear  in.glb [--json report.json]
 
 Tác giả: Claude (Anthropic) — viết cho file boss1_rigged_v2.glb và tổng quát hoá.
 """
@@ -354,6 +368,36 @@ class Rig:
 
     def duration(self, anim):
         return max(float(self.glb.acc(s['input']).max()) for s in anim['samplers'])
+
+
+def image_px_size(buf):
+    """Kích thước pixel (w, h) của ảnh JPEG/PNG/WebP từ bytes thô (không giải nén
+    pixel) — đọc header: JPEG quét marker tới SOF0/1/2, PNG đọc IHDR, WebP đọc VP8X/VP8L.
+    Trả (None, None) nếu không đọc được. Dùng cho G.texel_density (px/m) và U2."""
+    if not buf: return (None, None)
+    b = bytes(buf[:64]) if len(buf) < 64 else bytes(buf)
+    if b[:3] == b'\xff\xd8\xff':
+        i = 2
+        while i < len(buf) - 9:
+            if buf[i] != 0xFF: i += 1; continue
+            m = buf[i + 1]
+            if m in (0xC0, 0xC1, 0xC2):
+                h, w = struct.unpack('>HH', bytes(buf[i + 5:i + 9])); return (int(w), int(h))
+            if m in (0xD8, 0xD9) or 0xD0 <= m <= 0xD7: i += 2; continue
+            ln = struct.unpack('>H', bytes(buf[i + 2:i + 4]))[0]
+            if ln < 2: break
+            i += 2 + ln
+        return (None, None)
+    if b[:8] == b'\x89PNG\r\n\x1a\n' and len(buf) >= 24:
+        w, h = struct.unpack('>II', bytes(buf[16:24])); return (int(w), int(h))
+    if b[:4] == b'RIFF' and b[8:12] == b'WEBP':
+        if b[12:16] == b'VP8X' and len(buf) >= 30:
+            w = 1 + (b[24] | (b[25] << 8) | (b[26] << 16)); h = 1 + (b[27] | (b[28] << 8) | (b[29] << 16))
+            return (int(w), int(h))
+        if b[12:16] == b'VP8 ' and len(buf) >= 24:
+            w = b[20] | (b[21] << 8); h = b[22] | (b[23] << 8)
+            return (int(w), int(h))
+    return (None, None)
 
 
 def lbs(P, J, W, M):
@@ -751,6 +795,9 @@ def segdist(X, a, t):
 
 def fix_weights(glb, mode='rebuild', smooth=6, power=4.0, locks=(), exclude=('root', 'armature', '*_end', '*ik*'),
                 max_inf=4, verbose=True):
+    """Làm lại skin weights (công thức Claude Pro): CHỈ ghi lại JOINTS_0/WEIGHTS_0
+    (hàn seam, tính lại weight theo khoảng cách geodesic, khoá vùng, làm mượt,
+    top-4 + chuẩn hoá Σw=1) — KHÔNG động mesh/UV/texture/animation."""
     g = glb.g
     for si in range(len(g.get('skins', []))):
         rig = Rig(glb, si); sm = SkinMesh(glb, si); nJ = len(rig.joints); nW = sm.nW
@@ -810,6 +857,63 @@ def fix_weights(glb, mode='rebuild', smooth=6, power=4.0, locks=(), exclude=('ro
             glb.set_acc(at['WEIGHTS_0'], Wn[off:off + n].astype(np.float32))
         if verbose: print(f' skin {si}: đã sửa ({mode}), {nW} đỉnh hàn, {lab.max()} mảnh rời')
 
+
+
+def _mirror_bone_map(names):
+    """Map xương trái <-> phải theo tên (Left/Right, _L/_R, .L/.R, ' L'/' R', L_/R_).
+    Chỉ map khi cả 2 phía đều tồn tại trong rig."""
+    m = {}
+    subs = [('Left', 'Right'), ('left', 'right'), ('_L', '_R'), ('.L', '.R'),
+            (' L', ' R'), ('L_', 'R_'), ('l_', 'r_')]
+    idx = {n: i for i, n in enumerate(names)}
+    for n in names:
+        for a, b in subs:
+            if a in n:
+                o = n.replace(a, b)
+                if o in idx and o != n:
+                    m[names.index(n)] = idx[o]
+                    break
+    return m
+
+
+def symmetrize_weights(glb, verbose=True):
+    """Làm đối xứng skin weights qua mặt phẳng X=0 (công thức Claude Pro):
+    đỉnh i lấy weight của đỉnh đối xứng j (vị trí -x, y, z) với xương trái/phải
+    hoán đổi cho nhau; xương không có cặp (cột sống, hông, đầu) giữ nguyên.
+    CHỈ động JOINTS_0/WEIGHTS_0 — không động mesh/UV/texture/animation.
+    MẶC ĐỊNH TẮT trong `fix` (--symmetrize mới bật): làm đối xứng weight khiến
+    mesh biến dạng nặng hơn khi model không thật sự đối xứng."""
+    g = glb.g; total_paired = 0; total_kept = 0
+    for si in range(len(g.get('skins', []))):
+        rig = Rig(glb, si); sm = SkinMesh(glb, si); nJ = len(rig.joints); nW = sm.nW
+        mirror = _mirror_bone_map(rig.names)
+        if not mirror:
+            if verbose: print(f' skin {si}: không có cặp xương trái/phải — bỏ qua symmetrize')
+            continue
+        Ww = np.zeros((nW, nJ)); np.add.at(Ww, sm.inv, sm.dense(nJ))
+        Ww /= np.bincount(sm.inv, minlength=nW)[:, None]
+        Q = sm.Pw.copy(); Q[:, 0] *= -1
+        dist, nn = knn(sm.Pw, Q, 1)
+        # knn k=1 trả mảng 1 chiều (cả scipy lẫn fallback) — ép về (nW, 1)
+        dist = np.asarray(dist).reshape(-1, 1); nn = np.asarray(nn).reshape(-1, 1)
+        tol = max(0.005 * sm.height, 0.005)
+        partner = nn[:, 0]; has = dist[:, 0] < tol
+        Wnew = Ww.copy()
+        swap = np.arange(nJ)
+        for k, mk in mirror.items(): swap[k] = mk
+        # đỉnh có cặp đối xứng: lấy weight đỉnh đối xứng, hoán đổi xương L/R
+        Wnew[has] = Ww[partner[has]][:, swap]
+        idx, val = top_k(Wnew, 4)
+        Jn = idx[sm.inv]; Wn = val[sm.inv]
+        for (mi, pi, off, n) in sm.prims:
+            p = g['meshes'][mi]['primitives'][pi]; at = p['attributes']
+            for k in [k for k in at if re.match(r'(JOINTS|WEIGHTS)_[1-9]', k)]: del at[k]
+            jt = np.uint8 if nJ < 256 else np.uint16
+            glb.set_acc(at['JOINTS_0'], Jn[off:off + n].astype(jt))
+            glb.set_acc(at['WEIGHTS_0'], Wn[off:off + n].astype(np.float32))
+        total_paired += int(has.sum()); total_kept += int((~has).sum())
+        if verbose: print(f' skin {si}: symmetrize {int(has.sum())} đỉnh có cặp đối xứng, {int((~has).sum())} đỉnh giữ nguyên')
+    return dict(paired=total_paired, kept=total_kept)
 
 
 # ----------------------------------------------------------------------------
@@ -1243,8 +1347,39 @@ def reduce_keys(T, V, path, tol):
     return np.where(keep)[0]
 
 
-def optimize(glb, tex=1024, jpeg_q=85, quantize=True, anim_tol=1.0, verbose=True):
+def vtx_bytes_per_vertex(glb):
+    """Byte dữ liệu đỉnh / đỉnh — cùng công thức với P.vtxbytes của rigclaude_test.py
+    (tổng byte mọi attribute của mọi primitive / số đỉnh POSITION đầu tiên).
+    Mục tiêu optimize theo Claude Pro: 56 -> 24 B/đỉnh."""
+    g = glb.g; tot = 0
+    for m in g.get('meshes', []):
+        for p in m['primitives']:
+            for v in p['attributes'].values():
+                if v in getattr(glb, 'over', {}):
+                    # set_acc chỉ ghi đè trong bộ nhớ (metadata accessor chỉ cập
+                    # nhật lúc save) — lấy byte thật từ mảng đã ghi đè
+                    tot += glb.over[v][0].nbytes
+                else:
+                    a = g['accessors'][v]
+                    tot += a['count'] * np.dtype(CT[a['componentType']]).itemsize * NC[a['type']]
+    nv = g['accessors'][g['meshes'][0]['primitives'][0]['attributes']['POSITION']]['count']
+    return tot / max(nv, 1)
+
+
+def optimize(glb, tex=1024, jpeg_q=85, quantize=True, anim_tol=1.0, verbose=True, drop_clips=()):
     g = glb.g; stats = {}
+    vtx_before = vtx_bytes_per_vertex(glb)
+    # --- 7a0. bỏ clip theo tên (--drop-clip TenClip, lặp lại được)
+    dropped = []
+    if drop_clips:
+        names = [a.get('name', '') for a in g.get('animations', [])]
+        for nm in drop_clips:
+            if nm in names:
+                g['animations'] = [a for a in g['animations'] if a.get('name', '') != nm]
+                dropped.append(nm)
+            elif verbose:
+                print(f"  WARN: --drop-clip '{nm}' không có trong file (clip có: {', '.join(names) or '(không có clip)'})")
+        stats['dropped_clips'] = dropped
     # --- 7a. animation: bỏ key thừa
     h = 1.0
     try: h = SkinMesh(glb, 0).height
@@ -1343,9 +1478,12 @@ def optimize(glb, tex=1024, jpeg_q=85, quantize=True, anim_tol=1.0, verbose=True
             if len(buf.getvalue()) < len(data):
                 glb.img_over[ii] = (buf.getvalue(), mime); tsave += len(data) - len(buf.getvalue())
     stats['texture_saved'] = tsave
+    stats['vtx_bytes'] = (vtx_before, vtx_bytes_per_vertex(glb))
     if verbose:
         b, a = stats['anim_keys']
         print(f" animation keys: {b} -> {a} | primitive lượng tử hoá: {qcount} | texture giảm {tsave / 1e3:.0f} KB")
+        print(f" đỉnh: {vtx_before:.1f} -> {stats['vtx_bytes'][1]:.1f} B/đỉnh (mục tiêu Claude Pro ~24 B)")
+        if dropped: print(f" clip đã bỏ: {', '.join(dropped)}")
     return stats
 
 
@@ -2580,6 +2718,30 @@ def _leg_hinge_state(Wm, u, l, e, axis, seg, rig):
             math.degrees(math.asin(np.clip(v @ side, -1, 1))))
 
 
+def key_dt_median(glb, an):
+    """Bước key trung vị (giây) của 1 clip — trung vị hiệu thời gian key trên mọi
+    sampler (bỏ qua sampler 1 key). Dùng để chuẩn hoá đo rung/jerk theo bước key
+    (ext2): clip giảm key thưa có hiệu cấp 2 lớn hơn cùng 1 chuyển động."""
+    diffs = []
+    for ch in an.get('channels', []):
+        sm = an['samplers'][ch['sampler']]
+        t = glb.acc(sm['input']).ravel().astype(float)
+        if len(t) > 1:
+            diffs.append(np.diff(t))
+    if not diffs:
+        return 1 / 30
+    d = np.concatenate(diffs)
+    d = d[d > 1e-9]
+    return float(np.median(d)) if len(d) else 1 / 30
+
+
+def jitter_key_factor(dt_key, dt_ref=1 / 30):
+    """Hệ số chuẩn hoá jitter theo bước key: sqrt(dt_ref/dt_key), kẹp [0.25, 1.0].
+    Clip key 30fps → 1.0 (không đổi); clip giảm key thưa → < 1 (giảm độ nhạy,
+    KHÔNG hạ ngưỡng)."""
+    return float(np.clip(math.sqrt(dt_ref / max(dt_key, 1e-6)), 0.25, 1.0))
+
+
 def _leg_samples(glb, fps=LEG_FPS):
     """Lấy mẫu vị trí khớp mọi clip. Trả dict với:
     H, ground0, roles, rest{...}, clips{name: {side: {...}, hips_y, hips_xz, dur}}.
@@ -3505,6 +3667,8 @@ def cmd_secondary(inp, verbose=True):
         name = an.get('name') or 'anim'; dur = rig.duration(an)
         n = max(2, int(round(dur * 30)) + 1)
         ts = np.linspace(0, dur, n)
+        # ext2: hệ số chuẩn hoá jitter theo bước key của clip này (1 lần/clip).
+        jk = jitter_key_factor(key_dt_median(glb, an))
         pos = {k: [] for k in range(len(rig.joints))}
         arm_ang = {s: [] for s in ('L', 'R')}
         hips_y = []; chest_y = []
@@ -3526,12 +3690,14 @@ def cmd_secondary(inp, verbose=True):
         def resid(k):
             """Jitter cap frame: RMS/max cua hieu cap 2 vi tri (|p[i+1]-2p[i]+p[i-1]|).
             Chuyen dong muot co hieu cap 2 nho (~gia toc x dt^2); key nhieu/gap
-            lam hieu cap 2 lon. Loai duoc do cong quy dao (khong nhu residual noi moc)."""
+            lam hieu cap 2 lon. Loai duoc do cong quy dao (khong nhu residual noi moc).
+            Nhân hệ số chuẩn hoá theo bước key (ext2): clip giảm key thưa không bị
+            báo rung giả chỉ vì key thưa."""
             p = np.array(pos[k])
             if len(p) < 3:
                 return 0.0, 0.0
             d2 = np.linalg.norm(p[2:] - 2 * p[1:-1] + p[:-2], axis=1)
-            return float(np.sqrt((d2 ** 2).mean())), float(d2.max())
+            return float(np.sqrt((d2 ** 2).mean())) * jk, float(d2.max()) * jk
 
         def hand_speed_peak(k):
             p = np.array(pos[k])
@@ -4186,7 +4352,7 @@ def _mesh_components(nv, E):
     return len(sizes), int(sizes.max()) if len(sizes) else 0, int((sizes == 1).sum())
 
 
-def _mesh_selfx(P, F, depth_min=0.0005, chunk=150000, cap=600000):
+def _mesh_selfx(P, F, depth_min=0.0005, chunk=150000, cap=600000, Fw=None):
     """Dem cap tam giac TU CAT NHAU (xuyen sau > depth_min, mac dinh 0,5 mm).
     Phuong phap: cKDTree tren centroid (ban kinh 4x canh trung vi) + tang
     tam giac lon (emax > 2x trung vi, AABB vs all, vector hoa theo khoi) ->
@@ -4194,7 +4360,11 @@ def _mesh_selfx(P, F, depth_min=0.0005, chunk=150000, cap=600000):
     Chi dem xuyen sau > 0,5 mm nen tiep xuc tai 1 diem/canh (do dinh trung
     chua han) KHONG bi dem — probe v1 khong loc do dem 3.611 cap cham nhau.
     Tra dict(hits, checked, candidates, sampled, examples, skipped).
-    Neu thieu scipy: skipped=True, hits=None."""
+    Neu thieu scipy: skipped=True, hits=None.
+    Sửa ext2 (đo tự cắt sai ở đường nối UV): cặp tam giác kề nhau qua seam UV
+    có đỉnh tách chỉ số khác nhau nhưng CÙNG VỊ TRÍ — phép loại cũ so chỉ số
+    thô nên không loại được, SAT báo cắt giả. Khi truyền Fw (mặt đã hàn theo
+    vị trí), phép loại dùng chỉ số đã hàn: cặp chung ≥1 đỉnh đã hàn thì bỏ qua."""
     if _KD is None:
         return dict(hits=None, checked=0, candidates=0, sampled=False, examples=[],
                     skipped=True, note='thiếu scipy (cKDTree)')
@@ -4231,7 +4401,9 @@ def _mesh_selfx(P, F, depth_min=0.0005, chunk=150000, cap=600000):
     surv_a, surv_b = [], []
     for s in range(0, n_cand, 500000):
         Aa, Bb = A[s:s + 500000], B[s:s + 500000]
-        Fa, Fb = F[Aa], F[Bb]
+        # ext2: loại cặp kề qua UV seam — so chỉ số ĐÃ HÀN (Fw) thay vì chỉ số thô:
+        # 2 tam giác chung 1 đỉnh đã hàn (cùng vị trí) là kề nhau, không phải tự cắt.
+        Fa, Fb = (Fw[Aa], Fw[Bb]) if Fw is not None else (F[Aa], F[Bb])
         share = np.zeros(len(Aa), bool)
         for i in range(3):
             for j in range(3):
@@ -4428,7 +4600,9 @@ def mesh_stats_arrays(P, F, N, UV, has_uv, weld_eps, weld=None,
         texel_ratio = float(max(dens) / min(dens)) if len(dens) > 1 else 1.0
     else:
         texel_ratio = 1.0
-    sx = _mesh_selfx(P, F_ok) if do_selfx else dict(hits=0, checked=0, candidates=0,
+    # ext2: Fw ở đây là inv[F_ok] (chỉ số đã hàn theo vị trí, cùng hàng với F_ok) —
+    # _mesh_weld_topology trả Fw đã lọc nên không dùng Fw[ok] được (lệch hàng).
+    sx = _mesh_selfx(P, F_ok, Fw=inv[F_ok]) if do_selfx else dict(hits=0, checked=0, candidates=0,
                                                   sampled=False, examples=[], skipped=True,
                                                   note='tắt bởi --no-selfx')
     return dict(verts=int(nv), tris=int(nt), welded_verts=int(nW),
@@ -4720,6 +4894,315 @@ def cmd_meshreport(files, json_path=None, verbose=True):
     return res
 
 
+# ----------------------------------------------------------------------------
+# LỆNH MỚI VÒNG MỞ RỘNG 5 FILE (đợt 2 + ext3): motion / bonename / loopseam /
+# toescrape / propclear — đo trực tiếp bằng các hàm check của rigclaude_test
+# (+ rigclaude_test_ext3 thật), không chạy lại full suite. Mỗi lệnh in bảng
+# + trả dict (ghi --json được), dùng chung chuẩn đo với bộ test.
+# ----------------------------------------------------------------------------
+def _test_pieces(inp):
+    """Chuẩn bị chung cho các lệnh đo: (glb, rig, sm, roles, seg, dom).
+    seg/dom lấy từ check_rig trên Report tạm (bỏ đi, chỉ lấy seg/dom)."""
+    import rigclaude_test as T
+    glb = GLB(inp); dequantize_view(glb)
+    rig = Rig(glb); sm = SkinMesh(glb); roles = map_roles(rig.names)
+    tmp = T.Report(inp)
+    seg, dom = T.check_rig(glb, sm, rig, tmp, roles)
+    return glb, rig, sm, roles, seg, dom
+
+
+def _dump_items(items, json_path, title):
+    out = dict(file=title, items=[dict(id=i['id'], group=i['group'], name=i['name'], status=i['status'],
+                                       value=i['value'], detail=i['detail'], clip=i.get('clip'),
+                                       diagnosis=i.get('diagnosis')) for i in items])
+    if json_path:
+        json.dump(out, open(json_path, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+        print(f'  JSON: {json_path}')
+    return out
+
+
+
+
+def _rot_axis(axis, deg):
+    """Ma trận xoay 4x4 quanh trục (mét-không gian, trục đã chuẩn hoá) góc deg."""
+    ax = np.asarray(axis, float); ax = ax / (np.linalg.norm(ax) + 1e-12)
+    x, y, z = ax; c = math.cos(math.radians(deg)); s_ = math.sin(math.radians(deg))
+    R = np.array([[c + x * x * (1 - c), x * y * (1 - c) - z * s_, x * z * (1 - c) + y * s_],
+                  [y * x * (1 - c) + z * s_, c + y * y * (1 - c), y * z * (1 - c) - x * s_],
+                  [z * x * (1 - c) - y * s_, z * y * (1 - c) + x * s_, c + z * z * (1 - c)]])
+    M = np.eye(4); M[:3, :3] = R
+    return M
+
+
+def cmd_stress(inp, json_path=None, verbose=True):
+    """6 pose cực đoan QA_Stress (EL4CTEO/blender-skills stress_poses.py, viết lại
+    trên GLB — KHÔNG import code họ): tạo pose bằng forward kinematics từ rest pose
+    + đo biến dạng mesh bằng skinning LBS tại từng pose.
+    Script gốc chỉ TẠO pose để xem bằng mắt (không có ngưỡng số); các ngưỡng dưới
+    đây là của mình: giãn TB > 5% WARN / > 10% FAIL; giãn lớn nhất > 50% WARN /
+    > 100% FAIL; bán kính vùng quanh trục xương co > 10% WARN / > 20% FAIL
+    (candy-wrap cẳng tay, vai sụp, hông nhăn); mất thể tích > 5% WARN / > 10% FAIL.
+    Chuyển trục Blender -> GLB: X -> X, Y -> -Z, Z -> Y (GLB: Y up, mặt +Z, trái +X).
+    Pose gốc (Blender, nhân vật mặt -Y): f10 tay dang upperarm ±70° quanh Y;
+    f20 tay trước ±60° quanh Z + cẳng tay ±130° quanh Z; f30 đùi L -90° + cẳng chân
+    L 120° quanh X; f40 đùi 2 bên -100° + cẳng chân 130° quanh X; f50 cột sống 45°
+    + đầu 70° quanh Z."""
+    import rigclaude_test as T
+    glb, rig, sm, roles, seg, dom = _test_pieces(inp)
+    nJ = len(rig.joints)
+    # thứ tự theo độ sâu (cha trước con)
+    depth = [0] * nJ
+    for k in range(nJ):
+        d = 0; p = rig.jparent[k]
+        while p >= 0:
+            d += 1; p = rig.jparent[p]
+        depth[k] = d
+    order = sorted(range(nJ), key=lambda k: depth[k])
+    local = {}
+    for k in order:
+        p = rig.jparent[k]
+        local[k] = rig.bind[k] if p < 0 else np.linalg.inv(rig.bind[p]) @ rig.bind[k]
+    # pose: (frame, nhãn, [(role, trục GLB, độ)])
+    X = (1.0, 0.0, 0.0); Y = (0.0, 1.0, 0.0); Z = (0.0, 0.0, 1.0); nZ = (0.0, 0.0, -1.0)
+    poses = [
+        (1, 'rest (gốc)', []),
+        (10, 'tay dang ±70°', [('upperarm_L', nZ, -70.0), ('upperarm_R', nZ, 70.0)]),
+        (20, 'tay trước ±60° + cẳng tay ±130°', [('upperarm_L', Y, -60.0), ('upperarm_R', Y, 60.0),
+                                                 ('lowerarm_L', Y, -130.0), ('lowerarm_R', Y, 130.0)]),
+        (30, 'đùi L -90° + cẳng chân L 120°', [('upperleg_L', X, -90.0), ('lowerleg_L', X, 120.0)]),
+        (40, 'ngồi xổm: đùi -100° + cẳng chân 130°', [('upperleg_L', X, -100.0), ('upperleg_R', X, -100.0),
+                                                      ('lowerleg_L', X, 130.0), ('lowerleg_R', X, 130.0)]),
+        (50, 'cột sống 45° + đầu 70°', [('spine', Y, 45.0), ('head', Y, 70.0)]),
+    ]
+    # vùng đo bán kính quanh trục xương: {tên vùng: [role khớp]}
+    regions = {
+        'cẳng tay': ['lowerarm_L', 'lowerarm_R'],
+        'tay trên/vai': ['upperarm_L', 'upperarm_R', 'shoulder_L', 'shoulder_R'],
+        'đùi/hông': ['upperleg_L', 'upperleg_R', 'hips'],
+        'cột sống': ['spine', 'spine1', 'spine2', 'chest'],
+        'đầu': ['neck', 'head'],
+    }
+    Pw = sm.Pw
+    E = sm.Ew
+    L0 = np.linalg.norm(Pw[E[:, 0]] - Pw[E[:, 1]], axis=1)
+    L0 = np.maximum(L0, 1e-12)
+    _tiny = (L0 < 1e-3 * sm.height).sum()  # cạnh tí hon (<0,1% H): loại khỏi max
+    F = sm.Fw
+    def _vol(P):
+        a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+        return float(np.einsum('ij,ij->i', a, np.cross(b, c)).sum() / 6.0)
+    V0 = _vol(Pw)
+    domw = np.zeros(sm.nW, int); domw[sm.inv] = dom
+    segmap = {k: v for k, v in seg.items()}
+    items = []
+    for fr, label, rot in poses:
+        rotmap = {}
+        for role, ax, dg in rot:
+            if role in roles:
+                rotmap[roles[role]] = (ax, dg)
+        posed = {}
+        for k in order:
+            p = rig.jparent[k]
+            base = local[k] if p < 0 else posed[p] @ local[k]
+            if k in rotmap:
+                ax, dg = rotmap[k]
+                head = base[:3, 3]
+                Tm = np.eye(4); Tm[:3, 3] = head
+                Tn = np.eye(4); Tn[:3, 3] = -head
+                posed[k] = Tm @ _rot_axis(ax, dg) @ Tn @ base
+            else:
+                posed[k] = base
+        M = np.stack([posed[k] @ rig.ibm[k] for k in range(nJ)])
+        D = lbs(sm.P, sm.J, sm.W, M)
+        Dw = np.zeros_like(Pw); Dw[sm.inv] = D
+        L1 = np.linalg.norm(Dw[E[:, 0]] - Dw[E[:, 1]], axis=1)
+        ratio = L1 / L0
+        _strain = np.abs(ratio - 1)
+        mean_st = float(_strain.mean())
+        # max dùng p99.9 trên cạnh dài >= 0,1% H (max thô bị 1 cạnh tí hon chi phối)
+        _big = _strain[L0 >= 1e-3 * sm.height]
+        max_st = float(np.percentile(_big, 99.9)) if len(_big) else 0.0
+        V1 = _vol(Dw)
+        vol_ch = abs(V1 - V0) / max(abs(V0), 1e-12)
+        # bán kính vùng quanh trục xương (co lại = candy-wrap / vai sụp / hông nhăn)
+        rad = {}
+        for rname, rroles in regions.items():
+            rk = [roles[r] for r in rroles if r in roles]
+            if not rk:
+                continue
+            mask = np.isin(domw, rk)
+            if mask.sum() < 10:
+                continue
+            r0 = []; r1 = []
+            for k in rk:
+                if k not in segmap:
+                    continue
+                a0, t0 = segmap[k]
+                m2 = mask & (domw == k)
+                if m2.sum() < 5:
+                    continue
+                r0.append(float(segdist(Pw[m2], a0, t0).mean()))
+                r1.append(float(segdist(Dw[m2], a0, t0).mean()))
+            if r0 and sum(r0) > 1e-9:
+                rad[rname] = (float(np.mean(r0)), float(np.mean(r1)))
+        shrink = max(((a - b) / a for a, b in rad.values() if a > 1e-9), default=0.0)
+        worst_region = max(rad.items(), key=lambda kv: (kv[1][0] - kv[1][1]) / kv[1][0]) if rad else None
+        status = 'PASS'
+        if mean_st > 0.10 or max_st > 1.0 or shrink > 0.20 or vol_ch > 0.10:
+            status = 'FAIL'
+        elif mean_st > 0.05 or max_st > 0.5 or shrink > 0.10 or vol_ch > 0.05:
+            status = 'WARN'
+        det = (f'giãn TB {mean_st:.1%}, giãn p99.9 {max_st:.1%} ({_tiny} cạnh tí hon loại khỏi max), mất thể tích {vol_ch:.1%} (mesh hở: chỉ mang tính chỉ báo)' +
+               (f'; vùng co nhiều nhất: {worst_region[0]} {worst_region[1][0] * 1000:.0f} -> {worst_region[1][1] * 1000:.0f} mm ({shrink:.0%} co)' if worst_region else '') +
+               (f'; thiếu khớp: {", ".join(r for r, _, _ in rot if r not in roles)}' if any(r not in roles for r, _, _ in rot) else ''))
+        items.append(dict(id=f'stress_f{fr}', group='A', name=f'Stress pose f{fr}: {label}',
+                          status=status, value=f'{mean_st:.1%} giãn TB', detail=det, clip=None, diagnosis=None))
+    if verbose:
+        print(f'== stress {os.path.basename(inp)}  ({len(items)} pose)')
+        for it in items:
+            print(f"  {it['status']:4s} {it['id']:10s} {it['value']:14s} — {it['detail'][:130]}")
+    return _dump_items(items, json_path, os.path.basename(inp))
+
+
+def cmd_motion(inp, json_path=None, verbose=True):
+    """Đo chuyển động/tư thế/tải trọng + hoạt ảnh mở rộng (nhóm N/O/J/B của test)."""
+    import rigclaude_test as T
+    glb, rig, sm, roles, seg, dom = _test_pieces(inp)
+    R = T.Report(inp)
+    T.check_motion_dyn(glb, sm, rig, R, roles, seg, dom)
+    T.check_posture(glb, sm, rig, R, roles, seg, dom)
+    T.check_load(glb, sm, rig, R, roles, seg, dom)
+    T.check_anim_ext(glb, sm, rig, R, roles, seg, dom)
+    if verbose:
+        print(f'== motion {os.path.basename(inp)}  ({len(R.items)} mục N/O/J/B)')
+        for g in 'NOJB':
+            its = [i for i in R.items if i['group'] == g]
+            if not its: continue
+            bad = [i for i in its if i['status'] != 'PASS']
+            print(f' [{g}] ' + (', '.join(f"{i['status']} {i['id']}={i['value']}" for i in bad) if bad else 'toàn PASS'))
+    return _dump_items(R.items, json_path, os.path.basename(inp))
+
+
+def cmd_bonename(inp, json_path=None, verbose=True):
+    """Đo tên xương/kênh animation/bind (ext3 thật: check_struct3 S3 + check_rig3 R3)."""
+    import rigclaude_test as T
+    import rigclaude_test_ext3 as E3
+    glb, rig, sm, roles, seg, dom = _test_pieces(inp)
+    R = T.Report(inp)
+    E3.check_struct3(glb, rig, R)
+    E3.check_rig3(glb, sm, rig, R, roles)
+    if verbose:
+        print(f'== bonename {os.path.basename(inp)}  ({len(R.items)} mục ext3 S3/R3)')
+        for i in R.items:
+            print(f"  {i['status']:4s} {i['id']:16s} {i['value']} — {i['detail'][:110]}")
+    return _dump_items(R.items, json_path, os.path.basename(inp))
+
+
+def cmd_loopseam(inp, json_path=None, verbose=True):
+    """Đo khựng nối vòng lặp (ext3 thật: A.loop_acc — gia tốc tại điểm nối so với
+    p90 của clip; >3× WARN, >8× FAIL). Chạy check_anim3 rồi lọc riêng A.loop_acc."""
+    import rigclaude_test as T
+    import rigclaude_test_ext3 as E3
+    glb, rig, sm, roles, seg, dom = _test_pieces(inp)
+    R = T.Report(inp)
+    E3.check_anim3(glb, sm, rig, R, roles)
+    items = [i for i in R.items if i['id'] == 'A.loop_acc']
+    if verbose:
+        print(f'== loopseam {os.path.basename(inp)}')
+        for i in items:
+            print(f"  {i['status']:4s} {i['clip'] or '':22s} {i['value']:>8s} — {i['detail'][:100]}")
+        if not items: print('  (không có clip loop để đo)')
+    return _dump_items(items, json_path, os.path.basename(inp))
+
+
+def cmd_toescrape(inp, json_path=None, verbose=True):
+    """Đo mũi chân quét đất + đi khập khiễng (ext3 thật: A.toe_drag, A.limp)."""
+    import rigclaude_test as T
+    import rigclaude_test_ext3 as E3
+    glb, rig, sm, roles, seg, dom = _test_pieces(inp)
+    R = T.Report(inp)
+    E3.check_anim3(glb, sm, rig, R, roles)
+    items = [i for i in R.items if i['id'] in ('A.toe_drag', 'A.limp')]
+    if verbose:
+        print(f'== toescrape {os.path.basename(inp)}')
+        for i in items:
+            print(f"  {i['status']:4s} {i['id']:12s} {i['clip'] or '':22s} {i['value']:>8s} — {i['detail'][:100]}")
+        if not items: print('  (không có clip đi/chạy đủ xương foot+toe để đo)')
+    return _dump_items(items, json_path, os.path.basename(inp))
+
+
+def _find_props(glb, rig):
+    """Vật cầm tay: node có mesh, không có skin, tổ tiên là 1 khớp.
+    Trả [(tên, node_idx, bán_kính_bao)] — bán kính = max |đỉnh - gốc node|."""
+    g = glb.g; jset = set(rig.joints)
+    par = {c: i for i, n_ in enumerate(g['nodes']) for c in n_.get('children', [])}
+    props = []
+    for ni, nd in enumerate(g['nodes']):
+        if 'mesh' not in nd or 'skin' in nd: continue
+        b = par.get(ni)
+        while b is not None and b not in jset: b = par.get(b)
+        if b is None: continue
+        r = 0.0
+        for p in g['meshes'][nd['mesh']]['primitives']:
+            if 'POSITION' not in p['attributes']: continue
+            P = glb.acc(p['attributes']['POSITION']).astype(float)
+            r = max(r, float(np.linalg.norm(P, axis=1).max()) if len(P) else 0.0)
+        props.append((nd.get('name', f'node{ni}'), ni, r))
+    return props
+
+
+def cmd_propclear(inp, json_path=None, verbose=True):
+    """Đo prop-clearance (ext2): vật cầm tay (kiếm/vật gắn xương) có cắm đất hay
+    xuyên thân không. Đo thật theo từng clip @15fps: tâm prop = world của node
+    gắn; đáy prop = tâm_y − bán kính bao (cắm đất nếu < 0); xuyên thân nếu
+    khoảng cách tâm tới đoạn Hips→Chest < bán kính bao + bán kính thân (p98
+    khoảng cách ngang của đỉnh thân khỏi trục thân ở tư thế nghỉ)."""
+    import rigclaude_test as T
+    glb, rig, sm, roles, seg, dom = _test_pieces(inp)
+    H = sm.height
+    props = _find_props(glb, rig)
+    R = T.Report(inp)
+    if not props:
+        R.add('C2.prop_na', 'C2', 'Prop-clearance (vật cầm tay)', 'INFO', 'không có prop',
+              'File không có mesh không-skin gắn vào xương (kiếm/vật cầm tay)')
+        if verbose: print(f'== propclear {os.path.basename(inp)}: không có prop')
+        return _dump_items(R.items, json_path, os.path.basename(inp))
+    # bán kính thân ở tư thế nghỉ (như ext3 A.capsule)
+    X0 = lbs(sm.P, sm.J, sm.W, rig.skin_mats({}))
+    dom_arr = np.asarray(sm.dense(len(rig.joints)).argmax(1)).ravel()
+    arm_roles = [roles[k] for k in roles if k.split('_')[0] in ('upperarm', 'lowerarm', 'hand', 'shoulder')]
+    core = ~np.isin(dom_arr, arm_roles)
+    c0 = X0[core][:, [0, 2]].mean(0)
+    r_body = float(np.percentile(np.linalg.norm(X0[core][:, [0, 2]] - c0, axis=1), 98))
+    hips_k = roles.get('hips'); chest_k = roles.get('chest') or roles.get('spine')
+    for pn, ni, r in props:
+        worst_ground = 0.0; worst_body = 0.0; wclip = ''
+        for an in glb.g.get('animations', []):
+            name = an.get('name', ''); dur = rig.duration(an)
+            for t in np.linspace(0, dur, max(2, int(round(dur * 15)) + 1)):
+                ov = rig.sample(an, t); c = {}
+                pc = rig.world(ni, ov, c)[:3, 3]
+                worst_ground = min(worst_ground, float(pc[1]) - r)
+                if hips_k is not None and chest_k is not None:
+                    a = rig.world(rig.joints[hips_k], ov, {})[:3, 3]
+                    b = rig.world(rig.joints[chest_k], ov, {})[:3, 3]
+                    ab = b - a; tt = float(np.clip(np.dot(pc - a, ab) / (np.dot(ab, ab) + 1e-12), 0, 1))
+                    d = float(np.linalg.norm(pc - (a + tt * ab)))
+                    pen = (r + r_body) - d
+                    if pen > worst_body: worst_body, wclip = pen, name
+        R.grade('C2.prop_ground', 'C2', f'Vật cầm tay cắm đất sâu nhất ({pn})', -worst_ground,
+                0.0, 0.05, '{:.3f} m', clip=wclip,
+                detail='Đáy prop dưới y=0 — kiếm cắm xuống đất khi vung (xem prop-clearance)')
+        R.grade('C2.prop_body', 'C2', f'Vật cầm tay xuyên thân sâu nhất ({pn})', worst_body,
+                0.0, 0.05, '{:.3f} m', clip=wclip,
+                detail='Prop lấn vào thân quá bán kính thân — kiếm đâm xuyên người khi vung')
+    if verbose:
+        print(f'== propclear {os.path.basename(inp)}  (bán kính thân nghỉ {r_body:.3f} m)')
+        for i in R.items:
+            print(f"  {i['status']:4s} {i['id']:16s} {i['value']} — {i['detail'][:110]}")
+    return _dump_items(R.items, json_path, os.path.basename(inp))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Phân tích / sửa rig / tối ưu GLB / xuất FBX')
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -4728,15 +5211,20 @@ def main(argv=None):
     def fixopts(p):
         p.add_argument('--mode', choices=['rebuild', 'weld'], default='rebuild')
         p.add_argument('--smooth', type=int, default=6); p.add_argument('--power', type=float, default=4.0)
-        p.add_argument('--lock', action='append', default=[], help='Bone:x<a,y>b  khoá vùng vào 1 xương')
+        p.add_argument('--lock', action='append', default=[], help='Bone:x<a,y>b  khoá vùng vào 1 xương (vùng không xương như đuôi/áo choàng: tra toạ độ trong Blender rồi ghi điều kiện, KHÔNG tự đoán toạ độ)')
         p.add_argument('--exclude', default='root,armature,*_end,*ik*')
+        p.add_argument('--weights-only', action='store_true', help='chỉ làm lại skin weights (công thức Claude Pro: mesh/UV/texture/animation giữ nguyên) — bỏ qua fix_structure + fix_animation')
+        p.add_argument('--symmetrize', action='store_true', help='làm đối xứng skin weights trái/phải qua mặt phẳng X=0 (mặc định TẮT: làm đối xứng weight khiến mesh biến dạng nặng hơn khi model không thật sự đối xứng)')
         p.add_argument('--no-anim-fix', action='store_true', help='không sửa animation (IK chân, gối ngược, xuyên đất)')
         p.add_argument('--no-plant', action='store_true'); p.add_argument('--no-hinge', action='store_true')
         p.add_argument('--no-ground', action='store_true')
 
     def optopts(p):
-        p.add_argument('--tex', type=int, default=1024); p.add_argument('--jpeg-q', type=int, default=85)
-        p.add_argument('--no-quantize', action='store_true'); p.add_argument('--anim-tol', type=float, default=1.0)
+        p.add_argument('--tex', type=int, default=1024, help='downscale texture về cạnh dài nhất N px (vd --tex 512); 0 = giữ nguyên kích thước')
+        p.add_argument('--jpeg-q', type=int, default=85)
+        p.add_argument('--no-quantize', action='store_true', help='TẮT lượng tử hoá KHR_mesh_quantization (mặc định BẬT, mục tiêu 56 -> 24 B/đỉnh; chỉ tắt khi engine đích báo lỗi đọc file đã lượng tử hoá)')
+        p.add_argument('--anim-tol', type=float, default=1.0)
+        p.add_argument('--drop-clip', action='append', default=[], metavar='NAME', help='bỏ clip theo đúng tên (vd --drop-clip TenClip; lặp lại được cho nhiều clip)')
     f = sub.add_parser('fix', help='sửa skin weights, cấu trúc, animation'); f.add_argument('inp'); f.add_argument('out'); fixopts(f)
     o = sub.add_parser('optimize', help='tối ưu dung lượng GLB'); o.add_argument('inp'); o.add_argument('out'); optopts(o)
     x = sub.add_parser('fbx', help='xuất FBX qua Blender nền'); x.add_argument('inp'); x.add_argument('out'); x.add_argument('--blender'); x.add_argument('--decimate', type=float, default=1.0)
@@ -4838,17 +5326,32 @@ def main(argv=None):
     mf.add_argument('inp'); mf.add_argument('out'); mf.add_argument('--json')
     mr = sub.add_parser('mesh-report', help='báo cáo mesh tổng hợp nhiều file (bảng so sánh + JSON)')
     mr.add_argument('files', nargs='+'); mr.add_argument('--json')
+    mo = sub.add_parser('motion', help='đo chuyển động/tư thế/tải trọng + hoạt ảnh mở rộng (nhóm N/O/J/B)')
+    mo.add_argument('inp'); mo.add_argument('--json')
+    bn = sub.add_parser('bonename', help='đo tên xương/kênh animation/bind (ext3 thật: S3+R3)')
+    bn.add_argument('inp'); bn.add_argument('--json')
+    ls = sub.add_parser('loopseam', help='đo khựng nối vòng lặp (ext3 thật: A.loop_acc)')
+    ls.add_argument('inp'); ls.add_argument('--json')
+    ts = sub.add_parser('toescrape', help='đo mũi chân quét đất + đi khập khiễng (ext3 thật: A.toe_drag, A.limp)')
+    ts.add_argument('inp'); ts.add_argument('--json')
+    pc = sub.add_parser('propclear', help='đo prop-clearance: vật cầm tay cắm đất / xuyên thân (ext2)')
+    pc.add_argument('inp'); pc.add_argument('--json')
+    st = sub.add_parser('stress', help='6 pose cực đoan QA_Stress + đo biến dạng mesh (blender-skills stress_poses.py)')
+    st.add_argument('inp'); st.add_argument('--json')
     A = ap.parse_args(argv)
     ex = lambda s: [e.strip() for e in s.split(',') if e.strip()]
     if A.cmd == 'analyze':
         rep = analyze(GLB(A.inp), A.frames)
         if A.json: json.dump(rep, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     elif A.cmd == 'fix':
-        G = GLB(A.inp); fix_weights(G, A.mode, A.smooth, A.power, A.lock, ex(A.exclude)); fix_structure(G)
-        if not A.no_anim_fix: fix_animation(G, plant=not A.no_plant, ground=not A.no_ground, hinge=not A.no_hinge)
+        G = GLB(A.inp); fix_weights(G, A.mode, A.smooth, A.power, A.lock, ex(A.exclude))
+        if A.symmetrize: symmetrize_weights(G)
+        if not A.weights_only:
+            fix_structure(G)
+            if not A.no_anim_fix: fix_animation(G, plant=not A.no_plant, ground=not A.no_ground, hinge=not A.no_hinge)
         G.save(A.out, 'rigclaude fix')
     elif A.cmd == 'optimize':
-        G = GLB(A.inp); optimize(G, A.tex, A.jpeg_q, not A.no_quantize, A.anim_tol); n = G.save(A.out, 'rigclaude optimize')
+        G = GLB(A.inp); optimize(G, A.tex, A.jpeg_q, not A.no_quantize, A.anim_tol, drop_clips=A.drop_clip); n = G.save(A.out, 'rigclaude optimize')
         print(f' {A.inp}: {os.path.getsize(A.inp) / 1e6:.2f} MB -> {A.out}: {n / 1e6:.2f} MB')
     elif A.cmd == 'fbx':
         export_fbx(A.inp, A.out, A.blender, A.decimate)
@@ -4859,16 +5362,19 @@ def main(argv=None):
         src = A.inp
         if not A.skip_fix:
             print('[2/5] Sửa skin weights, cấu trúc, animation'); G = GLB(A.inp)
-            fix_weights(G, A.mode, A.smooth, A.power, A.lock, ex(A.exclude)); fix_structure(G)
-            if not A.no_anim_fix: fix_animation(G, plant=not A.no_plant, ground=not A.no_ground, hinge=not A.no_hinge)
+            fix_weights(G, A.mode, A.smooth, A.power, A.lock, ex(A.exclude))
+            if A.symmetrize: symmetrize_weights(G)
+            if not A.weights_only:
+                fix_structure(G)
+                if not A.no_anim_fix: fix_animation(G, plant=not A.no_plant, ground=not A.no_ground, hinge=not A.no_hinge)
             G.save(J('_fixed.glb'), 'rigclaude fix'); src = J('_fixed.glb')
         print('[3/5] Phân tích sau khi sửa'); rep1 = analyze(GLB(src))
         print('[4/5] Tối ưu dung lượng')
-        G = GLB(src); optimize(G, A.tex, A.jpeg_q, not A.no_quantize, A.anim_tol); G.save(J('_opt.glb'), 'rigclaude optimize')
+        G = GLB(src); optimize(G, A.tex, A.jpeg_q, not A.no_quantize, A.anim_tol, drop_clips=A.drop_clip); G.save(J('_opt.glb'), 'rigclaude optimize')
         json.dump({'before': rep0, 'after': rep1}, open(J('_report.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
         if not A.no_fbx:
             print('[5/5] Xuất FBX')
-            G = GLB(src); optimize(G, A.tex, A.jpeg_q, False, A.anim_tol, verbose=False); G.save(J('_fbxsrc.glb'))
+            G = GLB(src); optimize(G, A.tex, A.jpeg_q, False, A.anim_tol, verbose=False, drop_clips=A.drop_clip); G.save(J('_fbxsrc.glb'))
             try: export_fbx(J('_fbxsrc.glb'), J('.fbx'), A.blender, A.decimate)
             finally:
                 if os.path.exists(J('_fbxsrc.glb')): os.remove(J('_fbxsrc.glb'))
@@ -5002,6 +5508,18 @@ def main(argv=None):
         if A.json: json.dump({k: v for k, v in res.items() if k not in ('before', 'after')}, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
     elif A.cmd == 'mesh-report':
         res = cmd_meshreport(A.files, A.json)
+    elif A.cmd == 'motion':
+        cmd_motion(A.inp, A.json)
+    elif A.cmd == 'bonename':
+        cmd_bonename(A.inp, A.json)
+    elif A.cmd == 'loopseam':
+        cmd_loopseam(A.inp, A.json)
+    elif A.cmd == 'toescrape':
+        cmd_toescrape(A.inp, A.json)
+    elif A.cmd == 'propclear':
+        cmd_propclear(A.inp, A.json)
+    elif A.cmd == 'stress':
+        cmd_stress(A.inp, A.json)
 
 
 if __name__ == '__main__':
