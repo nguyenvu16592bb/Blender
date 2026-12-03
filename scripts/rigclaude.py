@@ -919,6 +919,67 @@ def symmetrize_weights(glb, verbose=True):
 # ----------------------------------------------------------------------------
 # 6b. SỬA CẤU TRÚC (lỗi validator) và SỬA ANIMATION (IK chân, gối/khuỷu ngược, xuyên đất)
 # ----------------------------------------------------------------------------
+def _safe_empty_nodes(g):
+    """Node rỗng THỪA theo định nghĩa an toàn (cùng luật GEN_S1_node_empty):
+    đồng thời không mesh, không skin, không camera, không children, KHÔNG phải
+    joint của bất kỳ skin nào, KHÔNG được kênh animation nào trỏ tới, KHÔNG
+    nằm trong scene.nodes của bất kỳ scene nào, KHÔNG phải skin.skeleton.
+    Xương cuối (vd HeadTop_End, LeftHandIndex4) là joint trong skin nên không
+    bao giờ nằm trong tập này; node gốc scene (vd Armature) nằm trong
+    scene.nodes nên cũng không nằm trong tập này."""
+    nodes = g.get('nodes', [])
+    joint = set(); skeleton = set()
+    for sk in g.get('skins', []):
+        joint.update(sk.get('joints', []))
+        if sk.get('skeleton') is not None:
+            skeleton.add(sk['skeleton'])
+    anim_target = set()
+    for an in g.get('animations', []):
+        for ch in an.get('channels', []):
+            nd = ch.get('target', {}).get('node')
+            if nd is not None:
+                anim_target.add(nd)
+    scene_nodes = set()
+    for sc in g.get('scenes', []):
+        scene_nodes.update(sc.get('nodes', []))
+    return {i for i, nd in enumerate(nodes)
+            if 'mesh' not in nd and 'skin' not in nd and 'camera' not in nd
+            and not nd.get('children') and i not in joint and i not in anim_target
+            and i not in scene_nodes and i not in skeleton}
+
+
+def _drop_empty_nodes(g):
+    """Bỏ node rỗng thừa (định nghĩa an toàn) + dọn sạch tham chiếu và remap
+    lại mọi chỉ số node (skins joints/skeleton, animation channel targets,
+    node children, scene.nodes). Lặp tới khi không còn node rỗng (xóa node
+    con có thể làm node cha thành không con → cha cũng thành rỗng thừa)."""
+    total = 0
+    while True:
+        empty = _safe_empty_nodes(g)
+        if not empty:
+            return total
+        keep = [i for i in range(len(g.get('nodes', []))) if i not in empty]
+        remap = {o: n for n, o in enumerate(keep)}
+        for nd in g.get('nodes', []):
+            if 'children' in nd:
+                nd['children'] = [remap[c] for c in nd['children'] if c not in empty]
+                if not nd['children']:
+                    del nd['children']
+        for sk in g.get('skins', []):
+            sk['joints'] = [remap[j] for j in sk.get('joints', [])]
+            if sk.get('skeleton') in remap:
+                sk['skeleton'] = remap[sk['skeleton']]
+        for an in g.get('animations', []):
+            for ch in an.get('channels', []):
+                t = ch.get('target', {})
+                if t.get('node') in remap:
+                    t['node'] = remap[t['node']]
+        for sc in g.get('scenes', []):
+            sc['nodes'] = [remap[n] for n in sc.get('nodes', []) if n not in empty]
+        g['nodes'] = [g['nodes'][i] for i in keep]
+        total += len(empty)
+
+
 def fix_structure(glb, verbose=True):
     """Bỏ kênh animation trùng, chuẩn hoá quaternion, đưa mesh skin lên gốc scene, sửa normal lật."""
     g = glb.g; st = dict(dup_channels=0, quats=0, reparent=0, normals=0)
@@ -990,9 +1051,13 @@ def fix_structure(glb, verbose=True):
             bad = (np.einsum('ij,ij->i', vn, N) < -0.2) & (np.linalg.norm(vn, axis=1) > 0.5)
             if bad.any():
                 N[bad] = vn[bad]; glb.set_acc(at['NORMAL'], N.astype(np.float32)); st['normals'] += int(bad.sum())
+    # bỏ node rỗng thừa theo định nghĩa an toàn (xương cuối là joint + node
+    # gốc scene KHÔNG bị xóa) — dọn sạch tham chiếu + remap chỉ số node
+    st['empty_nodes'] = _drop_empty_nodes(g)
     if verbose:
         print(f" cấu trúc: bỏ {st['dup_channels']} kênh trùng, chuẩn hoá {st['quats']} kênh xoay, "
-              f"đưa {st['reparent']} mesh skin lên gốc, sửa {st['normals']} normal lật, khoá {st['bone_len']} kênh xương co giãn")
+              f"đưa {st['reparent']} mesh skin lên gốc, sửa {st['normals']} normal lật, khoá {st['bone_len']} kênh xương co giãn, "
+              f"bỏ {st['empty_nodes']} node rỗng thừa")
     return st
 
 
@@ -1054,6 +1119,83 @@ def fix_animation(glb, fps=30, plant=True, ground=True, hinge=True, collide=True
         if not s2.get('unclip'): break
     if verbose and collide: print(f"   (+ {collide_passes} lượt gỡ xuyên thân, tổng {st['unclip']} frame)")
     return st
+
+
+
+def _clip_loop_closed(ovs, tol_deg=2.0, tol_mm=0.005):
+    """Clip có khép vòng lặp không: tư thế cuối ≈ tư thế đầu ở mọi khớp
+    (góc xoay lệch < tol_deg, dịch chuyển < tol_mm). Clip procedural
+    (Idle/Run/Walk) thường khép đúng 0,00°; clip mocap/_FBX thường không."""
+    if len(ovs) < 4:
+        return False
+    a, b = ovs[0], ovs[-1]
+    for node in set(a) | set(b):
+        ra = a.get(node, {}).get('rotation'); rb = b.get(node, {}).get('rotation')
+        if ra is not None and rb is not None:
+            qa = np.array(ra, float); qb = np.array(rb, float)
+            qa /= np.linalg.norm(qa); qb /= np.linalg.norm(qb)
+            ang = 2 * math.degrees(math.acos(min(1.0, abs(float(qa @ qb)))))
+            if ang > tol_deg:
+                return False
+        ta = a.get(node, {}).get('translation'); tb = b.get(node, {}).get('translation')
+        if ta is not None and tb is not None:
+            if np.linalg.norm(np.array(ta, float) - np.array(tb, float)) > tol_mm:
+                return False
+    return True
+
+
+def _blend_loop_close(new_rot, seam_deg=2.0):
+    """Ép clip khép kín GIỮ khép sau khi sửa: trộn mượt các khung cuối về
+    đúng giá trị khung đầu (slerp, cửa sổ cuối min(20, n//3) khung) để khung
+    cuối = khung đầu, tránh pop ở điểm nối vòng lặp (GEN_A_loop_pop / A.loop
+    / V.pop_proc). Chỉ gọi khi clip gốc đã khép kín — clip không khép giữ
+    nguyên hành vi cũ. Chỉ trộn từng khớp có lệch mối nối > seam_deg (vd
+    tay bị collide xoay lệch); khớp đã khép sẵn (vd chân sau IK plant) giữ
+    nguyên để không sinh trượt chân (A.slide) ở cuối clip."""
+    if not new_rot:
+        return
+    n = len(next(iter(new_rot.values())))
+    if n < 4:
+        return
+    w = min(20, max(8, n // 3), n - 1)
+    ramp = _smoothstep(np.linspace(0, 1, w + 1)[1:])
+    for qs in new_rot.values():
+        Q = np.array(qs, float)
+        q0 = Q[0] / (np.linalg.norm(Q[0]) + 1e-12)
+        qn = Q[-1] / (np.linalg.norm(Q[-1]) + 1e-12)
+        seam = 2 * math.degrees(math.acos(min(1.0, abs(float(q0 @ qn)))))
+        if seam <= seam_deg:
+            continue
+        for j, u in enumerate(ramp):
+            k = n - w + j
+            Q[k] = slerp(Q[k], q0, float(u))
+        qs[:] = list(Q)
+
+
+
+def _arm_pen_mean(rig, sm, ovs, J, loc, lb, torso_v, H, skin_n, knn, lbs):
+    """Tỉ lệ đỉnh cẳng tay/bàn tay xuyên thân trung bình theo clip, đo trên
+    pose cho bởi loc {vị_trí_khớp: [quaternion local]} + ovs gốc.
+    Cùng ngưỡng với bước collide (sâu > 1%H, cách thân < 8%H). Đo trên tối
+    đa 60 khung mẫu để rẻ."""
+    n = len(ovs)
+    if n == 0 or lb.get('avert') is None:
+        return 0.0
+    idx = np.linspace(0, n - 1, min(n, 60)).astype(int)
+    tot = 0.0
+    av = lb['avert']
+    for k in idx:
+        ov = dict(ovs[k])
+        for jp, Q in loc.items():
+            ov.setdefault(J[jp], {})['rotation'] = list(Q[k])
+        Ms = rig.skin_mats(ov)
+        Xa = lbs(sm.P[av], sm.J[av], sm.W[av], Ms)
+        Xt = lbs(sm.P[torso_v], sm.J[torso_v], sm.W[torso_v], Ms)
+        dist, nn = knn(Xt, Xa, 1); nn = nn.ravel(); nt = skin_n(Ms, torso_v[nn])
+        depth = -np.einsum('ij,ij->i', Xa - Xt[nn], nt)
+        ins = (depth > 0.01 * H) & (dist.ravel() < 0.08 * H)
+        tot += float(ins.mean())
+    return tot / len(idx)
 
 
 def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collide=True, verbose=True):
@@ -1142,6 +1284,7 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
         t0 = float(min(x.min() for x in tin)); t1 = float(max(x.max() for x in tin))
         n = max(2, int(round((t1 - t0) * fps)) + 1); ts = np.linspace(t0, t1, n)
         ovs = [rig.sample(an, t) for t in ts]
+        loop_closed = _clip_loop_closed(ovs)
         changed = False
         # ---- 1. nâng thân khi xuyên đất
         hip_dy = np.zeros(n)
@@ -1170,15 +1313,14 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
             target = C.copy(); wplant = np.zeros(n)
             if lb['kind'] == 'leg' and plant:
                 ry = lb['rest_e'][1]
-                # độ lún của mesh bàn chân (mũi/gót có thể xuống dưới đất dù khớp cổ chân không)
-                sink = np.zeros(n)
-                if lb['fverts'] is not None:
-                    fv = lb['fverts']
-                    for k in range(n):
-                        Xf = lbs(sm.P[fv], sm.J[fv], sm.W[fv], rig.skin_mats(ovs[k]))
-                        sink[k] = max(0.0, ground0 - Xf[:, 1].min() - 0.002 * H)
                 if LOCO.search(name):
-                    target[:, 1] = np.maximum(C[:, 1], ry) + sink     # chỉ chặn lún (khớp + mesh bàn chân)
+                    # chỉ chặn lún KHỚP (không cộng sink của mesh): cộng sink
+                    # nâng cả cổ chân lên khỏi mặt đất ở khung chân trụ (mũi
+                    # chân xoay làm mesh chạm đất là bình thường) → cả 2 chân
+                    # cùng bay (W.float_walk) và bàn chân chạy nhanh hơn thân
+                    # (N.foot_speed_max). Mesh lún do xoay bàn chân không sửa
+                    # bằng cách nâng khớp cổ chân.
+                    target[:, 1] = np.maximum(C[:, 1], ry)
                     wplant[:] = (C[:, 1] < ry).astype(float) * 0      # không làm phẳng bàn chân khi chạy
                 else:
                     # trọng số khoá theo độ cao gốc: 1 khi bàn chân thấp hơn ry+2.5%H, mềm dần về 0 ở ry+5%H
@@ -1255,6 +1397,7 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
             stats['flipped'] += flips
             # 4. tay xuyên thân → dạng cả cánh tay quanh khớp vai:
             #    góc = atan(1.3·độ_sâu / ‖vai→tâm vùng xuyên‖), trục = (vai→tâm) × hướng đẩy
+            collide_frames = 0
             if lb['kind'] == 'arm' and collide and lb.get('avert') is not None:
                 ang = np.zeros(n); axes = np.zeros((n, 3))
                 for k in range(n):
@@ -1270,6 +1413,7 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
                     if np.linalg.norm(ax) < 1e-6: continue
                     axes[k] = ax / np.linalg.norm(ax)
                     ang[k] = math.atan2(1.3 * float(np.percentile(depth[ins], 90)), np.linalg.norm(rv))
+                Ru_pre = list(Ru_n); Rl_pre = list(Rl_n); Re_pre = list(Re_n)
                 if ang.max() > 0:
                     angs = _envelope(ang, 5, 2.5)
                     # trục quay làm mượt theo thời gian (Gauss σ=3 frame, trọng số theo góc) → đổi hướng từ từ, không giật
@@ -1279,14 +1423,38 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
                         if angs[q] <= 0 or np.linalg.norm(axs[q]) < 1e-12: continue
                         dR = _axis_angle(axs[q], angs[q])
                         Ru_n[q] = dR @ Ru_n[q]; Rl_n[q] = dR @ Rl_n[q]; Re_n[q] = dR @ Re_n[q]
-                    stats['unclip'] += int((angs > 0).sum()); changed = True
+                    collide_frames = int((angs > 0).sum())
             # world → local (cha của xương trên lấy từ pose đã sửa hông)
             pu = rig.jparent[u]
-            for k in range(n):
-                Rpar = _ortho(Wf[k][pu]) if pu >= 0 else np.eye(3)
-                new_rot.setdefault(u, [None] * n)[k] = _quat(Rpar.T @ Ru_n[k])
-                new_rot.setdefault(l, [None] * n)[k] = _quat(Ru_n[k].T @ Rl_n[k])
-                new_rot.setdefault(e, [None] * n)[k] = _quat(Rl_n[k].T @ Re_n[k])
+
+            def _to_local(Ru_, Rl_, Re_):
+                loc = {}
+                for k in range(n):
+                    Rpar = _ortho(Wf[k][pu]) if pu >= 0 else np.eye(3)
+                    loc.setdefault(u, [None] * n)[k] = _quat(Rpar.T @ Ru_[k])
+                    loc.setdefault(l, [None] * n)[k] = _quat(Ru_[k].T @ Rl_[k])
+                    loc.setdefault(e, [None] * n)[k] = _quat(Rl_[k].T @ Re_[k])
+                return loc
+            loc = _to_local(Ru_n, Rl_n, Re_n)
+            if lb['kind'] == 'arm' and collide_frames:
+                # KIỂM CHỨNG + HOÀN TÁC: chỉ giữ cú xoay gỡ xuyên thân khi nó
+                # thật sự giảm tỉ lệ xuyên thân của chính cánh tay này trong
+                # clip (đo lại trên pose đã xoay). Nếu không giảm (vd xoay
+                # làm khuỷu lún sâu hơn, hoặc lần chạy 2 đã hết xuyên) thì
+                # hoàn tác về pose chỉ-IK — bước collide không được làm tệ
+                # hơn, và chạy lại fix trên file đã sửa không trôi thêm.
+                pen_before = _arm_pen_mean(rig, sm, ovs, J, _to_local(Ru_pre, Rl_pre, Re_pre),
+                                           lb, torso_v, H, skin_n, knn, lbs)
+                pen_after = _arm_pen_mean(rig, sm, ovs, J, loc,
+                                          lb, torso_v, H, skin_n, knn, lbs)
+                if pen_after < pen_before - 0.002:
+                    stats['unclip'] += collide_frames; changed = True
+                else:
+                    loc = _to_local(Ru_pre, Rl_pre, Re_pre)
+            for jp, qs in loc.items():
+                new_rot.setdefault(jp, [None] * n)[:] = qs
+        if loop_closed:
+            _blend_loop_close(new_rot)
         if not changed: continue
         stats['clips'] += 1
         tacc = glb.new_acc(ts.astype(np.float32)[:, None])

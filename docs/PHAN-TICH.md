@@ -57,7 +57,7 @@ Mỗi mục: PASS = 1, WARN = 0,5, FAIL = 0, INFO không tính điểm.
 
 | Nhóm | Đo thật bằng gì | Ngưỡng chính |
 |---|---|---|
-| (a) Cấu trúc file | Đọc JSON glTF trực tiếp | kênh trùng = FAIL; node rỗng > 5 = WARN; tên node/clip trùng; clip ≤ 1 keyframe; key STEP; xương scale ≠ 1; material thừa; texture > 2048px; index 32-bit |
+| (a) Cấu trúc file | Đọc JSON glTF trực tiếp | kênh trùng = FAIL; node rỗng thừa = WARN (chỉ tính node đồng thời: không mesh/skin/camera/con, KHÔNG phải joint của skin nào, KHÔNG được animation channel trỏ tới, KHÔNG nằm trong scene.nodes, KHÔNG phải skin.skeleton; xương cuối là joint thì giữ lại, không tính là rác); tên node/clip trùng; clip ≤ 1 keyframe; key STEP; xương scale ≠ 1; material thừa; texture > 2048px; index 32-bit |
 | (b) Hình học/topology | Đọc accessor POSITION/NORMAL/indices thật | tam giác trùng/suy biến = FAIL; non-manifold = FAIL; cạnh hở > 100 = WARN; tam giác mảnh tỉ lệ > 20; normal ngược winding; mảnh bay xa bbox; z-fighting; ACMR (cache 32) > 1,0 = WARN |
 | (c) UV/texture | Đọc TEXCOORD_0 + diện tích UV/3D thật | phủ UV < 90% = WARN; UV chồng > 50 cặp = WARN; texel < 8 texel/cm (texture 1024) = WARN; UV lật gương hệ thống (>90% hoặc <10% mặt UV âm mới cảnh báo — ~50% là đảo mirror trái/phải bình thường); normal map thiếu TANGENT |
 | (d) Rig/skin | SkinIndex/SkinWeight + vị trí khớp world thật | weight mirror lệch > 0,3; weight nhảy > 0,5 giữa đỉnh kề; tổng weight < 0,9; khớp L/R lệch > 2% chiều cao; khớp cách mặt mesh > 12% chiều cao; gối/khuỷu nghỉ < 170°; xương L/R lệch dài > 5%; thiếu Root |
@@ -163,8 +163,8 @@ phải xuất lại từ Blender.
 
 | Lỗi | Sửa thật như thế nào |
 |---|---|
-| Kênh animation trùng | Bỏ kênh trùng khỏi JSON glTF bản sao |
-| Node rỗng thừa | Bỏ node rỗng khỏi JSON glTF bản sao |
+| Kênh animation trùng | Bỏ kênh trùng khỏi JSON glTF bản sao (giữ kênh cuối) + bỏ track trùng trong clip THREE |
+| Node rỗng thừa | Bỏ node rỗng thừa (định nghĩa an toàn) khỏi JSON bản sao + gỡ node tương ứng khỏi scene, remap chỉ số |
 | Material không dùng | Bỏ material thừa + remap index, bản sao |
 | Normal lật | `computeVertexNormals()` lại cho mesh trong scene |
 | Giật / rung keyframe | Trung bình trượt 3 điểm trên values của track |
@@ -172,7 +172,7 @@ phải xuất lại từ Blender.
 | Chân lún / lơ lửng | Nâng key Hips Y khi chân lún/lơ lửng (sửa thô — kiểm bằng mắt sau khi đo lại) |
 
 Sau sửa: **tải GLB đã sửa** (`GLTFExporter` r128, binary) + **đo lại điểm
-trước/sau** — trang hiện bảng so sánh điểm JS trước → sau.
+trước/sau** — trang hiện bảng so sánh điểm JS trước → sau. File xuất ra được hậu xử lý: khôi phục tên xương gốc có ':' (GLTFLoader r128 đã strip), gỡ node 'Scene' thừa, gộp accessor thời gian animation trùng nhau (396 → 4 cái dùng chung), xuất ở tư thế nghỉ (bind pose). Điểm trước sửa được ghi ở mọi nút sửa (lẻ + 'Sửa hết'), không riêng nút 'Sửa hết'.
 
 ### (c) Xuất file đã sửa — GLB / FBX (dùng chung một trạng thái)
 
@@ -185,7 +185,7 @@ nhất (sau lần sửa/kiểm lại cuối cùng), không dùng bản cũ. Cạ
 tên file + kích thước + điểm JS trước → sau.
 
 - **Xuất GLB đã sửa** — tải file `<tên>_fixed_pt.glb` thật (xuất lại từ scene
-  bằng `GLTFExporter`, kiểm magic `glTF` + size > 0 trước khi báo thành công).
+  bằng `GLTFExporter`, kiểm magic `glTF` + size > 0 trước khi báo thành công; file xuất ra được hậu xử lý như mô tả ở §06(a) — khôi phục tên ':', gỡ node Scene thừa, gộp accessor, xuất ở tư thế nghỉ).
   Chưa sửa lỗi nào thì nút hiện rõ "Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi
   trước (mục 06)"; bấm lúc này chỉ hiện hướng dẫn, KHÔNG tải file gốc gắn tên
   `_fixed` gây hiểu lầm. Hậu tố `_fixed_pt` (khác `_fixed.glb` của

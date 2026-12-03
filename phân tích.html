@@ -312,7 +312,7 @@ const RULES_TOTAL = 456, RULES_GEN = 347, RULES_BOSS = 15, RULES_EXT = 31, RULES
 const DIAG = {
   'S.dup_channel':{rule:'S.ANIMATION_DUPLICATE_TARGETS',cause:'Một node có 2 channel cùng path trong 1 clip — engine chỉ lấy channel sau, animation sai.',fix:'python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_structure gộp channel trùng)',priority:'P0 sửa trước'},
   'S.minmax':{rule:'S.',cause:'Accessor POSITION thiếu min/max hoặc min/max lệch khỏi dữ liệu thật — engine tính bbox sai.',fix:'python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_structure tính lại min/max)',priority:'P0 sửa trước'},
-  'S.empty_node':{rule:'S.',cause:'Node rỗng thừa (không mesh, không skin, không con) — rác từ lúc xuất, tăng dung lượng.',fix:'Xóa node rỗng trong Blender (Outliner) rồi xuất lại, hoặc dùng nút sửa trong trình duyệt',priority:'P2 sửa sau cùng'},
+  'S.empty_node':{rule:'S.',cause:'Node rỗng thừa — chỉ tính node đồng thời: không mesh, không skin, không camera, không children, KHÔNG phải joint của bất kỳ skin nào, KHÔNG được animation channel nào trỏ tới, KHÔNG nằm trong scene.nodes, KHÔNG phải skin.skeleton. Xương cuối (vd HeadTop_End, LeftHandIndex4, *_End) là joint của skin nên được giữ lại, không phải rác.',fix:'Xóa node rỗng trong Blender (Outliner) rồi xuất lại, hoặc dùng nút sửa trong trình duyệt',priority:'P2 sửa sau cùng'},
   'S.dup_node_name':{rule:'S.',cause:'Tên node trùng nhau — engine tra cứu theo tên sẽ nhầm xương/mesh.',fix:'Đổi tên node trùng trong Blender rồi xuất lại',priority:'P1 sửa sau đó'},
   'S.dup_clip':{rule:'GEN_PT_CLIP_DUP',cause:'2 clip trùng tên — clip sau ghi đè clip trước khi nạp theo tên.',fix:'Đổi tên clip trùng trong Blender (Dope Sheet) rồi xuất lại',priority:'P1 sửa sau đó'},
   'S.static_clip':{rule:'GEN_PT_IDLE_STILL',cause:'Clip đứng yên (mọi keyframe không đổi) — clip thừa hoặc key bị mất khi xuất.',fix:'Kiểm lại clip gốc trong Blender; clip thừa thì xóa',priority:'P2 sửa sau cùng'},
@@ -506,6 +506,26 @@ PTCore.acmr = function(idx, cacheSize){
   for(let i=0;i<idx.length;i++){ const v=idx[i]; const p=cache.indexOf(v); if(p<0){miss++; cache.unshift(v); if(cache.length>cacheSize)cache.pop();} else {cache.splice(p,1); cache.unshift(v);} }
   return idx.length? miss/(idx.length/3) : 0;
 };
+PTCore.trulyEmptyNodes = function(gltf){
+  // Lỗi 1b — định nghĩa AN TOÀN "node rỗng thừa": node chỉ rỗng thừa khi ĐỒNG THỜI
+  // không mesh, không skin, không camera, không children, KHÔNG phải joint của bất
+  // kỳ skin nào, KHÔNG được animation channel nào trỏ tới, KHÔNG nằm trong
+  // scene.nodes, KHÔNG phải skin.skeleton. Định nghĩa cũ (chỉ kiểm mesh/skin/con)
+  // gắn cờ sai node root scene (Armature) + xương cuối là joint (HeadTop_End,
+  // LeftHandIndex4/RightHandIndex4, LeftToe_End/RightToe_End) — 6 node đó PHẢI GIỮ.
+  const nodes=gltf.nodes||[];
+  const joint=new Set(), animated=new Set(), sceneRoot=new Set(), skeleton=new Set();
+  (gltf.skins||[]).forEach(s=>{ (s.joints||[]).forEach(j=>joint.add(j)); if(s.skeleton!=null) skeleton.add(s.skeleton); });
+  (gltf.animations||[]).forEach(a=>(a.channels||[]).forEach(ch=>{ if(ch.target&&ch.target.node!=null) animated.add(ch.target.node); }));
+  (gltf.scenes||[]).forEach(sc=>(sc.nodes||[]).forEach(n=>sceneRoot.add(n)));
+  const out=[];
+  nodes.forEach((n,i)=>{
+    if(n.mesh!=null||n.skin!=null||n.camera!=null||(n.children&&n.children.length)) return;
+    if(joint.has(i)||animated.has(i)||sceneRoot.has(i)||skeleton.has(i)) return;
+    out.push(i);
+  });
+  return out;
+};
 PTCore.checkStructure = function(gltf, fileBytes){
   const items=[]; const add=(id,name,val,status,detail)=>items.push({group:'a',id,name,value:val,status,detail,diag:diagFor(id)});
   const anims=gltf.animations||[];
@@ -515,8 +535,12 @@ PTCore.checkStructure = function(gltf, fileBytes){
   let badMM=0, totPos=0;
   (gltf.accessors||[]).forEach((acc,i)=>{ if(acc.type==='VEC3' && (gltf.meshes||[]).some(m=>(m.primitives||[]).some(p=>p.attributes && p.attributes.POSITION===i))){ totPos++; if(!acc.min||!acc.max) badMM++; }});
   add('S.minmax','min/max accessor POSITION',badMM+'/'+totPos+' thiếu',badMM>0?'WARN':'PASS',badMM>0?badMM+' accessor POSITION thiếu min/max':'Đủ min/max');
-  const empty=(gltf.nodes||[]).filter(n=>!n.mesh && !n.skin && !(n.children&&n.children.length) && !n.camera).length;
-  add('S.empty_node','Node rỗng thừa',empty+' node',empty>5?'WARN':'PASS',empty>0?empty+' node không mesh/skin/con — rác từ lúc xuất':'Không có node rỗng thừa');
+  const empty=PTCore.trulyEmptyNodes(gltf).length;
+  // Ngưỡng: định nghĩa mới đếm CHÍNH XÁC (không còn gắn cờ sai joint/scene-root)
+  // nên 1 node rỗng thừa thật cũng là WARN — ngưỡng cũ ">5" chỉ hợp lý khi
+  // định nghĩa cũ đếm thừa 6–7 node giả. Đây là siết chặt (thêm WARN), không
+  // phải nới lỏng để pass.
+  add('S.empty_node','Node rỗng thừa',empty+' node',empty>0?'WARN':'PASS',empty>0?empty+' node rỗng thừa (không mesh/skin/camera/con, không phải joint, không được animation trỏ tới, không nằm trong scene.nodes, không phải skin.skeleton)':'Không có node rỗng thừa — xương cuối là joint của skin (vd HeadTop_End, *_End) được giữ lại, không tính là rác');
   const names={}; let dupN=0; (gltf.nodes||[]).forEach(n=>{ if(n.name){ if(names[n.name])dupN++; names[n.name]=1; }});
   add('S.dup_node_name','Tên node trùng',dupN+' tên',dupN>0?'FAIL':'PASS',dupN>0?dupN+' tên node trùng nhau':'Tên node duy nhất');
   const an={}; let dupC=0; anims.forEach(a=>{ if(a.name){ if(an[a.name])dupC++; an[a.name]=1; }});
@@ -829,7 +853,8 @@ async function ptDecodeMeshoptGLB(arrayBuffer){
 let state={ fileName:'', fileBytes:0, rawBuffer:null, gltfJson:null, gltfBin:null, isFBX:false,
   root:null, clips:[], mixer:null, curClip:null, curAction:null, skeleton:null, skinnedMeshes:[],
   boneMap:{}, jsItems:[], pyItems:null, pyScore:null, jsScore:null, fixedBlob:null, fixedName:'',
-  shots:[], curTime:0, playing:false, groundY:0, height:0, beforeScore:null, afterScore:null, fixedApplied:[], exportLog:[] };
+  shots:[], curTime:0, playing:false, groundY:0, height:0, beforeScore:null, afterScore:null, fixedApplied:[], exportLog:[],
+  _origNodeNames:null, _origSceneName:'', _origSceneRoots:[] };
 let renderer, scene, camera, controls, clock, skelHelper, gridHelper;
 function initViewer(){
   const cv=$('viewer');
@@ -1009,12 +1034,19 @@ async function loadFile(file){
       const useBuf=dec.decoded?dec.buffer:buf;
       const parsed=PTCore.parseGlb(useBuf);
       state.gltfJson=parsed.json; state.gltfBin=parsed.bin;
+      // Lỗi 1c/1d — giữ bản đồ tên node GỐC lúc nạp: GLTFLoader r128 strip ':'/'.'
+      // khỏi tên (PropertyBinding.sanitizeNodeName) nên scene/export mất tên gốc;
+      // bản đồ này dùng để khôi phục tên vào JSON xuất ra trước khi tải.
+      state._origNodeNames=(parsed.json.nodes||[]).map(n=>n.name||'');
+      state._origSceneName=(parsed.json.scenes&&parsed.json.scenes[0]&&parsed.json.scenes[0].name)||'';
+      state._origSceneRoots=(parsed.json.scenes&&parsed.json.scenes[0]&&parsed.json.scenes[0].nodes)||[];
       if(dec.decoded) $('meshoptStatus').textContent='Đã giải nén meshopt: '+dec.report.decodedViews+' bufferView, dequantize '+dec.report.dequantizedAccessors.length+' accessor, GLB mới '+fmtInt(dec.report.newBytes)+' byte.';
       else $('meshoptStatus').textContent='Không có meshopt/quantization ('+dec.report.reason+').';
       await new Promise((res,rej)=>{ new THREE.GLTFLoader().parse(useBuf,'',g=>res(g),e=>rej(e)); }).then(g=>{ loadIntoViewer(g.scene, g.animations, parsed.json, parsed.bin); });
       $('loadMsg').innerHTML='<span class="oktxt">Đã nạp GLB: <b>'+esc(file.name)+'</b> ('+fmtInt(buf.byteLength)+' byte)'+(dec.decoded?' — đã giải nén meshopt trước khi nạp':'')+'</span>';
     } else if(/\.fbx$/i.test(file.name)){
       state.isFBX=true; state.gltfJson=null; state.gltfBin=null;
+      state._origNodeNames=null; state._origSceneName=''; state._origSceneRoots=[];
       await new Promise((res,rej)=>{ new THREE.FBXLoader().load(URL.createObjectURL(file),g=>res(g),undefined,e=>rej(e)); }).then(g=>{ loadIntoViewer(g, g.animations, null, null); });
       $('loadMsg').innerHTML='<span class="oktxt">Đã nạp FBX: <b>'+esc(file.name)+'</b> ('+fmtInt(buf.byteLength)+' byte) — FBX không có JSON glTF nên nhóm (a) cấu trúc file sẽ báo "không áp dụng".</span>';
     } else { $('loadMsg').textContent='Chỉ nhận file .glb hoặc .fbx.'; return; }
@@ -1880,25 +1912,218 @@ async function runPythonTest(){
 }
 
 /* ---- Sửa lỗi trong trình duyệt (trên BẢN SAO) ---- */
+/* Lỗi 1c — GLTFLoader r128 strip tên: PropertyBinding.sanitizeNodeName thay
+   whitespace bằng '_' rồi XÓA các ký tự [ ] . : / — 'mixamorig:Head' thành
+   'mixamorigHead', 'Armature.001' thành 'Armature001'. Hàm này tái tạo đúng
+   phép strip đó để map tên export về tên gốc lúc nạp. */
+function sanitizeNodeName(n){ return String(n==null?'':n).replace(/\s/g,'_').replace(/[\[\]\.:/]/g,''); }
+/* Xóa node khỏi glTF JSON kèm remap MỌI tham chiếu node (children, skin joints/
+   skeleton, scene.nodes, animation channel target). Bản cũ chỉ filter nodes mà
+   không remap nên mọi chỉ số sau node bị xóa đều trỏ sai. */
+function remapJsonNodeIndices(g, removeSet){
+  const oldNodes=g.nodes||[];
+  const remap={}; const newNodes=[];
+  oldNodes.forEach((n,i)=>{ if(removeSet.has(i)) return; remap[i]=newNodes.length; newNodes.push(n); });
+  g.nodes=newNodes;
+  newNodes.forEach(n=>{ if(n.children) n.children=n.children.filter(c=>!removeSet.has(c)).map(c=>remap[c]); });
+  (g.skins||[]).forEach(s=>{
+    if(s.joints) s.joints=s.joints.filter(j=>!removeSet.has(j)).map(j=>remap[j]);
+    if(s.skeleton!=null){ if(removeSet.has(s.skeleton)) delete s.skeleton; else s.skeleton=remap[s.skeleton]; }
+  });
+  (g.scenes||[]).forEach(sc=>{ if(sc.nodes) sc.nodes=sc.nodes.filter(n=>!removeSet.has(n)).map(n=>remap[n]); });
+  (g.animations||[]).forEach(a=>(a.channels||[]).forEach(ch=>{ if(ch.target&&ch.target.node!=null&&!removeSet.has(ch.target.node)) ch.target.node=remap[ch.target.node]; }));
+}
+function glbNodeMatrix(nd){
+  if(nd.matrix) return new THREE.Matrix4().fromArray(nd.matrix);
+  const t=nd.translation||[0,0,0], r=nd.rotation||[0,0,0,1], s=nd.scale||[1,1,1];
+  return new THREE.Matrix4().compose(new THREE.Vector3().fromArray(t), new THREE.Quaternion().fromArray(r), new THREE.Vector3().fromArray(s));
+}
+function buildGlbBytes(json, bin){
+  const jsonBytes=new TextEncoder().encode(JSON.stringify(json));
+  const jsonPad=(4-(jsonBytes.length%4))%4, binPad=(4-(bin.length%4))%4;
+  const total=12+8+jsonBytes.length+jsonPad+8+bin.length+binPad;
+  const out=new Uint8Array(total); const dv=new DataView(out.buffer);
+  dv.setUint32(0,0x46546C67,true); dv.setUint32(4,2,true); dv.setUint32(8,total,true);
+  dv.setUint32(12,jsonBytes.length+jsonPad,true); dv.setUint32(16,0x4E4F534A,true);
+  out.set(jsonBytes,20); out.fill(0x20,20+jsonBytes.length,20+jsonBytes.length+jsonPad);
+  const bOff=20+jsonBytes.length+jsonPad;
+  dv.setUint32(bOff,bin.length+binPad,true); dv.setUint32(bOff+4,0x004E4942,true);
+  out.set(bin,bOff+8);
+  return out.buffer;
+}
+function postProcessExportedGlb(arrayBuffer){
+  /* Hậu xử lý file GLB vừa export từ scene — sửa 3 lỗi của GLTFExporter r128:
+     (1c) khôi phục tên node gốc (có ':') từ bản đồ lúc nạp;
+     (1d) gỡ node 'Scene' thừa — GLTFLoader trả về THREE.Group (không phải Scene)
+          nên exporter bọc nó trong AuxScene và xuất thành 1 node thừa, đồng thời
+          gập TRS của node thừa vào các node con để giữ nguyên vị trí/tỉ lệ;
+     (1e) gộp accessor animation-input trùng nhau — exporter tạo 1 accessor thời
+          gian RIÊNG cho mỗi sampler (396 cái) trong khi file gốc dùng chung 1
+          accessor cho 99 channel/clip (4 cái); chỉ gộp accessor có dữ liệu
+          byte-identical (so byte thật, không chỉ so hash).
+     Ném lỗi kèm tên bước nếu hỏng — không fallback lặng lẽ về file lỗi. */
+  const parsed=PTCore.parseGlb(arrayBuffer);
+  const j=parsed.json, bin=parsed.bin;
+  const stats={nodesBefore:(j.nodes||[]).length, accessorsBefore:(j.accessors||[]).length,
+    colonBefore:(j.nodes||[]).filter(n=>(n.name||'').includes(':')).length,
+    wrapperRemoved:0, dedupedAccessors:0, dedupedBufferViews:0};
+  // (1c) Khôi phục tên gốc.
+  const matched=new Set();
+  if(state._origNodeNames&&state._origNodeNames.length){
+    const queue=new Map();
+    state._origNodeNames.forEach(nm=>{ const s=sanitizeNodeName(nm); if(!queue.has(s)) queue.set(s,[]); queue.get(s).push(nm); });
+    (j.nodes||[]).forEach((n,idx)=>{
+      if(!n.name) return;
+      let list=queue.get(n.name);
+      if(!list||!list.length){ const m=/^(.*)_(\d+)$/.exec(n.name); if(m) list=queue.get(m[1]); } // hậu tố _N do createUniqueName khi trùng tên sau sanitize
+      if(list&&list.length){ n.name=list.shift(); matched.add(idx); }
+    });
+  }
+  // (1d) Gỡ node wrapper 'Scene' (node trong scenes[].nodes mà không khớp tên gốc nào).
+  const wrappers=[];
+  (j.scenes||[]).forEach(sc=>(sc.nodes||[]).forEach(ni=>{
+    const n=(j.nodes||[])[ni]; if(!n) return;
+    const isRootGroup=state.root&&n.name===state.root.name;
+    if(!matched.has(ni)&&(isRootGroup||!state._origNodeNames)) wrappers.push(ni);
+  }));
+  if(wrappers.length){
+    const removeSet=new Set(wrappers);
+    wrappers.forEach(wi=>{
+      const w=j.nodes[wi]; const wrapM=glbNodeMatrix(w);
+      const isIdentity=wrapM.elements.every((v,i)=>Math.abs(v-(i%5===0?1:0))<1e-9);
+      (w.children||[]).forEach(ci=>{
+        const c=j.nodes[ci]; if(!c) return;
+        if(!isIdentity){ const m=wrapM.clone().multiply(glbNodeMatrix(c)); c.matrix=Array.from(m.elements); delete c.translation; delete c.rotation; delete c.scale; }
+      });
+      (j.scenes||[]).forEach(sc=>{ if(sc.nodes&&sc.nodes.indexOf(wi)>=0) sc.nodes=(w.children||[]).slice(); });
+    });
+    remapJsonNodeIndices(j, removeSet);
+    if(state._origSceneName&&j.scenes&&j.scenes[0]) j.scenes[0].name=state._origSceneName;
+    stats.wrapperRemoved=wrappers.length;
+  }
+  // (1e) Gộp accessor trùng dữ liệu (chủ yếu sampler input của animation).
+  if(j.buffers&&j.buffers.length===1&&j.accessors&&j.accessors.length){
+    const accs=j.accessors, bvs=j.bufferViews||[];
+    const accBytes=ai=>{
+      const a=accs[ai]; if(!a||a.bufferView==null||a.sparse) return null;
+      const v=bvs[a.bufferView]; if(!v) return null;
+      const nComp=PTCore.COMP_COUNT[a.type]||1, elem=PTCore.COMP_SIZE[a.componentType]||4;
+      const stride=v.byteStride||nComp*elem, base=(v.byteOffset||0)+(a.byteOffset||0);
+      const out=new Uint8Array(a.count*nComp*elem);
+      for(let i=0;i<a.count;i++) out.set(bin.subarray(base+i*stride, base+i*stride+nComp*elem), i*nComp*elem);
+      return out;
+    };
+    const bytesEq=(x,y)=>{ if(x.length!==y.length) return false; for(let i=0;i<x.length;i++) if(x[i]!==y[i]) return false; return true; };
+    const fnv=b=>{ let h=0x811c9dc5; for(let i=0;i<b.length;i++){ h^=b[i]; h=Math.imul(h,0x01000193)>>>0; } return h; };
+    const reps=[]; const accRemap={};
+    accs.forEach((a,ai)=>{
+      const bytes=accBytes(ai);
+      const key=bytes?a.componentType+'|'+a.type+'|'+a.count+'|'+(a.normalized?1:0)+'|'+JSON.stringify(a.min||null)+'|'+JSON.stringify(a.max||null)+'|'+fnv(bytes):null;
+      let rep=-1;
+      if(key!=null){ for(let r=0;r<reps.length;r++){ if(reps[r].key===key&&bytesEq(reps[r].bytes,bytes)){ rep=reps[r].idx; break; } } }
+      if(rep<0){ reps.push({key,bytes,idx:ai}); rep=ai; }
+      accRemap[ai]=rep;
+    });
+    const usedAcc=new Set();
+    const refAcc=ai=>{ if(ai!=null) usedAcc.add(ai); };
+    (j.meshes||[]).forEach(m=>(m.primitives||[]).forEach(p=>{
+      Object.values(p.attributes||{}).forEach(refAcc); refAcc(p.indices);
+      (p.targets||[]).forEach(t=>Object.values(t).forEach(refAcc));
+    }));
+    (j.skins||[]).forEach(s=>refAcc(s.inverseBindMatrices));
+    (j.animations||[]).forEach(a=>(a.samplers||[]).forEach(s=>{ refAcc(s.input); refAcc(s.output); }));
+    const keptAcc=[]; const accNewIdx={};
+    const usedReps=new Set(); usedAcc.forEach(ai=>usedReps.add(accRemap[ai]));
+    accs.forEach((a,ai)=>{ if(usedReps.has(ai)&&accRemap[ai]===ai){ accNewIdx[ai]=keptAcc.length; keptAcc.push(a); } });
+    if(keptAcc.length<accs.length){
+      const rewrite=ai=>accNewIdx[accRemap[ai]];
+      (j.meshes||[]).forEach(m=>(m.primitives||[]).forEach(p=>{
+        Object.keys(p.attributes||{}).forEach(k=>{ p.attributes[k]=rewrite(p.attributes[k]); });
+        if(p.indices!=null) p.indices=rewrite(p.indices);
+        (p.targets||[]).forEach(t=>Object.keys(t).forEach(k=>{ t[k]=rewrite(t[k]); }));
+      }));
+      (j.skins||[]).forEach(s=>{ if(s.inverseBindMatrices!=null) s.inverseBindMatrices=rewrite(s.inverseBindMatrices); });
+      (j.animations||[]).forEach(a=>(a.samplers||[]).forEach(s=>{ s.input=rewrite(s.input); s.output=rewrite(s.output); }));
+      // Dọn bufferView không còn accessor nào dùng (+ giữ bufferView của images).
+      const usedBv=new Set();
+      keptAcc.forEach(a=>{ if(a.bufferView!=null) usedBv.add(a.bufferView); });
+      (j.images||[]).forEach(im=>{ if(im.bufferView!=null) usedBv.add(im.bufferView); });
+      const keptBv=[]; const bvNewIdx={}; let newBinLen=0;
+      const newBinParts=[];
+      bvs.forEach((v,bi)=>{
+        if(!usedBv.has(bi)) return;
+        const off=(v.byteOffset||0), len=v.byteLength||0;
+        const pad=(4-(newBinLen%4))%4; newBinLen+=pad;
+        const nv=Object.assign({}, v); nv.byteOffset=newBinLen; newBinParts.push({off,len,pad});
+        bvNewIdx[bi]=keptBv.length; keptBv.push(nv); newBinLen+=len;
+      });
+      const newBin=new Uint8Array(newBinLen); let pos=0;
+      newBinParts.forEach(p=>{ pos+=p.pad; newBin.set(bin.subarray(p.off, p.off+p.len), pos); pos+=p.len; });
+      keptAcc.forEach(a=>{ if(a.bufferView!=null) a.bufferView=bvNewIdx[a.bufferView]; });
+      // BUGFIX (phát hiện khi kiểm file tải về): images[].bufferView cũng phải
+      // remap theo bvNewIdx — nếu không, ảnh trỏ tới chỉ số bufferView cũ
+      // (vd 799/800) trong khi mảng bufferViews đã gọn lại còn 408 mục.
+      (j.images||[]).forEach(im=>{ if(im.bufferView!=null) im.bufferView=bvNewIdx[im.bufferView]; });
+      stats.dedupedAccessors=accs.length-keptAcc.length;
+      stats.dedupedBufferViews=bvs.length-keptBv.length;
+      j.accessors=keptAcc; j.bufferViews=keptBv;
+      j.buffers[0].byteLength=newBinLen;
+      const outBuf=buildGlbBytes(j, newBin);
+      stats.nodes=(j.nodes||[]).length; stats.accessors=(j.accessors||[]).length;
+      stats.colon=(j.nodes||[]).filter(n=>(n.name||'').includes(':')).length; stats.bytes=outBuf.byteLength;
+      return {buffer:outBuf, stats};
+    }
+  }
+  const outBuf=buildGlbBytes(j, bin);
+  stats.nodes=(j.nodes||[]).length; stats.accessors=(j.accessors||[]).length;
+  stats.colon=(j.nodes||[]).filter(n=>(n.name||'').includes(':')).length; stats.bytes=outBuf.byteLength;
+  return {buffer:outBuf, stats};
+}
 function fixInBrowser(id){
   const f=state.fileName||'file.glb';
   const log=[];
   try{
+    // Lỗi 4a — ghi điểm TRƯỚC sửa ở MỌI đường sửa (nút lẻ + "Sửa hết..."; Auto Gen AI
+    // không có đường sửa riêng nên không có đường nào khác): bằng điểm JS hiện tại
+    // lúc bấm sửa, để bảng trước/sau hiển thị đúng sau mọi cách sửa.
+    state.beforeScore=state.jsScore?state.jsScore.total:null;
     if(id==='S.dup_channel'&&state.gltfJson){
       const g=JSON.parse(JSON.stringify(state.gltfJson)); let removed=0;
-      (g.animations||[]).forEach(a=>{ const seen={}; a.channels=a.channels.filter(ch=>{ const k=ch.target.node+'|'+ch.target.path; if(seen[k]){removed++;return false;} seen[k]=1; return true; }); });
-      state.gltfJson=g; log.push('Đã bỏ '+removed+' kênh animation trùng trên bản sao dữ liệu (file gốc không động).');
+      (g.animations||[]).forEach(a=>{ const last={}; (a.channels||[]).forEach((ch,i)=>{ last[ch.target.node+'|'+ch.target.path]=i; });
+        a.channels=(a.channels||[]).filter((ch,i)=>{ if(last[ch.target.node+'|'+ch.target.path]!==i){ removed++; return false; } return true; }); }); // giữ channel CUỐI (engine chỉ lấy channel sau), bỏ channel trước trùng
+      // Đồng bộ vào scene: bỏ track trùng trong clip THREE (giữ track cuối, khớp JSON).
+      let removedTr=0;
+      (state.clips||[]).forEach(c=>{ const last={}; c.tracks.forEach((tr,i)=>{ last[tr.name]=i; });
+        const before=c.tracks.length; c.tracks=c.tracks.filter((tr,i)=>last[tr.name]===i); removedTr+=before-c.tracks.length; });
+      state.gltfJson=g; log.push('Đã bỏ '+removed+' kênh animation trùng trên bản sao dữ liệu (giữ kênh cuối)'+(removedTr?' và '+removedTr+' track trùng trong clip đang hiển thị':'')+'.');
     } else if(id==='S.empty_node'&&state.gltfJson){
-      const g=JSON.parse(JSON.stringify(state.gltfJson)); const before=(g.nodes||[]).length;
-      g.nodes=(g.nodes||[]).filter(n=>n.mesh!=null||n.skin!=null||(n.children&&n.children.length)||n.camera);
-      state.gltfJson=g; log.push('Đã bỏ '+(before-(g.nodes||[]).length)+' node rỗng trên bản sao.');
+      const g=JSON.parse(JSON.stringify(state.gltfJson));
+      const remove=PTCore.trulyEmptyNodes(g); // định nghĩa an toàn — joint / scene-root không bao giờ vào đây
+      if(!remove.length){ log.push('Không có node rỗng thừa theo định nghĩa an toàn (xương cuối là joint của skin được giữ lại) — không xóa gì trên bản sao.'); }
+      else {
+        // Đồng bộ vào scene TRƯỚC: chỉ xóa khỏi JSON những node đã gỡ khỏi scene
+        // thật (hoặc không có object tương ứng) để JSON và scene không lệch nhau.
+        const removeSet=new Set(); const skipped=[];
+        const byName={}; if(state.root) state.root.traverse(o=>{ byName[o.name]=o; });
+        remove.forEach(i=>{
+          const nm=((g.nodes||[])[i]||{}).name||'';
+          const o=byName[sanitizeNodeName(nm)];
+          if(!o){ removeSet.add(i); }
+          else if(o.parent&&(!o.children||!o.children.length)){ o.parent.remove(o); removeSet.add(i); }
+          else skipped.push(nm);
+        });
+        const names=[...removeSet].map(i=>((g.nodes||[])[i]||{}).name||('node '+i));
+        remapJsonNodeIndices(g, removeSet); // remap đầy đủ (bản cũ chỉ filter, sai chỉ số)
+        state.gltfJson=g;
+        log.push('Đã bỏ '+removeSet.size+' node rỗng thừa trên bản sao ('+names.join(', ')+') — đã gỡ node tương ứng khỏi scene đang hiển thị'+(skipped.length?'; giữ lại (còn con trong scene, không xóa khỏi JSON): '+skipped.join(', '):'')+'.');
+      }
     } else if(id==='S.unused_mat'&&state.gltfJson){
       const g=JSON.parse(JSON.stringify(state.gltfJson)); const used=new Set();
       (g.meshes||[]).forEach(m=>(m.primitives||[]).forEach(p=>{ if(p.material!=null)used.add(p.material); }));
       const before=(g.materials||[]).length; const remap={};
       g.materials=(g.materials||[]).filter((m,i)=>{ if(used.has(i)){ remap[i]=Object.keys(remap).length; return true; } return false; });
       (g.meshes||[]).forEach(m=>(m.primitives||[]).forEach(p=>{ if(p.material!=null)p.material=remap[p.material]; }));
-      state.gltfJson=g; log.push('Đã bỏ '+(before-(g.materials||[]).length)+' material không dùng trên bản sao.');
+      state.gltfJson=g; log.push('Đã bỏ '+(before-(g.materials||[]).length)+' material không dùng trên bản sao. (Scene: material chỉ tồn tại trên mesh đang dùng nó nên GLTFExporter vốn chỉ xuất material đang dùng — không cần gỡ thêm trong scene.)');
     } else if(id==='G.flip_normal'){
       let fixed=0;
       state.root.traverse(o=>{ if(o.isMesh&&o.geometry){ o.geometry.computeVertexNormals(); fixed++; } });
@@ -2023,6 +2248,13 @@ async function exportFixedGLB(){
     syncExportUI(); return;
   }
   $('fixResults').innerHTML='<div class="note">Đang xuất GLB đã sửa bằng GLTFExporter r128...</div>'+$('fixResults').innerHTML;
+  // Lỗi 1 (bổ sung) — xuất ở tư thế nghỉ: nếu clip đang phát, node TRS trong file
+  // xuất sẽ là tư thế giữa clip (đo thật trên fix4: tay lệch tới 1,34 so với bind
+  // pose) thay vì bind pose. restPose() khôi phục bind pose đã lưu lúc nạp;
+  // sau khi xuất xong thì phát lại clip đang chọn như cũ.
+  const wasPlaying=state.playing, curIdx=state.clips.indexOf(state.curClip);
+  try{ if(typeof restPose==='function') restPose(); }catch(e){}
+  state.playing=false;
   try{
     const exp=new THREE.GLTFExporter();
     // B1: GLTFExporter r128 chỉ nhận 3 tham số (input, onDone, options) — bản cũ
@@ -2033,12 +2265,23 @@ async function exportFixedGLB(){
     if(!(res instanceof ArrayBuffer)||res.byteLength===0) throw new Error('GLTFExporter trả về dữ liệu rỗng/không phải ArrayBuffer — xuất thất bại');
     const magic=String.fromCharCode.apply(null, new Uint8Array(res,0,4));
     if(magic!=='glTF') throw new Error('File xuất ra không phải GLB hợp lệ (magic "'+magic+'" thay vì "glTF") — xuất thất bại');
-    const blob=new Blob([res],{type:'model/gltf-binary'});
+    // Lỗi 1 — hậu xử lý file export: khôi phục tên xương có ':' (loader r128 đã
+    // strip), gỡ node 'Scene' thừa (loader trả Group, exporter bọc AuxScene),
+    // gộp accessor animation-input trùng (exporter tách 396 cái thay vì 4 cái
+    // dùng chung). Không có bước này thì mọi sửa JSON-only đều không vào file.
+    let finalBuf=res, ppStats=null;
+    try{ const pp=postProcessExportedGlb(res); finalBuf=pp.buffer; ppStats=pp.stats; }
+    catch(e){ throw new Error('Hậu xử lý file export thất bại: '+e.message+' — không tải file lỗi'); }
+    const magic2=String.fromCharCode.apply(null, new Uint8Array(finalBuf,0,4));
+    if(magic2!=='glTF') throw new Error('File sau hậu xử lý không phải GLB hợp lệ — xuất thất bại');
+    const blob=new Blob([finalBuf],{type:'model/gltf-binary'});
     state.fixedBlob=blob; state.fixedName=(state.fileName||'model.glb').replace(/\.glb$/i,'')+'_fixed_pt.glb';
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=state.fixedName; a.click();
     logExport('GLB', state.fixedName, blob.size, null);
     syncExportUI();
-    $('fixResults').innerHTML='<div class="note oktxt">Đã tải GLB đã sửa: <b>'+esc(state.fixedName)+'</b> ('+fmtInt(blob.size)+' byte, magic glTF ✓). Kiểm lại bằng Blender trước khi dùng làm file chính.</div>'+$('fixResults').innerHTML;
+    if(wasPlaying&&state.curClip){ try{ selectClip(curIdx>=0?curIdx:0); }catch(e){} }
+    $('fixResults').innerHTML='<div class="note oktxt">Đã tải GLB đã sửa: <b>'+esc(state.fixedName)+'</b> ('+fmtInt(blob.size)+' byte, magic glTF ✓) · đã đưa về tư thế nghỉ (bind pose) trước khi xuất'
+      +(ppStats?'<br>Hậu xử lý export: '+ppStats.nodes+' node (gốc '+(state._origNodeNames?state._origNodeNames.length:'?')+', đã gỡ '+ppStats.wrapperRemoved+' node Scene thừa) · tên xương có ":" '+ppStats.colon+'/'+(state._origNodeNames?state._origNodeNames.filter(n=>n.includes(':')).length:'?')+' · '+ppStats.accessors+' accessor (export thô '+ppStats.accessorsBefore+', đã gộp '+ppStats.dedupedAccessors+' accessor trùng) · '+fmtInt(ppStats.bytes)+' byte. Kiểm lại bằng Blender trước khi dùng làm file chính.':' Kiểm lại bằng Blender trước khi dùng làm file chính.')+'</div>'+$('fixResults').innerHTML;
   }catch(e){ $('fixResults').innerHTML='<div class="note err">LỖI xuất GLB: '+esc(e.message)+'</div>'+$('fixResults').innerHTML; }
 }
 async function remeasure(){

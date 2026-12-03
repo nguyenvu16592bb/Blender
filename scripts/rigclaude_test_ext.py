@@ -35,8 +35,8 @@ DIAG_RULES_EXT = [
          cause='Chunk BIN quá lớn so với tổng dung lượng — dữ liệu đỉnh/keyframe chưa nén.',
          fix='Chạy rigclaude.py optimize (KHR_mesh_quantization + giảm keyframe + nén texture).', priority='medium'),
     dict(prefix='GEN_S1_node_empty', rule='GEN_S1_node_empty',
-         cause='Node rỗng (không mesh, không skin, không camera, không con có nội dung) làm cây scene rối và tăng chunk JSON.',
-         fix='Xoá node rỗng trong Blender (Outliner → Select → Delete) hoặc dùng rigclaude.py fix_structure.', priority='low'),
+         cause='Node rỗng THỪA (định nghĩa an toàn): đồng thời không mesh, không skin, không camera, không children, KHÔNG phải joint của bất kỳ skin nào, KHÔNG được kênh animation nào trỏ tới, KHÔNG nằm trong scene.nodes của bất kỳ scene nào, KHÔNG phải skin.skeleton. Xương cuối (vd HeadTop_End, LeftHandIndex4, LeftToe_End) là joint trong skin nên GIỮ LẠI, không tính là node rỗng; node gốc scene (vd Armature) nằm trong scene.nodes nên cũng giữ.',
+         fix='Chỉ xoá node thỏa đủ định nghĩa an toàn trên (vd node rác không ai tham chiếu); xương cuối là joint và node gốc scene KHÔNG được xoá. Xoá trong Blender (Outliner → Select → Delete) hoặc dùng rigclaude.py fix_structure (tự bỏ node rỗng thừa + dọn tham chiếu).', priority='low'),
     dict(prefix='GEN_S1_step_interp', rule='GEN_S1_step_interp',
          cause='Kênh animation dùng nội suy STEP (nấc) — chuyển động giật từng nấc thay vì mượt.',
          fix='Đổi interpolation sang LINEAR/CUBICSPLINE cho các kênh bị STEP, hoặc bake lại clip.', priority='medium'),
@@ -190,30 +190,37 @@ def check_struct_ext(glb, sm, rig, R, roles):
     R.grade('GEN_S1_chunk_bin', 'S1', 'Kích thước chunk BIN', blen,
             2 * 1024 * 1024, 8 * 1024 * 1024, '{:.0f} B',
             detail='Chunk BIN chứa đỉnh/keyframe/texture — chạy optimize để nén')
-    # node rỗng: không mesh/skin/camera và không có con (hoặc con toàn rỗng).
-    # Xương trong skin KHÔNG tính là rỗng (skeleton là nội dung của node).
+    # Node rỗng THỪA — định nghĩa AN TOÀN (đồng thời tất cả):
+    #   không mesh/skin/camera, không children, KHÔNG phải joint của bất kỳ
+    #   skin nào, KHÔNG được kênh animation nào trỏ tới, KHÔNG nằm trong
+    #   scene.nodes của bất kỳ scene nào, KHÔNG phải skin.skeleton.
+    # Xương cuối (vd HeadTop_End, LeftHandIndex4, LeftToe_End) LÀ joint trong
+    # skin nên GIỮ LẠI, không tính là node rỗng; node gốc scene (vd Armature)
+    # nằm trong scene.nodes nên cũng giữ. Chỉ node rác không ai tham chiếu
+    # mới bị gắn cờ — xóa node này không hỏng skin/clip/scene.
     nodes = g.get('nodes', [])
-    has_mesh = {i for i, nd in enumerate(nodes) if 'mesh' in nd or 'skin' in nd or 'camera' in nd}
+    joint = set()
+    skeleton = set()
     for sk in g.get('skins', []):
-        for j in sk.get('joints', []):
-            has_mesh.add(j)
-    children = {}
-    for i, nd in enumerate(nodes):
-        for c in nd.get('children', []):
-            children.setdefault(i, []).append(c)
-
-    def nonempty(i, seen=None):
-        if i in has_mesh:
-            return True
-        if seen is None:
-            seen = set()
-        if i in seen:
-            return False
-        seen.add(i)
-        return any(nonempty(c, seen) for c in children.get(i, []))
-    empty = [i for i in range(len(nodes)) if not nonempty(i)]
-    R.add('GEN_S1_node_empty', 'S1', 'Node rỗng (không mesh/skin/camera/con)', 'PASS' if not empty else 'WARN',
-          f'{len(empty)} node', ', '.join(g['nodes'][i].get('name', f'node{i}') for i in empty[:6]))
+        joint.update(sk.get('joints', []))
+        if sk.get('skeleton') is not None:
+            skeleton.add(sk['skeleton'])
+    anim_target = set()
+    for an in g.get('animations', []):
+        for ch in an.get('channels', []):
+            nd = ch.get('target', {}).get('node')
+            if nd is not None:
+                anim_target.add(nd)
+    scene_nodes = set()
+    for sc in g.get('scenes', []):
+        scene_nodes.update(sc.get('nodes', []))
+    empty = [i for i, nd in enumerate(nodes)
+             if 'mesh' not in nd and 'skin' not in nd and 'camera' not in nd
+             and not nd.get('children') and i not in joint and i not in anim_target
+             and i not in scene_nodes and i not in skeleton]
+    R.add('GEN_S1_node_empty', 'S1', 'Node rỗng thừa (an toàn: không mesh/skin/camera/con, không phải joint, không ai trỏ tới)', 'PASS' if not empty else 'WARN',
+          f'{len(empty)} node', (', '.join(g['nodes'][i].get('name', f'node{i}') for i in empty[:6]) if empty
+                                 else 'không có node rỗng thừa — xương cuối là joint trong skin được giữ lại, node gốc scene được giữ lại'))
     # nội suy STEP
     nch = nstep = 0
     for an in g.get('animations', []):

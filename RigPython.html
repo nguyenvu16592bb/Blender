@@ -49,6 +49,7 @@ th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertic
 th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px}
 td.num,th.num{text-align:right;font-family:var(--mono)}
 .bad{color:var(--bad)} .good{color:var(--good)} .warn{color:var(--warn)}
+.err{color:#fca5a5}
 .st{font:700 11px var(--mono);padding:1px 6px;border-radius:4px}
 .FAIL{background:#3a1a17;color:var(--bad)} .WARN{background:#3a3017;color:var(--warn)}
 .PASS{background:#17301f;color:var(--good)} .INFO{background:#172536;color:var(--blue)}
@@ -976,15 +977,11 @@ function recordExport(format, fbxCmd){
     fbxCmd: fbxCmd || fbxCmdFor(), date: new Date().toISOString()};
   exportLog.unshift(entry);
   try{ localStorage.setItem(EXPORT_LOG_KEY, JSON.stringify(exportLog.slice(0, 50))); }catch(e){}
-  appendExportToLatestHistory(entry);
-  renderExportList();
-}
-function appendExportToLatestHistory(entry){
-  const h = loadHistory();
-  if(!h.length) return;
-  h[0].exports = (h[0].exports || []).concat([entry]);
-  try{ localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 30))); }catch(e){}
+  // Cot "Da xuat" o muc 07 suy ra tu exportLog theo ten file khi render
+  // (xem exportsForHistoryRow) — KHONG gan vao dong lich su moi nhat luc
+  // xuat nua (loi cu: appendExportToLatestHistory gan vao h[0]).
   renderHistory();
+  renderExportList();
 }
 function renderExportList(){
   const el = $('apgExportList'); if(!el) return;
@@ -1047,6 +1044,7 @@ function openFbxModal(){
   const body = $('fbxModalBody');
   if(!fixedBytes){
     body.innerHTML = '<div class="note warn">Chưa có file đã sửa — bấm "Chạy fix trong trình duyệt" (mục 05) để sửa thật ngay trong trình duyệt, hoặc chạy lệnh <code>fix</code> trên máy rồi nạp file đã sửa vào mục 02.</div>'
+      + '<p><span class="err"><b>Không có nút xuất FBX giả ở đây.</b> Trình duyệt không có writer FBX thật; FBX ASCII trong studio chỉ kiểm cấu trúc, chưa kiểm nhập Mixamo/Unity nên không đưa vào đây làm nút xuất — dùng đường FBX chuẩn (A) bên dưới sau khi đã sửa.</span></p>'
       + '<p><button id="btnFbxGotoFix" class="primary">Tới mục 05 — Chạy fix trong trình duyệt</button></p>'
       + '<p class="why">Xuất FBX không chạy được trong trình duyệt (cần Blender thật) — xem mục 10 <a href="#muse">Gửi file cho Muse chạy hộ</a>.</p>';
     $('fbxModal').classList.add('open');
@@ -1054,11 +1052,14 @@ function openFbxModal(){
     return;
   }
   const cmd = fbxCmdFor();
-  body.innerHTML = '<p>File GLB đã sửa đang giữ trong bộ nhớ: <code>' + esc(fixedName) + '</code> (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB).</p>'
+  body.innerHTML = '<h3>(A) FBX chuẩn — khuyên dùng (duy nhất cho file FBX nhập được thật)</h3>'
+    + '<p>File GLB đã sửa đang giữ trong bộ nhớ: <code>' + esc(fixedName) + '</code> (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB).</p>'
     + '<pre id="fbxCmdText">' + esc(cmd) + '</pre>'
     + '<p><button class="copy" id="btnCopyFbxCmd" data-copy-target="fbxCmdText">Copy lệnh</button> <button id="btnFbxDownloadGlb">⬇ Tải GLB đã sửa</button></p>'
     + '<p class="why">Chỉ thêm <code>--blender "C:\\Program Files\\Blender Foundation\\Blender 5.1\\blender.exe"</code> khi Blender không có trong PATH — nếu Blender đã ở PATH thì chạy đúng lệnh trên là đủ. Bấm "Copy lệnh" để ghi lần xuất này vào nhật ký (mục 07 / mục 08).</p>'
-    + '<div class="note warn"><b>Đây là đường duy nhất cho file FBX nhập được thật:</b> xuất FBX KHÔNG chạy được trong trình duyệt (cần Blender thật). Chạy lệnh trên trên máy của bạn, hoặc <a href="#muse" id="fbxMuseLink">gửi file GLB đã sửa cho Muse chạy hộ (mục 10)</a>.</div>';
+    + '<div class="note warn"><b>Đây là đường duy nhất cho file FBX nhập được thật:</b> xuất FBX KHÔNG chạy được trong trình duyệt (cần Blender thật). Chạy lệnh trên trên máy của bạn, hoặc <a href="#muse" id="fbxMuseLink">gửi file GLB đã sửa cho Muse chạy hộ (mục 10)</a>.</div>'
+    + '<h3>(B) Vì sao không có nút xuất FBX trực tiếp trong trình duyệt?</h3>'
+    + '<p><span class="err"><b>Trình duyệt không có writer FBX thật; FBX ASCII trong studio chỉ kiểm cấu trúc, chưa kiểm nhập Mixamo/Unity nên không đưa vào đây làm nút xuất — dùng đường FBX chuẩn (A).</b></span><br><span class="why">Writer <code>v52BuildFBXAsciiFull</code> (~550 dòng trong studio.html) gắn chặt với cấu trúc scene của studio, và bản thân nó chưa từng được kiểm nhập bằng Blender/Mixamo thật — chỉ kiểm cấu trúc — nên không port sang đây.</span></p>';
   $('fbxModal').classList.add('open');
   $('btnCopyFbxCmd').addEventListener('click', ()=>recordExport('FBX-lệnh', cmd));
   $('btnFbxDownloadGlb').addEventListener('click', downloadFixedGlb);
@@ -1111,11 +1112,35 @@ function saveHistory(entry){
   const h = loadHistory(); h.unshift(entry);
   try{ localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 30))); }catch(e){}
 }
+/* Quy tac khop ten file cho cot "Da xuat" (muc 07) — sua loi 3:
+   - Uu tien khop CHINH XAC: dong lich su co ten file == `file` cua muc exportLog.
+   - Chi khi KHONG co dong lich su nao khop chinh xac voi file da xuat (file
+     da xuat chua duoc test lai) moi khop theo TEN GOC CHUAN HOA: bo duoi
+     .glb/.fbx roi bo lap cac hau to xuat/sua (_fixed, _fixed_pt, _opt,
+     _clean). VD: hoathuong2_rigged_4clips_fix4_fixed.glb -> hoathuong2_rigged_4clips_fix4.
+     Chu y: _fix4 KHONG bi bo — chi bo dung hau to _fixed/_fixed_pt/_opt/_clean.
+   - Nho dieu kien "khong co dong khop chinh xac" ma sau khi test lai file
+     _fixed.glb, nhan "Da xuat" chi hien o dong _fixed.glb, dong file goc
+     tro ve "—" — khong dinh cung luc 2 dong, khong nhay theo thoi diem xuat.
+   - Format localStorage (EXPORT_LOG_KEY) KHONG doi; cac muc `exports` cu
+     neu con trong lich su (ghi boi ban cu, gan sai dong) se bi bo qua khi render. */
+function exportBaseKey(name){
+  let b = String(name || '').replace(/\.(glb|fbx)$/i, '');
+  let prev;
+  do { prev = b; b = b.replace(/(_fixed_pt|_fixed|_opt|_clean)$/, ''); } while (b !== prev);
+  return b;
+}
+function exportsForHistoryRow(file, historyFiles){
+  const exact = exportLog.filter(e => e.file === file);
+  if(exact.length) return exact;
+  const files = historyFiles || [];
+  return exportLog.filter(e => exportBaseKey(e.file) === exportBaseKey(file) && !files.includes(e.file));
+}
 function renderHistory(){
   const h = loadHistory();
   $('historyTable').innerHTML = h.length
     ? '<table><tr><th>Ngày giờ</th><th>File</th><th class="num">Điểm cũ</th><th class="num">Điểm mới</th><th class="num">PASS</th><th class="num">WARN</th><th class="num">FAIL</th><th>Đã xuất</th><th>Nguồn</th></tr>' +
-      h.map(e=>`<tr><td>${esc(new Date(e.time).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td class="num">${e.score}</td><td class="num">${e.score_new != null ? e.score_new : '—'}</td><td class="num good">${e.pass}</td><td class="num warn">${e.warn}</td><td class="num ${e.fail?'bad':''}">${e.fail}</td><td>${(e.exports && e.exports.length) ? esc(e.exports.map(x=>x.format).join(', ')) : '—'}</td><td class="why">${esc(e.source||'')}</td></tr>`).join('') + '</table>'
+      h.map(e=>`<tr><td>${esc(new Date(e.time).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td class="num">${e.score}</td><td class="num">${e.score_new != null ? e.score_new : '—'}</td><td class="num good">${e.pass}</td><td class="num warn">${e.warn}</td><td class="num ${e.fail?'bad':''}">${e.fail}</td><td>${esc(exportsForHistoryRow(e.file, h.map(x=>x.file)).map(x=>x.format).join(', ')) || '—'}</td><td class="why">${esc(e.source||'')}</td></tr>`).join('') + '</table>'
     : '<p class="why">Chưa có lịch sử test nào.</p>';
 }
 $('btnClearHistory').addEventListener('click', ()=>{

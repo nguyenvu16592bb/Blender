@@ -44,7 +44,7 @@ DIAG_RULES_EXT2 = [
          cause='File tham chiếu dữ liệu ngoài (buffer/image URI) — mở offline hoặc trên engine khác sẽ thiếu dữ liệu.',
          fix='Nhúng toàn bộ buffer/image vào GLB (embed), không để URI ngoài.', priority='medium'),
     dict(prefix='GEN_S2_unused', rule='GEN_S2_unused',
-         cause='Object không dùng (accessor/bufferView/node/material/texture) làm file nặng và rối.',
+         cause='Object không dùng (accessor/bufferView/node/material/texture) làm file nặng và rối. Node chỉ tính là "không dùng" khi không phải joint/skeleton của skin, không là con của node khác, không nằm trong scene.nodes và KHÔNG được kênh animation nào trỏ tới — xương cuối là joint và node được animation trỏ tới không tính là thừa.',
          fix='Xoá object không dùng khi export (gltfpack -cc, hoặc Blender "Remove unused").', priority='low'),
     dict(prefix='GEN_S2_index32', rule='GEN_S2_index32',
          cause='Index 32-bit thừa (mesh < 65.536 đỉnh vẫn dùng UNSIGNED_INT) — tốn gấp đôi bộ nhớ index.',
@@ -340,11 +340,19 @@ def check_struct2_ext(glb, sm, rig, R, roles):
     for sk in g.get('skins', []):
         for j in sk.get('joints', []):
             used_node.add(j)
+        if sk.get('skeleton') is not None:
+            used_node.add(sk['skeleton'])
         if 'inverseBindMatrices' in sk:
             used_acc.add(sk['inverseBindMatrices'])
     for an in g.get('animations', []):
         for smp in an.get('samplers', []):
             used_acc.add(smp['input']); used_acc.add(smp['output'])
+        # node được kênh animation trỏ tới là "đang dùng" (cùng họ với
+        # GEN_S1_node_empty: không được tính là thừa chỉ vì không có mesh/con)
+        for ch in an.get('channels', []):
+            nd = ch.get('target', {}).get('node')
+            if nd is not None:
+                used_node.add(nd)
     for nd in g.get('nodes', []):
         for c in nd.get('children', []):
             used_node.add(c)

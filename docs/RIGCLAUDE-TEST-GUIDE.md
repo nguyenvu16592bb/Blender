@@ -209,7 +209,7 @@ chạy lệnh tay:
 **Nhật ký xuất (cả 2 trang):** mỗi lần xuất ghi {tên file, định dạng
 (`GLB` / `FBX-lệnh`), kích thước, điểm lúc xuất, lệnh `fbx` đã dùng} — hiện
 trong báo cáo HTML/JSON (key `exports`) + cột "Đã xuất" ở bảng lịch sử.
-Nút xuất luôn dùng file đã sửa **mới nhất** (sau lần sửa/kiểm lại cuối cùng).
+Nút xuất luôn dùng file đã sửa **mới nhất** (sau lần sửa/kiểm lại cuối cùng). Cột "Đã xuất" ở bảng lịch sử (mục 07, RigPython.html) suy ra từ nhật ký xuất theo **tên file**: khớp chính xác trước; chỉ khi file đã xuất chưa có dòng lịch sử khớp chính xác thì mới khớp theo tên gốc chuẩn hóa (bỏ hậu tố `_fixed` / `_fixed_pt` / `_opt` / `_clean`) — nên sau khi test lại file đã sửa, nhãn "Đã xuất" chỉ hiện ở dòng file đã xuất, dòng file gốc trở về "—". Các mục `exports` cũ gắn sai dòng (bản trước 2026-12-03) bị bỏ qua khi render. Modal FBX của RigPython.html nay có mục (A) FBX chuẩn + (B) giải thích vì sao không có nút xuất FBX trực tiếp, với nhãn đỏ giống hệt phân tích.html.
 
 ### Giới hạn phải nhớ
 
@@ -597,6 +597,8 @@ Mỗi mục FAIL/WARN trong report JSON đều có trường `diagnosis` {rule, 
 | `GEN_A_hyper` | A | P0 sửa trước | WARN 10 do / FAIL 25 do gập ngược | Gối/khuỷu gập ngược chiều — hinge bị kẹp sai hướng hoặc key animation đảo chiều. | `python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation hinge: kẹp góc gập về đúng chiều)` |
 | `GEN_A_offaxis` | A | P1 sửa sau đó | WARN 35 do / FAIL 60 do bẻ ngang | Gối/khuỷu bị bẻ ngang khỏi mặt phẳng bản lề — khớp bản lề xoay cả 3 trục. | `python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation hinge); kiểm lại trục gập của xương đó trong Blender.` |
 | `GEN_A_penetration` | A | P1 sửa sau đó | WARN 3% / FAIL 10% tay xuyên thân | Tay/chân xuyên vào thân — không có va chạm (collision) khi retarget. | `python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation collide: đẩy chi ra khỏi thân)` |
+
+Ghi chú `fix_animation` (từ 2026-12-03): bước collide chỉ giữ cú xoay khi đo lại thấy tỉ lệ xuyên thân của tay đó giảm (kiểm chứng + hoàn tác); clip khép vòng lặp được giữ khép bằng trộn mượt khung cuối về khung đầu; clip LOCO chỉ chặn lún khớp cổ chân, không cộng sink của mesh bàn chân. Trước sửa này, collide làm điểm tụt (fix4 79/68 → 73/66); sau sửa fix4 79/69 → 81/70, fix lần 2 không đổi điểm (idempotent).
 | `GEN_A_pop` | A | P2 sửa sau cùng | WARN 25 do / FAIL 60 do (do/frame @30fps) | Giật: vận tốc góc đổi đột ngột trong 1 frame — key thưa hoặc key lỗi. | `Blender Graph Editor: làm mượt key (Smooth Keys) quanh frame đó, hoặc chạy rigclaude.py optimize --anim-tol 0.5 để dày key lại.` |
 | `GEN_A_bonelen` | A | P1 sửa sau đó | WARN 2% / FAIL 10% xương co/giãn | Xương co/giãn chiều dài trong clip — scale key hoặc retarget sai tỉ lệ xương. | `Xoá scale key của xương đó trong clip gốc (Blender Graph Editor > Scale), xuất lại.` |
 | `GEN_A_rom` | A | P1 sửa sau đó | WARN 1,0x / FAIL 1,3x giới hạn biên độ khớp | Khớp xoay vượt giới hạn hợp lý theo vai trò xương — nguyên nhân chính gây giãn/lật bề mặt. | `python3 rigclaude.py fix {f} {f}_fixed.glb  (fix_animation kẹp ROM); nếu clip gốc cố tình xoay quá, giảm biên độ key đó.` |
@@ -1166,7 +1168,7 @@ Số học: 347 + 15 + 31 + 45 + 18 = **456 luật**, 39 nhóm, 57 lệnh (`rigc
 
 ### H.2 — ext/ext2/ext3 (vòng 6)
 
-- **ext (`rigclaude_test_ext.py`, 31 luật, 7 nhóm S1/G1/U1/R1/A1/C1/P1):** cấu trúc file mở rộng (chunk JSON/BIN, node rỗng, STEP), hình học mở rộng (tam giác tí hon/khổng lồ, cạnh dài, số mesh), UV mở rộng (phủ UV, UV mirror, seam UV, material thiếu texture, ảnh NPOT), rig mở rộng (weight chéo, bind vs rest, influence trung bình, xương độ dài 0), animation mở rộng (mật độ key, phủ track, trộn nội suy, key trùng), tương thích (glTF version, extension lạ, morph, xương/skin, số material), hiệu năng (draw call, byte animation/texture, đỉnh/draw call).
+- **ext (`rigclaude_test_ext.py`, 31 luật, 7 nhóm S1/G1/U1/R1/A1/C1/P1):** cấu trúc file mở rộng (chunk JSON/BIN, node rỗng thừa theo định nghĩa an toàn — không mesh/skin/camera/con, không phải joint, không được animation trỏ tới, không nằm trong scene.nodes, không phải skin.skeleton; xương cuối là joint được giữ lại, STEP), hình học mở rộng (tam giác tí hon/khổng lồ, cạnh dài, số mesh), UV mở rộng (phủ UV, UV mirror, seam UV, material thiếu texture, ảnh NPOT), rig mở rộng (weight chéo, bind vs rest, influence trung bình, xương độ dài 0), animation mở rộng (mật độ key, phủ track, trộn nội suy, key trùng), tương thích (glTF version, extension lạ, morph, xương/skin, số material), hiệu năng (draw call, byte animation/texture, đỉnh/draw call).
 - **ext2 (`rigclaude_test_ext2.py`, 45 luật, 7 nhóm S2/G2/U2/R2/A2/P2/C2):** định dạng file (chunk GLB/header, URI ngoài, object không dùng, index 32-bit thừa, số node, 16 mã container GLB Khronos), hình học (mảnh rác, z-fighting, đỉnh gai nhọn), texture (viền đảo UV, normal map cần TANGENT, độ sáng nền, kích thước texture), rig (gối/khuỷu gập sẵn, weight đối xứng, tổng weight, xương twist, khớp xẹp, tư thế cực đoan ngoài ROM, Idle trôi gốc), animation (khớp bị xẹp, clip mở/kết đột ngột, Idle đứng im, clip trùng nhau), hiệu năng (gzip thật, bộ nhớ GPU, bộ nhớ animation), nền tảng (VRChat/Roblox 20.000 tris + 4 xương/đỉnh — **INFO + ghi rõ "chưa xác minh"**, Unity Humanoid, prop-clearance C2.prop_ground/C2.prop_body).
 - **ext3 (`rigclaude_test_ext3.py`, file thật của Claude Pro — DÙNG NGUYÊN, không viết lại, 18 luật):** `S.name_ascii`, `S.name_chars`, `S.anim_nonjoint`, `S.anim_neg_time`, `S.anim_span`, `C.name_len`, `R.ibm_shear`, `R.weight_tiny8`, `R.roll_chain`, `A.toe_drag`, `A.limp`, `A.head_wobble`, `A.stiff_spine`, `A.loop_acc`, `A.capsule`, `A.prop_spin`, `P.joints_per_prim`, `C.rest_pose_type`. 4 hàm `check_struct3` (S3), `check_rig3` (R3), `check_anim3` (A3), `check_perf3` (P3+C3). `rigclaude_test.py` import + gọi 4 hàm trong `run()` (thiếu file thì ghi INFO, không hỏng lần chạy). 7 luật A3 chạy theo từng clip nên số mục kiểm nhân lên theo số clip — báo cáo số mục thực tế, không gộp thành "luật".
 
@@ -1407,7 +1409,7 @@ Kết quả chạy thử trên 3 file mẫu: fix4 — armature PASS, **root_orig
 | `MESH_PRIMITIVE_NO_POSITION` | SemanticError | Warning | Gộp mới → `GEN_G_mesh_no_position` |
 | `MESH_PRIMITIVE_TANGENT_WITHOUT_NORMAL` | SemanticError | Error | Gộp mới → `GEN_G_mesh_tangent_without_normal` |
 | `MULTIPLE_EXTENSIONS` | SemanticError | Warning | Không gộp: kiểm khai báo extension/tham chiếu — file mẫu không dùng extension lạ. |
-| `NODE_EMPTY` | SemanticError | Information | Đã có: `GEN_S1_node_empty` (ext1 — node rỗng) |
+| `NODE_EMPTY` | SemanticError | Information | Đã có: `GEN_S1_node_empty` (ext1 — node rỗng THỪA theo định nghĩa an toàn; xương cuối là joint và node gốc scene không tính là rỗng; fix4 = 0 node) |
 | `NODE_MATRIX_DEFAULT` | SemanticError | Information | Không gộp: kiểm node/scene — file mẫu không gặp. |
 | `NODE_MATRIX_NON_TRS` | SemanticError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
 | `NODE_MATRIX_TRS` | SemanticError | Error | Không gộp: kiểm node/scene — file mẫu không gặp. |
