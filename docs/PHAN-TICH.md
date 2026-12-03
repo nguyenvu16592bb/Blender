@@ -79,13 +79,16 @@ Mỗi mục: PASS = 1, WARN = 0,5, FAIL = 0, INFO không tính điểm.
   → `loadPackage numpy/scipy/pillow/matplotlib` → fetch `scripts/rigclaude.py` +
   `scripts/rigclaude_test.py` + `rigclaude_test_ext.py` + `rigclaude_test_ext2.py` + `rigclaude_test_ext3.py` tương đối → ghi vào Pyodide FS → chạy driver
   từng nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2, tiến độ thật theo nhóm).
-  Đây là **điểm chuẩn** (42 nhóm, **658 luật**: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6), nhưng chậm
+  Đây là **điểm chuẩn** (43 nhóm, **718 luật**: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6 + 60 ext7), nhưng chậm
   (~5× CPython) và cần mạng CDN (hoặc `?pyodideBase=<bundle local>`).
+  Lưu ý: trong trình duyệt, loader Pyodide hiện chỉ nạp 5 file `.py`
+  (`rigclaude_test` + ext/ext2/ext3) nên chạy 39 nhóm/456 luật; đủ 43 nhóm/
+  718 luật cần chạy bằng CPython hoặc nạp thêm ext4/ext5/ext6/ext7 (xem guide H.14.6).
 - Hai điểm khác nhau là **bình thường** — trang hiển thị song song và ghi rõ
   nguồn từng điểm. Nếu Pyodide/CDN không tải được, trang báo rõ và phần JS
   vẫn chạy được.
 
-### Luật chẩn đoán — 658 luật
+### Luật chẩn đoán — 718 luật
 
 Mỗi FAIL/WARN đều có chẩn đoán `{rule, cause, fix, priority}` map vào luật thật
 trong `scripts/rigclaude_test.py` + `rigclaude_test_ext.py` + `rigclaude_test_ext2.py` + `rigclaude_test_ext3.py` (232 GEN gốc + 15 BOSS + **12 luật mới
@@ -236,7 +239,7 @@ hoặc gửi file GLB cho Muse chạy hộ (xem `RigPython.html` — mục 10).
 - **Tải script/luật** (mục 07): nút tải `scripts/rigclaude.py` +
   `scripts/rigclaude_test.py` (fetch đường dẫn tương đối — mở bằng `file://`
   bị chặn, dùng qua HTTP/Pages) và nút tải bảng luật `scripts/diagnosis_rules.json`
-  (658 luật: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6, sinh bằng AST từ 8 file `scripts/rigclaude*.py`).
+  (718 luật: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6 + 60 ext7, sinh bằng AST từ các file `scripts/rigclaude_test*.py`).
 - **Lịch sử**: lưu vào localStorage (tên file, ngày, điểm JS, điểm Python,
   số lỗi) — xem/xóa trong trang. Mở bằng `file://` có thể bị chặn localStorage.
   Bảng lịch sử có thêm cột **"Đã xuất"** (tên file + số lần xuất — xem §06(c));

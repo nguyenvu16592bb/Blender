@@ -2,7 +2,7 @@
 
 Bộ test + sửa rig/animation cho file GLB đã rig: `scripts/rigclaude.py`
 (phân tích / sửa / tối ưu / xuất FBX) và `scripts/rigclaude_test.py`
-(bộ test 658 luật chẩn đoán trên 42 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH — xem Phụ lục F + H.10 + H.11 + H.12). Chạy được 2 cách: trong trình duyệt
+(bộ test 718 luật chẩn đoán trên 43 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH/PH — xem Phụ lục F + H.10 + H.11 + H.12 + H.14). Chạy được 2 cách: trong trình duyệt
 (Pyodide, trang `RigPython.html`) hoặc nhờ Muse chạy hộ trên máy chủ.
 
 ## 0. Hai cách chạy
@@ -12,7 +12,10 @@ Bộ test + sửa rig/animation cho file GLB đã rig: `scripts/rigclaude.py`
 Mở `RigPython.html` qua HTTP (GitHub Pages hoặc `python -m http.server`),
 không mở bằng `file://`. Trang tự nạp Pyodide v0.26.4 (CDN jsDelivr) +
 `scripts/rigclaude.py` + `scripts/rigclaude_test.py`, rồi bấm
-**Auto Test Pro** để chạy đủ 42 nhóm ngay trong trình duyệt.
+**Auto Test Pro** để chạy 39 nhóm (456 luật) ngay trong trình duyệt —
+loader Pyodide hiện chỉ nạp 5 file `.py` (`rigclaude_test` + ext/ext2/ext3),
+chưa nạp ext4/ext5/ext6/ext7 (xem H.14.6); đủ 43 nhóm/718 luật cần chạy
+bằng CPython (cách 2).
 
 Đã kiểm chứng thật: Pyodide v0.26.4, Python 3.12.1, numpy 1.26.4 /
 scipy 1.12.0 / Pillow 10.2.0 / matplotlib 3.5.2 đều nạp OK; full suite
@@ -30,7 +33,7 @@ Gửi file GLB vào khung chat Muse kèm 1 dòng (mẫu trong `RigPython.html`,
 mục 09), ví dụ:
 
 ```text
-Test giúp file boss1 này: chạy rigclaude_test.py đủ 42 nhóm (cấu trúc/hình học/rig/animation/hiệu năng/vết rách/tay-chân/FBX/ca tự sinh/chân/dáng đi/biến dạng chi dưới/tay/giật/chuyển clip/position/secondary/retarget/tay xuyên thân khi xoay/đá/biến dạng chân trái/lỗi mesh/chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng/cấu trúc-hình học-UV-rig-animation-tương thích-hiệu năng mở rộng ext + định dạng-hình học-texture-rig-animation-hiệu năng-nền tảng ext2),
+Test giúp file boss1 này: chạy rigclaude_test.py đủ 43 nhóm (cấu trúc/hình học/rig/animation/hiệu năng/vết rách/tay-chân/FBX/ca tự sinh/chân/dáng đi/biến dạng chi dưới/tay/giật/chuyển clip/position/secondary/retarget/tay xuyên thân khi xoay/đá/biến dạng chân trái/lỗi mesh/chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng/vật lý chuyển động/cấu trúc-hình học-UV-rig-animation-tương thích-hiệu năng mở rộng ext + định dạng-hình học-texture-rig-animation-hiệu năng-nền tảng ext2),
 rồi sửa các lỗi FAIL bằng rigclaude.py fix và tối ưu dung lượng bằng optimize, trả lại file GLB đã sửa + báo cáo.
 ```
 
@@ -252,9 +255,9 @@ venv chỉ-numpy và Pyodide):
   tester: v4_fixed 89/178/25/6 (219 mục), v4_opt 89/179/25/6 (220 mục),
   v2 63/133/42/35 (220 mục).
 
-## Phụ lục A — Bảng tra cứu toàn bộ ca test (42 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH)
+## Phụ lục A — Bảng tra cứu toàn bộ ca test (43 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH/PH)
 
-Phần chính của guide (mục 2) mô tả 5 nhóm gốc S/G/R/A/P. Vòng mở rộng 1 thêm 4 nhóm T/H/F/X; vòng mở rộng 2 thêm 6 nhóm L/W/D/M/V/C; vòng mở rộng 3 thêm 3 nhóm U/Q/K; vòng mở rộng 4 (gấp) thêm 2 nhóm Y/Z; vòng mở rộng 5 thêm 1 nhóm E (Mesh); đợt 2 phân tích.html thêm 4 nhóm N/O/J/B (chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng); vòng 6 thêm 14 nhóm ext/ext2 (S1/G1/U1/R1/A1/C1/P1 + S2/G2/U2/R2/A2/P2/C2) và nối file ext3 thật của Claude Pro (18 luật, dùng chung nhóm gốc S/R/A/P/C — S3/R3/A3/P3/C3 chỉ là tên mục trong file thật); gộp 2 đợt thêm 3 nhóm VR/KF/VH (VRM, face/morph, VRM humanoid) — tổng 42 nhóm. Bảng này chưa liệt kê từng ca VR/KF/VH — chi tiết 3 nhóm mới: xem Phụ lục H.10/H.11/H.12. Điểm mới có trọng số (xem mục "Điểm và ngưỡng" — điểm cũ chỉ S/G/R/A/P, điểm mới = S 0,09 · G 0,09 · R 0,09 · A 0,10 · P 0,04 · T 0,05 · H 0,05 · X 0,05 · L 0,05 · W 0,04 · D 0,04 · M 0,05 · V 0,03 · C 0,03 · U 0,06 · Q 0,04 · K 0,04 · Y 0,02 · Z 0,02 · E 0,02 · N 0,04 · O 0,04 · J 0,03 · B 0,03 · S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH mỗi nhóm 0,01; khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Chi tiết 12 nhóm mới: xem Phụ lục E; chi tiết 4 nhóm N/O/J/B: xem Phụ lục G; chi tiết 14 nhóm ext/ext2 + ext3: xem Phụ lục H.
+Phần chính của guide (mục 2) mô tả 5 nhóm gốc S/G/R/A/P. Vòng mở rộng 1 thêm 4 nhóm T/H/F/X; vòng mở rộng 2 thêm 6 nhóm L/W/D/M/V/C; vòng mở rộng 3 thêm 3 nhóm U/Q/K; vòng mở rộng 4 (gấp) thêm 2 nhóm Y/Z; vòng mở rộng 5 thêm 1 nhóm E (Mesh); đợt 2 phân tích.html thêm 4 nhóm N/O/J/B (chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng); vòng 6 thêm 14 nhóm ext/ext2 (S1/G1/U1/R1/A1/C1/P1 + S2/G2/U2/R2/A2/P2/C2) và nối file ext3 thật của Claude Pro (18 luật, dùng chung nhóm gốc S/R/A/P/C — S3/R3/A3/P3/C3 chỉ là tên mục trong file thật); gộp 2 đợt thêm 3 nhóm VR/KF/VH (VRM, face/morph, VRM humanoid); đợt 3 thêm 1 nhóm PH (60 luật vật lý chuyển động, xem H.14) — tổng 43 nhóm. Bảng này chưa liệt kê từng ca VR/KF/VH/PH — chi tiết 4 nhóm mới: xem Phụ lục H.10/H.11/H.12/H.14. Điểm mới có trọng số (xem mục "Điểm và ngưỡng" — điểm cũ chỉ S/G/R/A/P, điểm mới = S 0,09 · G 0,09 · R 0,09 · A 0,10 · P 0,04 · T 0,05 · H 0,05 · X 0,05 · L 0,05 · W 0,04 · D 0,04 · M 0,05 · V 0,03 · C 0,03 · U 0,06 · Q 0,04 · K 0,04 · Y 0,02 · Z 0,02 · E 0,02 · N 0,04 · O 0,04 · J 0,03 · B 0,03 · S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH/PH mỗi nhóm 0,01; khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Chi tiết 12 nhóm mới: xem Phụ lục E; chi tiết 4 nhóm N/O/J/B: xem Phụ lục G; chi tiết 14 nhóm ext/ext2 + ext3: xem Phụ lục H.
 
 Số mục đo thật trên boss1 (mặc định `--type biped`, không `--fbx`): **v4_fixed 330 mục** (S 2 / G 14 / R 15 / A 177 / P 11 / T 4 / H 6 / F 1 / X 100), **v4_opt 331 mục** (S 3 — thêm mục `S.quant` INFO vì file đã lượng tử hoá), **v2 331 mục**, **v4_opt_sharp 334 mục** (X.region 12 thay vì 9 vì file có 2 primitive). Chạy kèm `--fbx file.fbx`: F có 6 mục thật thay vì 1 mục `F.na` INFO nên tổng là **335 mục** trên v4_fixed — điểm cũ vẫn 89, điểm mới vẫn 96.
 
@@ -1163,11 +1166,12 @@ người thật plaus được nên không đặt ngưỡng 6.000/10.000 như b�
 | `scripts/rigclaude_test_ext4.py` — `DIAG_RULES_EXT4` (đợt 1a: animationsight 14 + VRM 56 + assimp 12 + trimesh 14) | 96 |
 | `scripts/rigclaude_test_ext5.py` — `DIAG_RULES_EXT5` (đợt 1b: cgltf 7 + 3d-animator 35 + glTF-Transform 2 + meshoptimizer 1 + VRM-H/UVRM 26) | 71 |
 | `scripts/rigclaude_test_ext6.py` — `DIAG_RULES_EXT6` (đợt 2: BAS 35, EL4CTEO/blender-skills MIT — xem H.12) | 35 |
-| **Tổng** | **658** |
+| `scripts/rigclaude_test_ext7.py` — `DIAG_RULES_EXT7` (đợt 3: PHYS-01..60, vật lý chuyển động, nhóm mới PH — xem H.14) | 60 |
+| **Tổng** | **718** |
 
-Số học: 347 + 15 + 31 + 45 + 18 + 96 + 71 + 35 = **658 luật**, 42 nhóm (không thêm nhóm mới đợt 2 — 5 luật morph dùng nhóm `KF` có sẵn, KF14–KF18), 58 lệnh (`rigclaude.py --help` = 58 = `add_parser` 58; lệnh mới đợt 2 là `rootextract`, xem Phụ lục D + H.12.4).
+Số học: 347 + 15 + 31 + 45 + 18 + 96 + 71 + 35 + 60 = **718 luật**, 43 nhóm (đợt 3 thêm nhóm mới `PH`, trọng số 0,01; 0 lệnh mới — vẫn 58 lệnh `rigclaude.py --help`), 58 lệnh (lệnh mới đợt 2 là `rootextract`, xem Phụ lục D + H.12.4).
 
-**Ghi chú về con số nhóm theo JSON (kiểm chứng vòng gộp, 2026-12-03):** 42 là số nhóm trong `ALL_GROUPS` của `rigclaude_test.py` (danh sách đầy đủ các nhóm điểm bộ test có thể chấm). JSON kết quả của từng file mẫu trong vòng này báo **39 nhóm có điểm** (hợp cả 5 file vẫn 39) — 3 nhóm còn lại không chấm trên file thường: `F` chỉ khi nội dung FBX áp dụng, `VR` chỉ khi file có extension VRM (mọi mục `GEN_VR_*` trên 5 file mẫu đều INFO), `KF` chỉ khi có morph/face để đo (mọi mục `GEN_KF_*` trên 5 file mẫu đều INFO, không vào `group_scores`). 51 prefix id khác nhau trong `count_ast.out` là **tiền tố id luật** (`GEN_xx`/`X.*` — vd `BAS`, `CG`, `GT`, `MO`, `PT`, `TM`, `3A`, `AI`, `AS` gộp chung vào các nhóm điểm đã có như G/U1/C/KF), **không phải nhóm điểm** — không dùng 51 làm số nhóm.
+**Ghi chú về con số nhóm theo JSON (kiểm chứng vòng gộp, 2026-12-03; cập nhật đợt 3):** 43 là số nhóm trong `ALL_GROUPS` của `rigclaude_test.py` (danh sách đầy đủ các nhóm điểm bộ test có thể chấm). JSON kết quả của từng file mẫu trong vòng này báo **40 nhóm có điểm** (hợp cả 5 file vẫn 40) — 3 nhóm còn lại không chấm trên file thường: `F` chỉ khi nội dung FBX áp dụng, `VR` chỉ khi file có extension VRM (mọi mục `GEN_VR_*` trên 5 file mẫu đều INFO), `KF` chỉ khi có morph/face để đo (mọi mục `GEN_KF_*` trên 5 file mẫu đều INFO, không vào `group_scores`). Nhóm `PH` (đợt 3) chấm được trên cả 5 file mẫu (PH 44–58). 51 prefix id khác nhau trong `count_ast.out` là **tiền tố id luật** (`GEN_xx`/`X.*` — vd `BAS`, `CG`, `GT`, `MO`, `PT`, `TM`, `3A`, `AI`, `AS` gộp chung vào các nhóm điểm đã có như G/U1/C/KF), **không phải nhóm điểm** — không dùng 51 làm số nhóm.
 
 **Ghi chú về con số 304 (user giữ lại, tin 06:02 + nhắc lại 06:18/06:20):** 304 là số user đưa lúc 06:02 khi nói ext3 có "304 luật mới" — đếm thật trên file ext3 thật (216 dòng, md5 `6cb11b6e2d78503e6298d7735a61a0ab`) chỉ có **18 luật**, số 304 **chưa xác minh được từ file** và **KHÔNG dùng làm số luật của riêng ext3**. 304 được giữ làm **mục tiêu tổng số luật thật của cả bộ 5 file** — và đã đạt/vượt: tổng thật **456 luật, vượt mục tiêu 304 là 152 luật**. Không ghi 304 là số luật thật ở bất kỳ chỗ nào khác ngoài mục này.
 
@@ -1814,3 +1818,245 @@ Kết quả kiểm lệnh thật (script `verify_rootextract.py`, `verify_rootex
 - Rule chỉ xét clip tên khớp `block|hit|quyen|phap|kinh` (`scripts/rigclaude_test.py`, `re.search(r'block|hit|quyen|phap|kinh', n, re.I)`, `min(..., default=0.0)`) — không clip nào trong 5 clip khớp (kể cả `Attack`) nên mặc định 0.
 - Tay Attack thật đi **0,359 m (L) / 0,959 m (R)**, vượt xa ngưỡng 0,15 m — tay có ra đòn, rule báo sai.
 - Hướng sửa (vòng sau, không làm trong vòng này): mở rộng khớp tên (ít nhất gồm `Attack`) hoặc đo mọi clip thay vì mặc định 0 khi không khớp tên.
+
+#### H.14 — Đợt 3: 60 luật vật lý chuyển động (`scripts/rigclaude_test_ext7.py`, nhóm mới PH, 2026-12-03, chưa đẩy)
+
+Gộp 3 mảng của 3 đội (A+B: PHYS-01..20, C+D: PHYS-21..40, E+F: PHYS-41..60) thành
+1 file `scripts/rigclaude_test_ext7.py` (4.945 dòng): 1 `DIAG_RULES_EXT7` = 60 dict
+(id `GEN_PH_*`, không trùng nhau và không trùng 658 luật cũ), 1 hàm
+`check_physics(glb, sm, rig, R, roles, seg, dom)` gọi 3 hàm con theo thứ tự
+AB → CD → EF (PHYS-54 composite tính cuối, đọc các mục PH đã có trong `R`).
+Helper trùng gộp về 1 bản dùng chung tiền tố `ph_` (COM de Leva + Savitzky-Golay +
+floor p10 + contact + bảng tỉ lệ Winter); helper chỉ 1 mảng dùng giữ nguyên tiền tố
+mảng đó. Nhóm điểm mới `PH` (trọng số 0,01, thêm vào `ALL_GROUPS` + `GROUP_WEIGHTS`
++ `GROUP_TITLES` + EPILOG). Tổng **658 + 60 = 718 luật / 43 nhóm**, **0 lệnh mới**
+(`rigclaude.py --help` vẫn **58 lệnh**; `rigclaude.py` không chạm trong vòng này).
+`py_compile` OK; đếm bằng AST: 347 + 15 + 31 + 45 + 18 + 96 + 71 + 35 + 60 = **718**.
+
+##### H.14.1 — Nguồn + attribution + license
+
+- animationsight (MIT) + human-model-generator (BSD-3) + MDM (MIT): chỉ trích dẫn
+  ý tưởng/công thức từ tài liệu của các dự án này, **không copy code**.
+- VRM Consortium, VRMC_springBone spec + Physical_AI: chỉ trích dẫn công thức
+  Verlet re-sim (inertia, stiffness, gravity, giữ độ dài xương, đẩy khỏi
+  collider) — **không có file LICENSE, không copy code**.
+- Paper: Herr & Popovic (2008) "Angular momentum in human walking", J Exp Biol
+  211:467–481 (CMP/WBAM); Perry & Burnfield, "Gait Analysis" (stance 60% /
+  swing 40% / double support 20%, cadence 90–120 bước/phút, GRF hình M 2 đỉnh
+  ~110% BW); de Leva (1996) J Biomech 29(9):1223–30 (bảng khối lượng + vị trí
+  COM đoạn); Winter (2009) Table 4.1 + scaleLink (đối chiếu tỉ lệ cơ thể);
+  Cavagna et al. (1977) (energy recovery R ~60–70% lúc đi bộ); Alexander (1976)
+  (Froude number, chuyển đi → chạy ~0,5); Yuan et al. (2023) PhysDiff, ICCV,
+  arXiv:2212.02500, Appendix A (cách báo cáo theo mm + định nghĩa
+  float/penetration — chỉ đối chiếu).
+- Hạ tầng đo kế thừa (KHÔNG viết lại): sàn `GEN_AS_floor_p10`, tiếp xúc
+  `GEN_AS_contact_def` (planted: cao < 30 mm VÀ tốc độ < 120 mm/s; on_ground:
+  chỉ theo cao độ), mẫu vị trí xương theo frame `_motion_samples`.
+- Không import/copy code nguồn — tự viết lại logic bằng Python/numpy trên dữ liệu GLB.
+
+##### H.14.2 — Bảng 60 luật (ngưỡng CUỐI CÙNG sau hiệu chỉnh — xem H.14.3)
+
+| PHYS | Luật | Ưu tiên | Đo bằng gì | Ngưỡng (sau hiệu chỉnh) |
+|------|------|---------|------------|--------------------------|
+| 01 | `GEN_PH_zmp_in_polygon` | high | ZMP dong ra ngoai support polygon (PHYS-01): ZMP ra ngoai = bat dau lat; nhan vat khong giu duoc thang bang dong khi chan cham dat… | ZMP ngoài polygon lúc double-support > 5% WARN, > 15% FAIL (chỉ chấm DS, clip Walk/Idle) |
+| 02 | `GEN_PH_zmp_margin` | high | Du tru thang bang ZMP thap (PHYS-02): ZMP qua gan mep support polygon (min margin < 20 mm), chi can day nhe la nga. | biên ZMP min < 20 mm WARN, < 0 mm FAIL (lúc DS) |
+| 03 | `GEN_PH_capture_point` | high | Capture Point nam ngoai de do (PHYS-03): nhan vat khong the dung lai ma khong buoc them — van toc COM day diem dung vuot khoi chan… | Capture Point ngoài polygon lúc DS > 10% WARN, > 25% FAIL |
+| 04 | `GEN_PH_capture_next_step` | medium | Chan vung dat xuong xa Capture Point (PHYS-04): buoc hut > 100 mm, se phai buoc boi them moi dung duoc. | khoảng cách CP tới chân tiếp > 100 mm WARN, > 200 mm FAIL (chỉ clip di chuyển thật) |
+| 05 | `GEN_PH_com_sway_idle` | medium | COM dao dong rong luc dung yen (PHYS-05): giu thang bang kem hoac key Idle nhieu (range COM > 30 mm). | COM dao động lúc đứng yên > 30 mm WARN, > 60 mm FAIL |
+| 06 | `GEN_PH_com_height_bob` | medium | COM len xuong theo nhip di lech chuan gait (PHYS-06): bob qua it = di cung nhu robot, bob qua nhieu = nhun nhay. Do RANGE theo chu… | COM bob Walk 20–80 mm WARN / 10–120 mm FAIL; Run 40–140 / 20–200 mm (range theo chu kỳ) |
+| 07 | `GEN_PH_step_width` | medium | Step width lech chuan (PHYS-07): 2 chan dat qua sat (cheo nhau) hoac qua dang deu mat thang bang ngang. | rộng bước ngoài 20–200 mm WARN, < 0 hoặc > 250 mm FAIL (hướng mặt = hướng mũi chân lúc DS) |
+| 08 | `GEN_PH_com_projection_idle` | high | Hinh chieu COM ra ngoai de do luc dung yen (PHYS-08): tu the dung khong giu duoc neu khong buoc chan. | COM ngoài polygon lúc đứng yên > 0% WARN, > 5% FAIL (đoạn đứng ≥ 15 frame) |
+| 09 | `GEN_PH_zmp_jump` | low | ZMP nhay dot ngot giua 2 frame (PHYS-09): tiep xuc doi dot ngot — chan "dich chuyen tuc thoi" hoac key loi. | ZMP nhảy > 300 mm/frame WARN, > 600 mm/frame FAIL |
+| 10 | `GEN_PH_cmp_zmp` | low | Lech CMP-ZMP lon (PHYS-10): moment tong quanh COM khong ~0 — than dang xoay mat kiem soat, angular momentum khong duoc dieu tiet. | CMP–ZMP > 50 mm WARN, > 100 mm FAIL |
+| 11 | `GEN_PH_stance_swing_ratio` | high | Ti le stance/swing lech chuan 60/40 (PHYS-11): lech nhieu = di khap khieng hoac chay gan nhan la di bo. | stance ngoài 50–70% WARN, 40–80% FAIL |
+| 12 | `GEN_PH_double_support_ratio` | high | Double support luc di lech chuan 20% (PHYS-12): = 0% ma nhan la Walk thi thuc ra dang chay/nhay; qua dai = di do dam. | double-support ngoài 10–30% WARN, 5–40% FAIL (đo bằng onground) |
+| 13 | `GEN_PH_float_consistency` | medium | Thoi gian bay moi sai luc chay khong deu (PHYS-13): luc dai luc ngan = nhip chay vo. | CV thời gian bay > 15% WARN, > 30% FAIL |
+| 14 | `GEN_PH_foot_strike_angle` | medium | Goc ban chan luc heel-strike sai kieu tiep dat (PHYS-14): heel-first ~10-30 do mui ngua; flat-foot hoac toe-first luc di bo la sai… | góc strike (trừ góc nghỉ) ngoài 0–30° WARN, mean < −10° FAIL |
+| 15 | `GEN_PH_cop_progression` | low | Tam ap luc (COP) khong chay tu got ra mui trong 1 stance (PHYS-15): ban chan khong lan — dung yen 1 cho hoac chay nguoc. | COP đi < 50% chiều dài bàn chân WARN, < 20% FAIL |
+| 16 | `GEN_PH_step_symmetry` | high | Buoc L/R khong deu nhau (PHYS-16): step length hoac step time lech > 10% = khap khieng. | lệch bước L/R > 10% WARN, > 20% FAIL |
+| 17 | `GEN_PH_cadence_step_velocity` | high | Van toc COM khong khop step_length x cadence/60 (PHYS-17): root truot so voi buoc chan — root di nhanh hon chan. | lệch step × cadence vs tốc độ COM > 15% WARN, > 30% FAIL (clip tại chỗ lệch ~95% là đúng — root motion do game cộng thêm) |
+| 18 | `GEN_PH_grf_m_shape` | medium | Luc phan hoi doc (GRF proxy) khong co hinh M (PHYS-18): chi 1 dinh hoac phang = di khong co pha day; GRF < 0,5 BW giua stance = ch… | dạng M của GRF yếu (tỉ lệ đỉnh/hõm < 1,1) WARN; GRF lúc stance < 0,5 BW FAIL |
+| 19 | `GEN_PH_swing_foot_clearance` | high | Ban chan vung nhac khong du cao hoac quet san (PHYS-19): min clearance < 5 mm = toe drag, < 0 mm = xuyen san luc swing. Chi do toe… | chân vung thấp < 5 mm WARN; cao độ vung Walk < 250 mm WARN |
+| 20 | `GEN_PH_contact_rhythm` | medium | Nhip plant/lift khong deu (PHYS-20): plant luc nhanh luc cham = nhip vo, thuong do key tay. | CV nhịp tiếp xúc > 15% WARN, > 30% FAIL |
+| 21 | `GEN_PH_wbam` | high | PHYS-21: Dong luong goc toan than (WBAM) chuan hoa vuot 0,05/0,10 khi di/chay — than xoay vang, tay chan khong triet tieu nhau (He… | WBAM > 0,05 WARN, > 0,10 FAIL (INFO khi chibi — COM tham khảo) |
+| 22 | `GEN_PH_momentum_cancel` | medium | PHYS-22: Cac doan khong triet tieu dong luong goc lan nhau (ti le < 0,6/0,4) — 1 chi vung qua da, chi doi ben khong bu (Herr & Pop… | triệt tiêu động lượng < 0,6 WARN, < 0,4 FAIL (INFO khi chibi) |
+| 23 | `GEN_PH_flight_horiz_momentum` | high | PHYS-23: Van toc ngang COM doi > 0,10/0,25 m/s trong 1 span bay — luc bay khong co luc ngang nen van toc ngang phai khong doi; doi… | đổi vận tốc ngang lúc bay > 0,10 m/s WARN, > 0,25 m/s FAIL (span bay nội, INFO khi chibi) |
+| 24 | `GEN_PH_flight_apex_sym` | medium | PHYS-24: Thoi gian COM len toi dinh lech thoi gian roi xuong > 25%/40% — parabola bi bop meo 1 phia (thuong do key Hips tay). | lệch đối xứng bay > 25% WARN, > 40% FAIL (span bay nội, INFO khi chibi) |
+| 25 | `GEN_PH_takeoff_vs_apex` | medium | PHYS-25: Van toc dung luc takeoff khong khop do cao dinh (v^2 = 2*g*h), lech > 25%/45% — nhay "bom" van toc giua chung (do truc ti… | lệch takeoff vs apex > 25% WARN, > 45% FAIL (span bay nội, INFO khi chibi) |
+| 26 | `GEN_PH_landing_impact_bw` | high | PHYS-26: Luc dap uoc tinh theo body-weight vuot nguong theo loai clip (Walk 2 BW, Run 3,5 BW, Jump 5/8 BW) — dap cung, khop chiu x… | GRF lúc đáp Walk > 2 BW WARN / > 3 BW FAIL; Run 3,5/5 BW; Jump 5/8 BW |
+| 27 | `GEN_PH_landing_knee_absorb` | medium | PHYS-27: Dap dat ma goi gap them < 15 deg (FAIL < 5 deg) trong 100 ms dau khi GRF > 3 BW — goi thang + GRF cao = dap cung gay dau… | gối gập lúc đáp < 15° WARN, < 5° FAIL (khi GRF > 3 BW) |
+| 28 | `GEN_PH_energy_flight` | medium | PHYS-28: Co nang E = KE + PE troi > 10%/20% trong 1 span bay — luc bay chi co trong luc nen E phai bao toan; troi la key COM bi su… | mất năng lượng lúc bay > 10% WARN, > 20% FAIL (span bay nội, INFO khi chibi) |
+| 29 | `GEN_PH_energy_recovery` | low | PHYS-29: Hieu suat trao doi KE<->PE khi di bo thap (R < 30%, FAIL < 15%) hoac KE/PE khong nguoc pha — di ton suc, than nhun vo ich… | hồi phục năng lượng < 30% WARN, < 15% FAIL (người ~60–70%; INFO khi chibi) |
+| 30 | `GEN_PH_dl_dt_residual` | low | PHYS-30: Dao ham dong luong goc toan than lech moment ngoai (GRF proxy) > 50% — so lieu khong tu nhat (COM/khoi luong/gia toc mau… | dư mô-men góc > 50% là WARN (kiểm nhất quán nội bộ, không phải lỗi animation trực tiếp) |
+| 31 | `GEN_PH_joint_moment_peak` | medium | PHYS-31 [DA HIEU CHINH 2026-12-03]: Moment rong uoc tinh o hong/goi/co chan vuot xa chuan sinh co hoc (tham chieu Winter/OpenSim:… | moment khớp Walk hip/knee/ankle WARN 2,0/2,0/2,5 — FAIL 3,5/3,5/4,0 Nm/kg; Run WARN 2,5/2,0/3,0 — FAIL 4,0/3,5/5,0 (CHỈ WARN TỐI ĐA) |
+| 32 | `GEN_PH_joint_power_peak` | medium | PHYS-32 [DA HIEU CHINH 2026-12-03]: Cong suat khop uoc tinh vuot tham chieu (Walk WARN 5 / FAIL 8 W/kg; Run/Other WARN 10 / FAIL 1… | công suất khớp Walk WARN 5 / FAIL 8 W/kg; Run/Other WARN 10 / FAIL 15 W/kg (CHỈ WARN TỐI ĐA; τ_world · Δω_world) |
+| 33 | `GEN_PH_joint_angvel_peak` | high | PHYS-33: Toc do goc toi da 1 khop vuot nguong theo khop/loai clip — khop quay nhanh phi ly (key loi hoac retarget sai ti le). Do b… | vận tốc góc (SG5) Walk upperleg 300/500, lowerleg 500/800, foot 500/800, upperarm 500/800, lowerarm 600/900, hand 600/900 deg/s; Run/Jump và Other cao hơn (xem H.14) |
+| 34 | `GEN_PH_joint_angacc_peak` | medium | PHYS-34: Gia toc goc toi da 1 khop vuot nguong — tang toc dot ngot 1 khop (key loi cuc bo ma jerk toan cuc co the bo qua). Do bang… | gia tốc góc > 15000 deg/s² WARN, > 30000 FAIL |
+| 35 | `GEN_PH_torque_spike` | low | PHYS-35: Torque nhay vot 1 frame (robust z > 12 tren dTau) — key loi trong mien luc ma vi tri/jerk co the khong thay. [UOC TINH bo… | spike moment ≥ 5 WARN, ≥ 20 FAIL (CHỈ WARN TỐI ĐA) |
+| 36 | `GEN_PH_ankle_pushoff_timing` | medium | PHYS-36: Dinh moment/cong suat day co chan roi ngoai 40-70% chu ky di (FAIL ngoai 30-80%) — day sai thi (dinh som/muon). [UOC TINH… | đỉnh power cổ chân ngoài 55–100% stance WARN, < 35% FAIL (CHỈ WARN TỐI ĐA; đo theo stance) |
+| 37 | `GEN_PH_knee_loading_flex` | high | PHYS-37: Sau heel-strike goi gap them < 5 deg (FAIL < 0 deg, goi duoi them) trong 0-12% chu ky — stiff-knee gait, di nhu chan go,… | gối gập lúc chịu tải < 5° WARN, < 0° FAIL |
+| 38 | `GEN_PH_hip_extension_stance` | medium | PHYS-38: Hong khong duoi duoc o cuoi stance (extension < 0 deg, FAIL < -10 deg — hong gap suot stance) — di khom/xom, thieu buoc d… | hông duỗi cuối stance < 0° WARN, < −10° FAIL |
+| 39 | `GEN_PH_ankle_rocker` | medium | PHYS-39: Co chan khong gap mu (dorsiflexion) ~10 deg o giua stance (max ngoai 0-20 deg, FAIL < -5 deg) — ban chan "dan" dat, than… | cổ chân ngoài 0–20° lúc giữa stance WARN, < −5° FAIL |
+| 40 | `GEN_PH_torque_asym_lr` | medium | PHYS-40: Peak torque 2 ben lech nhau > 20% (FAIL > 35%) — khap khieng co luc (bien do goc van doi xung nen mat kho thay). [UOC TIN… | lệch moment L/R > 20% WARN, > 35% FAIL (CHỈ WARN TỐI ĐA) |
+| 41 | `GEN_PH_secondary_lag` | high | PHYS-41: Vai/toc di SAU than qua muon (> 6 frame) hoac di TRUOC than (lag am) — sai nhan qua, chac chan la key tay. | lag chuỗi phụ > 6 frame WARN, > 12 frame FAIL (chỉ chấm khi có xương phụ; lag ở biên ±15 frame hoặc corr < 0,4 → INFO) |
+| 42 | `GEN_PH_secondary_overshoot` | medium | PHYS-42: Sau khi than dung, vai/toc dao dong qua nhieu lan hoac lau tat (> 0,5 s) — thieu damping; hoac dung ngay = vai cung do. | overshoot > 3 WARN (chỉ chấm khi có xương phụ) |
+| 43 | `GEN_PH_secondary_freq` | low | PHYS-43: Tan so dao dong rieng cua chuoi thu cap lech xa con lac f=(1/2pi)*sqrt(g/L) — stiffness sai so voi do dai chuoi. | lệch tần số tự do > 50% WARN, > 100% FAIL (chỉ chấm khi có xương phụ; H ngoài [0,5; 3,0] m → INFO) |
+| 44 | `GEN_PH_springbone_params` | medium | PHYS-44: Tham so VRMC_springBone vo ly (stiffness/drag/gravityPower ngoai khoang, hitRadius <= 0, chuoi khong co collider) — runti… | thông số springBone ngoài khoảng VRM (stiffness 0–4, drag 0–1, gravity 0–2) là WARN |
+| 45 | `GEN_PH_springbone_resim` | low | PHYS-45: Xuong phu da bake lech mo phong Verlet dung tham so trong file (mean > 10 deg) — clip bake bang solver khac / key tay. | lệch re-sim springBone mean > 10 mm WARN, > 25 mm FAIL (INFO — chưa có file VRM thật để đối chiếu) |
+| 46 | `GEN_PH_garment_pen_time` | medium | PHYS-46: Mep ao xuyen than theo % thoi gian luc dong (> 3% frame) — loi dong luc vung manh, khac loi rig luc dung yen. | mép vải xuyên capsule thân/chân > 3% WARN, > 10% FAIL (capsule 3 đoạn) |
+| 47 | `GEN_PH_secondary_amplitude` | high | PHYS-47: Than gia toc manh ma toc/duoi/vai gan nhu khong dong (chuoi chet, limb-dead phien ban vai) hoac than dung yen ma vai tu r… | biên độ phụ < 5% L lúc thân gia tốc mạnh WARN, < 1% FAIL; > 20% L lúc thân đứng yên WARN (chỉ chấm khi có xương phụ; H ngoài [0,5; 3,0] m → INFO) |
+| 48 | `GEN_PH_secondary_phase` | low | PHYS-48: Vai/toc gan nhu cung pha voi than (phase lag < 30 deg) — vai bi skin cung theo than, khong co secondary that. | lệch pha chuỗi phụ > 30° WARN, < 5° FAIL (chỉ chấm khi có xương phụ) |
+| 49 | `GEN_PH_com_jerk` | medium | PHYS-49: Jerk cua COM lon (RMS > 60 m/s^3 WARN, > 120 m/s^3 FAIL — nguong cu 5/10 sai ~10 lan) — trong tam giat trong khi tung kho… | COM jerk > 60 m/s³ WARN, > 120 m/s³ FAIL (đi bộ êm ~24–50 m/s³) |
+| 50 | `GEN_PH_root_vs_com_travel` | medium | PHYS-50: Root bone XZ di lech COM XZ > 10% — root bone khong dai dien than (root bi keo tay). | lệch root vs COM > 10% WARN, > 25% FAIL (INFO khi clip tại chỗ) |
+| 51 | `GEN_PH_froude_number` | medium | PHYS-51: So Froude Fr=v^2/(g*L_chan) mau thuan nhan clip: Walk ma Fr > 0,5 thuc ra dang chay; Run ma Fr < 0,25 thuc ra dang di. | Fr Walk > 0,5 WARN, > 0,8 FAIL; Run Fr < 0,25 WARN (clip tại chỗ Fr ~ 0 — root motion do game cộng thêm) |
+| 52 | `GEN_PH_step_freq_pendulum` | low | PHYS-52: Tan so buoc lech xa tan so con lac tu nhien cua chan (1/2pi)*sqrt(g/L) — nhip bi ep bang key tay hoac chan sai ti le. | lệch tần số bước vs con lắc > 40% WARN, > 70% FAIL (chỉ clip Walk) |
+| 53 | `GEN_PH_com_vz_landing` | medium | PHYS-53: Luc heel-strike, van toc dung COM |vz| > 0,5 m/s — cam xuong manh, roi tu do vao chan tru thay vi doi huong mem. | vận tốc đứng lúc đáp Walk/Run > 0,5 m/s WARN, > 1,0 FAIL; Jump > 3,0/6,0 m/s |
+| 54 | `GEN_PH_physics_composite` | medium | PHYS-54: Diem vat ly tong hop (trung binh diem cac luat PHYS) thap — mang vat ly yeu nhat can uu tien sua. | điểm trung bình 60 luật PH < 60 WARN, < 40 FAIL |
+| 55 | `GEN_PH_zmp_path_double_support` | low | PHYS-55: Khi doi chan, ZMP/COP khong chay muot tu got chan sau ra mui chan truoc (duong < 50% khoang cach 2 chan) hoac nhay coc >… | đường ZMP lúc DS < 50% khoảng cách 2 chân WARN; nhảy > 1 bàn chân FAIL |
+| 56 | `GEN_PH_foot_progression_angle` | medium | PHYS-56: Ban chan luc di toe-out ngoai 0-15 deg (xoay vao trong < -10 deg hoac ra qua > 30 deg) — sai gait. | toe-out ngoài 0–15° WARN, < −10° hoặc > 30° FAIL (chỉ chấm clip có tốc độ COM TB > 0,2 m/s) |
+| 57 | `GEN_PH_arm_leg_phase` | high | PHYS-57: Tay vung CUNG PHA voi chan cung ben thay vi NGUOC PHA 180 deg — di nhu robot / tay chan vung cung luc (loi da gap that o… | pha tay–chân cùng bên ngoài 150–210° WARN, 120–240° FAIL (ngược pha 180°; cặp cùng bên, unwrap góc) |
+| 58 | `GEN_PH_head_stabilization` | medium | PHYS-58: Dau lac hon nguc (ti so van toc goc head/trunk > 1,1 WARN, > 1,6 FAIL) luc di/chay — thieu on dinh dau. | tỉ số dao động đầu/ngực > 1,1 WARN, > 1,6 FAIL |
+| 59 | `GEN_PH_trunk_lean` | medium | PHYS-59: Than nghieng truoc qua nhieu luc di/chay (Walk ngoai -5..10 deg, Run ngoai 0..20 deg) — chui hoac phanh. | nghiêng thân Walk ngoài −5..10° WARN, −15..20° FAIL; Run ngoài 0..20° WARN, −10..30° FAIL |
+| 60 | `GEN_PH_knee_valgus` | medium | PHYS-60: Goi sap vao trong > 20 mm so voi duong hong-mat ca luc single support — valgus dong, de dau goi. | gối lệch vào trong > 20 mm WARN, > 40 mm FAIL |
+
+##### H.14.3 — Hiệu chỉnh ngưỡng (trước → sau, đo bằng file thật 2026-12-03)
+
+File hiệu chỉnh: 5 file mẫu (boss1 v4_fixed, v4_opt_sharp, v4_opt_sharp2, Hòa Thượng 2
+fix4, Lệnh Hồ Sung 4-clip) + clip mocap CMU `Run_FBX` của Tripo (mocap chạy thật,
+`tripo_rigged_5clips.glb`) + RobotExpressive/CesiumMan làm tham chiếu sạch. Mọi clip
+đi/chạy của user đều **tại chỗ** (COM net ~0,00 m) — các luật dưới đây đã tính tới
+quy ước đó; luật nào nổ vì tại chỗ thì ghi rõ, không giấu.
+
+| Luật | Trước (merge list / đội) | Sau (hiệu chỉnh) |
+|------|--------------------------|------------------|
+| 01/02/03 ZMP/Capture Point | Chấm mọi frame (FAIL cả mocap tốt lúc single-support: ξ trước chân trụ ~0,3 m là đi bộ bình thường) | Chỉ chấm frame **double-support** của clip Walk/Idle; thống kê single-support chỉ ghi detail. Ngưỡng giữ: 01 WARN > 5% / FAIL > 15%; 02 WARN min < 20 mm / FAIL < 0 mm; 03 WARN > 10% / FAIL > 25% (DS) |
+| 04 | Không gate | Chỉ chấm clip **di chuyển thật** (COM net ≥ 0,3 m hoặc vận tốc TB ≥ 0,3 m/s), clip tại chỗ → INFO. Ngưỡng giữ 100/200 mm |
+| 07 step width | Hướng mặt = hướng bước chân (sai 90° trên đi bộ tại chỗ: bước dọc X, mặt hướng +Z) | Hướng mặt = **hướng mũi chân trung bình (ankle→toe) lúc double-support**, fallback vận tốc COM, fallback +Z; đo lúc DS (onground). Ngưỡng giữ WARN ngoài 20–200 mm, FAIL < 0 hoặc > 250 mm |
+| 08 | Mọi frame "đứng" (kể cả crouch lúc Jump) | Chỉ đoạn đứng yên **≥ 15 frame liên tiếp**; clip Idle hoặc ≥ 80% frame đứng yên. Ngưỡng giữ WARN > 0% / FAIL > 5% |
+| 09 ZMP jump | WARN 150 / FAIL 300 mm/frame | **WARN 300 / FAIL 600 mm/frame** (150–200 mm/frame là chuyển tải bình thường lúc đổi chân; đo thật 116–293) |
+| 11 | Dùng planted (chân trượt bị tính là không stance) | Không đủ chu kỳ thì dùng tỉ lệ **onground** cả clip. Ngưỡng giữ WARN 50–70% / FAIL 40–80% |
+| 12 | Dùng planted (cửa tốc độ 120 mm/s giết mất DS ngắn: dsP 0,0–9,4% vs dsO 16,7–59,0%) | Dùng **onground**. Ngưỡng giữ WARN 10–30% / FAIL 5–40% |
+| 14 strike | Góc tuyệt đối (mọi file đều −15..−32° vì khớp toe thấp hơn ankle lúc bàn chân phẳng → báo sai) | Góc strike **trừ góc nghỉ**. Ngưỡng giữ WARN ngoài 0–30°, FAIL mean < −10° (tương đối) |
+| 16 | Cần ≥ 4 bước | Chỉ cần **≥ 2 bước** (1 mỗi hướng). Ngưỡng giữ 10/20% |
+| 17/51 | — | **Giữ nguyên chấm điểm, không gate**: clip tại chỗ lệch 95% / Fr ~ 0 là đúng sự thật — step × cadence đo quãng đường chân "đáng lẽ" đi được, root motion phải do game cộng thêm (ghi rõ trong detail). Ngưỡng giữ 17: 15/30%; 51: Walk WARN > 0,5 / FAIL > 0,8, Run WARN < 0,25 |
+| 20 | Mọi mẫu | Cần **≥ 4 stance duration** (không thì dùng CV step time nếu ≥ 3, không thì INFO). Ngưỡng giữ CV 15/30% |
+| 23/24/25/28 | Span bay tính cả span chạm biên clip (CMU không chân → toàn clip thành 1 span bay giả, asym 100% FAIL cả Idle) | Chỉ tính span bay **nội** (`a > 0` và `e < n`). Ngưỡng giữ: 23 WARN > 0,10 / FAIL > 0,25 m/s; 24 WARN > 25% / FAIL > 40%; 25 WARN > 25% / FAIL > 45%; 28 WARN > 10% / FAIL > 20% |
+| 26 landing | Merge list chỉ có FAIL Jump 8 BW; đội CD tự thêm FAIL Walk 3 / Run 5 BW | **Giữ** Walk WARN 2 / FAIL 3, Run 3,5/5, Jump 5/8 BW (đo thật: Walk/Run ~1,0–1,1 BW, Jump 1,6 BW — FAIL Walk/Run là mở rộng đề xuất, đã kiểm bằng file thật) |
+| 31 moment | "Chưa chốt" | **Ngưỡng theo loại clip + CHỈ WARN TỐI ĐA**: Walk hip/knee/ankle WARN 2,0/2,0/2,5 — FAIL 3,5/3,5/4,0; Run WARN 2,5/2,0/3,0 — FAIL 4,0/3,5/5,0 Nm/kg (chuẩn OpenSim: knee ~0,5–1,0, ankle ~1,0–1,5 Nm/kg lúc đi) |
+| 32 power | Trộn τ world với ω local (tỉ lệ sai dấu cổ chân **100% trên mọi file**) + tính cả pha đáp (phase 0,0–0,21) | Power = **τ_world · (ω_đoạn xa − ω_đoạn gần)** hệ world (tính trong `phc_build_bundles`); chỉ tính **peak** theo loại clip (Walk WARN 5 / FAIL 8, Run/Other WARN 10 / FAIL 15 W/kg — mocap chạy thật ~9 W/kg); tỉ lệ sai dấu chỉ ghi detail (công suất âm lúc 30–50% stance là hấp thu lệch tâm bình thường); **CHỈ WARN TỐI ĐA** |
+| 33 angvel | Peak thô (nhạy spike: v4 Walk lowerleg_R thô 928, p99 711, p95 316) | **Làm mượt SG5 trước khi lấy peak + ngưỡng theo loại clip**: Walk bảng cũ; Run/Jump (500/800, 700/1100, 800/1200, 700/1100, 800/1200, 800/1200); Other (500/800, 800/1200, 1000/1500, 900/1400, 1300/2000, 900/1400) deg/s |
+| 34 angacc | WARN 10000 / FAIL 20000 deg/s² (đặt tạm, không tham chiếu) | **WARN 15000 / FAIL 30000 deg/s²** (phân phối thật: mocap ~3–5k, attack ~10–22k) |
+| 35 torque spike | WARN ≥ 1 / FAIL ≥ 4 spike | **WARN ≥ 5 / FAIL ≥ 20 + CHỈ WARN TỐI ĐA** (đếm cao trên mọi file: v4 10, fix4 45, lhs 51) |
+| 36 push-off | Theo chu kỳ heel-strike → heel-strike, power cũ | Đo theo **STANCE** (strike → toe-off, cần stance ≥ 5 frame), power mới; PASS ≥ 0,55 / WARN 0,35–0,55 / FAIL < 0,35, **CHỈ WARN TỐI ĐA**; không có chu kỳ stance → INFO |
+| 40 asym | — | Ngưỡng giữ WARN 20% / FAIL 35%, **CHỈ WARN TỐI ĐA** |
+| 41/42/43/47/48 thứ cấp | Chấm cả mép vải skin cứng theo thân (lag ±15f, tần số = tần số bước, phase 0° đều là giả) | **Chỉ chấm khi có XƯƠNG PHỤ** (chuỗi thứ cấp thật); hem-only → INFO. Khi có chuỗi: 41 thêm gate |lag| = maxlag hoặc corr < 0,4 → INFO; 42 sửa hiển thị "settling nan s" → "không lắng trong 1 s" |
+| 46 garment pen | Capsule 1 đoạn, bán kính p90 đỉnh thân (áo loe làm capsule rộng bằng áo: v4 99–100% FAIL oan) | **Capsule 3 đoạn** (chest→hips r = min(p90, 0,12H); hips→knee 2 bên r = 0,06H). Ngưỡng giữ WARN > 3% / FAIL > 10% frame lúc động. Khác `GEN_BAS_garment_poke` (skip file 1 mesh): ph46 KHÔNG skip vì capsule giải phẫu thay cho bán kính áo loe |
+| 49 COM jerk | WARN 5 / FAIL 10 m/s³ (sai ~10 lần: đi bộ êm ~24–50 m/s³) | **WARN 60 / FAIL 120 m/s³**; **bỏ** hạ cấp INFO khi com_ref (jerk do nhiễu quỹ đạo, không do tỉ lệ khối lượng) |
+| 52 | Chạy cả clip Run (v4 Run cadence 274/min → 191% FAIL oan) | **Chỉ clip Walk**. Ngưỡng giữ WARN > 40% / FAIL > 70% |
+| 53 vz đáp | 1 ngưỡng cho mọi clip (gait 0,5/1,0 m/s không hợp clip Jump hoạt hình 8 m/s) | **Tách theo loại clip**: Walk/Run WARN 0,5 / FAIL 1,0 m/s; Jump WARN 3,0 / FAIL 6,0 m/s (v = √(2gh): nhảy 0,5 m → 3,1 m/s) |
+| 56 toe-out | Gate từng frame | **Gate clip**: chỉ chấm clip có vận tốc COM TB > 0,2 m/s (clip tại chỗ hướng tiến không xác định — LHS −124° là rác). Ngưỡng giữ WARN ngoài 0–15°, FAIL < −10° hoặc > 30° |
+| 57 arm-leg phase | Cặp **đối bên** (tay trái – chân phải) + kỳ vọng 180° — sai sinh cơ học | Đổi cặp thành **cùng bên** (tay trái – chân trái) + **unwrap góc** trước xcorr; giữ kỳ vọng 180° + ngưỡng WARN ngoài 150–210°, FAIL ngoài 120–240°. Mocap CMU thật: đối bên 0–14° (cùng pha), cùng bên 173–180° (ngược pha) |
+| 58 head | WARN 1,0 / FAIL 1,5 (tỉ số = 1,00 trên 4 file vì đầu gắn cứng theo ngực) | **WARN 1,1 / FAIL 1,6** |
+| 05/06/10/13/15/18/19/21/22/27/29/30/37/38/39/44/45/50/54/55/59/60 | — | **Giữ** (21/22/28/29/30: INFO khi chibi — xem H.14.5; 44/45: INFO — chưa có file VRM thật; 50: INFO khi clip tại chỗ; 54: WARN < 60 / FAIL < 40; 55: WARN đường ZMP < 50% khoảng cách 2 chân, FAIL nhảy > 1 bàn chân; 59: Walk WARN ngoài −5..10 / FAIL −15..20, Run WARN 0..20 / FAIL −10..30°; 60: WARN > 20 / FAIL > 40 mm) |
+
+Bổ sung trong lúc gộp (không phải ngưỡng): (a) kiểm tỉ lệ Winter thống nhất — **bỏ cặp
+neck→head** (khoảng cách neck→head joint ~4%H là độ dài cổ, không phải kích thước đầu
+13%H) và bỏ cặp shoulder→lowerarm (cộng độ dài đòn), chỉ 5 link khớp thật
+(upperarm 18,6% / forearm 14,6% / thigh 24,5% / shank 24,6% / foot 15,2%H), cặp kiểu
+AB (upperarm→lowerarm); max_dev > 30% → chibi (COM de Leva chỉ tham khảo). (b) 1 bảng
+de Leva chung (bản CD đầy đủ nhất, prox đoạn cánh tay trên = upperarm/khớp vai, KHÔNG
+phải shoulder/xương đòn). (c) Unit guard: H ngoài [0,5; 3,0] m → thêm INFO
+`GEN_PH_unit_guard` (không short-circuit — luật theo góc vẫn chạy). (d) Sửa 4 chuỗi
+cause DIAG ghi số ngưỡng cũ (PHYS-31/32 còn nhãn `[CHUA CHOT]`, PHYS-49 ghi `> 5 m/s³`,
+PHYS-58 ghi `> 1,0`) cho khớp số đã hiệu chỉnh — chỉ đổi chữ, không đổi status
+(kiểm lại bằng probe: 0 diff trên 4 file).
+
+##### H.14.4 — Kiểm chứng đợt 3 (full suite, `--json --images 0`, bằng chứng `~/workspace/.shot-physics-verify/`)
+
+| File | Trước gộp (legacy/mới) | Sau gộp (legacy/mới) | Nhóm PH | Composite PH | Luật cũ đổi status |
+|------|------------------------|----------------------|---------|--------------|--------------------|
+| boss1 v4_fixed | 90/77 | 90/77 | 58 | 69/100 (35 luật) | 0 |
+| boss1 v4_opt_sharp | 89/77 | 89/77 | 57 | 68/100 (34 luật) | 0 |
+| boss1 v4_opt_sharp2 | 89/77 | 89/77 | 57 | 68/100 (34 luật) | 0 |
+| Hòa Thượng 2 fix4 | 80/69 | 80/68 | 56 | 65/100 (34 luật) | 0 |
+| Lệnh Hồ Sung 4-clip | 75/73 | 75/73 | 44 | 56/100 (35 luật) | 0 |
+
+- **0 luật cũ đổi status trên cả 5 file** (so sánh multiset `(id, status)` từng mục,
+  kể cả các mục `A.*` lặp theo clip; không mục cũ nào mất hay thêm). FAIL/WARN tổng
+  không đổi trên 4 file (v4 9/40, sharp/sharp2 10/39, lhs 21/45); fix4 điểm mới
+  69 → 68 là do nhóm PH (56/100) vào trung bình trọng số 0,01 — KHÔNG phải luật cũ
+  đổi (0 luật cũ đổi status).
+- Nhóm có điểm theo JSON: 39 → **40 nhóm** (PH chấm được trên cả 5 file; F/VR/KF
+  vẫn không chấm trên file thường — xem H.1).
+- Luật PH nổ trên file mẫu — đã xác minh từng cái (true positive, trừ khi ghi rõ):
+  v4_fixed FAIL 7 (ph17 95% tại chỗ — đúng quy ước; ph06 Run bob 5,4 mm — đi cứng
+  thật; ph14 −34° — forefoot strike thật; ph07 316 mm — rộng thật; ph23/25 span bay
+  — Jump tại chỗ không có flight thật), WARN 8; fix4 FAIL 6 (ph12 DS 59,0% — đi lê
+  thật; ph39 −30,7° — cổ chân gập thật; ph52 161% — cadence thật; ph07 477 mm),
+  WARN 12; lhs FAIL 9 (ph46 18,8% — áo dài xuyên chân thật lúc mocap chạy;
+  ph60 43 mm valgus; ph19 −0,3 mm; ph07 384 mm; ph13 CV 53,6% Run_FBX; ph23/25
+  span bay; ph39 −14,2°), WARN 14. ph57 lhs **PASS 173°**
+  sau sửa cặp cùng bên (mocap CMU thật). 5 luật thứ cấp → INFO trên cả 5 file
+  (hem-only, xem H.14.5).
+- False positive đã sửa trong vòng này (không còn nổ như bản đội gửi): ph32 FAIL
+  → PASS (power sai khung), ph33 FAIL → WARN (SG5), ph34 FAIL → WARN, ph36 FAIL
+  → WARN/PASS, ph41/42/43/47/48 FAIL → INFO (hem cứng), ph49 INFO → WARN (ngưỡng
+  đúng), ph57 FAIL → PASS (cặp cùng bên), ph56 FAIL → INFO (gate tốc độ).
+- Fix + idempotent (fix4): `rigclaude.py fix` rồi test lại: **80/68 → 81/70**
+  (legacy +1, mới +2 so với sau gộp; so với trước gộp 80/69 cũng tăng cả 2),
+  FAIL 17 → 15, WARN 33 → 32. Fix lần 2: **81/70 y hệt** (0 luật PH đổi status,
+  FAIL/WARN y hệt) — idempotent. Nhóm PH sau fix 56 → 51 (5 luật đổi: ph23 WARN →
+  FAIL dV ngang 0,18 → 0,39 m/s — fix làm đổi vận tốc ngang lúc bay tệ hơn, ghi rõ;
+  ph06 PASS → WARN Run bob 40,0 mm — đúng ngưỡng biên; ph33 PASS → WARN — đổi khớp
+  báo (lowerarm_L 1247 → upperarm_L 985 deg/s, vận tốc đỉnh thật ra GIẢM);
+  ph31 PASS → WARN 2,82 Nm/kg; ph40 WARN → PASS 14% — fix cải thiện đối xứng).
+  Luật cũ sau fix: FAIL→PASS ở L.slide_L, L.slide_asym, R.seam, R.weight_tiny8,
+  Z.slide_asym, Z.weight_asym, Y.forearm_pen_spin, GEN_R2_weight_sym FAIL→WARN —
+  đúng việc của lệnh fix.
+
+##### H.14.5 — Giới hạn đã biết (không giấu)
+
+- 5 luật thứ cấp (41/42/43/47/48) chỉ chấm khi có xương phụ thật; file áo váy skin
+  cứng theo thân → INFO (không FAIL oan). Smoke test: Fox có đuôi thật — lag 11f WARN.
+- PHYS-44/45: chỉ INFO — **chưa có file VRM có springBone + collider thật** để đối
+  chiếu đường đo re-sim.
+- Họ moment/power (31/32/35/36/40): **chỉ WARN tối đa, không FAIL** — ước tính xếp
+  3 xấp xỉ (GRF proxy → phân bổ 2 chân → Newton–Euler + de Leva).
+- PHYS-21/22/28/29/30 (+ PHYS-49 đã bỏ hạ cấp): **INFO khi tỉ lệ cơ thể lệch
+  Winter > 30%** (chibi/quái) — COM de Leva chỉ tham khảo. fix4 có upperarm thật
+  60,1 mm vs forearm 244,8 mm (hằng số cả 76 frame Idle — quirk rig thật, không
+  phải lỗi đo) nên cờ com_ref của nó là đúng.
+- PHYS-17/51: clip tại chỗ Fr ~ 0 / lệch 95% là **đúng quy ước** (root motion do
+  game cộng thêm), không phải lỗi file.
+- Unit guard: H ngoài [0,5; 3,0] m → INFO `GEN_PH_unit_guard` (RobotExpressive
+  H = 0,00866 m, Fox H = 79,03 m — các luật theo mm/m/s² vô nghĩa ở đó; luật theo
+  góc vẫn chạy).
+- PHYS-57: cặp cùng bên mới đúng sinh cơ học (mocap CMU thật: cùng bên 173–180°,
+  đối bên 0–14°); merge list §2.6 ghi lẫn cặp với kỳ vọng — đã sửa theo ý đồ
+  (bắt tay vung cùng pha với chân cùng bên, lỗi monster2).
+- Chưa hiệu chỉnh chắc chắn: PHYS-44/45 (không file VRM thật); FAIL Walk/Run của
+  PHYS-26 là mở rộng đề xuất (đã kiểm bằng file thật, giữ); bảng ngưỡng theo loại
+  clip của PHYS-33/34 dựa trên phân phối 5 file mẫu + CMU (chưa có quần thể lớn).
+- 4 false positive đang mở (§3.2 merge list) **KHÔNG chạm** trong vòng này:
+  `GEN_3A_forearm_twist`, `GEN_3A_bake_check`, `GEN_AS_com_height_guard`,
+  `GEN_AS_root_on_rails` + bug `GEN_3A_forearm_twist`. Lưu ý: PHYS-23 đo trực tiếp
+  dV ngang, KHÔNG dùng logic `GEN_AS_root_on_rails` (ghi rõ trong cause của luật).
+- Đo trên Tripo: dùng `tripo_rigged_5clips.glb` (clip `Run_FBX` là mocap CMU thật
+  retarget, đi tại chỗ — COM travel 0,03 m); file CMU GLB chuyển từ FBX không dùng
+  được (skeleton tên chung `bone_0`…`bone_28`, không có vai trò ngữ nghĩa).
+
+##### H.14.6 — Loader trình duyệt vẫn chưa nạp ext4–ext7 (mục mở, không làm trong vòng này)
+
+- Loader Pyodide hiện nạp 5 file `.py` (`rigclaude_test` + ext/ext2/ext3) → trình
+  duyệt chạy **39 nhóm/456 luật**; tiêu đề hiển thị 43 nhóm/718 luật là tổng đầy đủ
+  khi chạy bằng CPython (cách 2). **Không sửa loader trong vòng này** (mục mở từ
+  vòng 658, vẫn chưa làm — cần vòng riêng cập nhật loader + tái sinh bảng chẩn đoán).
+- `scripts/diagnosis_rules.json` đã tái sinh đủ **718 luật** (AST, script
+  `.phantich-build/expand2/gen_diag_all.py` — đã mở rộng đọc ext4/ext5/ext6/ext7 +
+  thêm 60 chuỗi threshold PH) và bảng `DIAG_RULES_ALL` trong `RigPython.html` đủ
+  718 entry. **Còn tồn:** 202 luật ext4/5/6 chưa có chuỗi threshold trong gen script
+  (threshold để trống trong bảng HTML — không phải hồi quy: trước vòng này bảng chỉ
+  có 456 entry, thiếu hẳn 262 luật; 60 luật PH đủ threshold).
+- `phân tích.html` + `RigPython.html` + `docs/PHAN-TICH.md` đã cập nhật số hiển thị
+  658 → 718, 42 → 43 nhóm, lệnh vẫn 58; ghi chú loader (39 nhóm/456 luật trong
+  trình duyệt) đã ghi rõ ở cả 2 HTML + guide mục 0 + PHAN-TICH.md.

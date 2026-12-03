@@ -113,7 +113,7 @@ GROUP_WEIGHTS = {'S': 0.09, 'G': 0.09, 'R': 0.09, 'A': 0.10, 'P': 0.04, 'T': 0.0
                  'N': 0.04, 'O': 0.04, 'J': 0.03, 'B': 0.03,
                  'S1': 0.01, 'G1': 0.01, 'U1': 0.01, 'R1': 0.01, 'A1': 0.01, 'C1': 0.01, 'P1': 0.01,
                  'S2': 0.01, 'G2': 0.01, 'U2': 0.01, 'R2': 0.01, 'A2': 0.01, 'P2': 0.01, 'C2': 0.01,
-                 'VR': 0.01, 'KF': 0.01, 'VH': 0.01}
+                 'VR': 0.01, 'KF': 0.01, 'VH': 0.01, 'PH': 0.01}
 F_WEIGHT = 0.08
 LEGACY_GROUPS = 'SGRAP'
 # ALL_GROUPS là tuple (không phải chuỗi) vì nhóm mở rộng dùng mã 2 ký tự (S1, G2...);
@@ -121,7 +121,7 @@ LEGACY_GROUPS = 'SGRAP'
 ALL_GROUPS = ('S', 'G', 'R', 'A', 'P', 'T', 'H', 'F', 'X', 'L', 'W', 'D', 'M', 'V', 'C', 'U', 'Q', 'K',
               'Y', 'Z', 'E', 'N', 'O', 'J', 'B',
               'S1', 'G1', 'U1', 'R1', 'A1', 'C1', 'P1',
-              'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2', 'VR', 'KF', 'VH')
+              'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2', 'VR', 'KF', 'VH', 'PH')
 
 # Ngưỡng nhóm T (vết rách/khe hở) — đo bằng raycast 20 tia/vùng, xem check_tears().
 # T.seam_armpit: số tia xuyên khe nách (tư thế nghỉ, mỗi bên 20 tia). Vòng v2 đo: file gốc
@@ -208,7 +208,7 @@ class Report:
         return dict(file=os.path.basename(self.path), score=s, score_legacy=s, score_new=sn,
                     fails=f, warns=w, group_scores=self.group_scores(),
                     type=self.ctype, weights=GROUP_WEIGHTS, fbx_applies=self.fbx_applies,
-                    diagnosis_rules=len(DIAG_RULES) + len(BOSS_RULES) + len(DIAG_RULES_EXT) + len(DIAG_RULES_EXT2) + len(DIAG_RULES_EXT3) + len(DIAG_RULES_EXT4) + len(DIAG_RULES_EXT5) + len(DIAG_RULES_EXT6),
+                    diagnosis_rules=len(DIAG_RULES) + len(BOSS_RULES) + len(DIAG_RULES_EXT) + len(DIAG_RULES_EXT2) + len(DIAG_RULES_EXT3) + len(DIAG_RULES_EXT4) + len(DIAG_RULES_EXT5) + len(DIAG_RULES_EXT6) + len(DIAG_RULES_EXT7),
                     diagnosis_coverage=f'{diag}/{len(bad)}' if bad else '0/0',
                     meta=self.meta, items=self.items, clips=self.clips)
 
@@ -274,6 +274,18 @@ except Exception:
     DIAG_RULES_EXT6 = []
     _check_ext6 = None
     _EXT6_OK = False
+
+# --- Bo test mo rong ext7 (dot 3, 2026-12-03): PHYS-01..60, nhom moi 'PH'
+# (vat ly chuyen dong: ZMP/Capture Point/nang luong bay/moment-power/khop/
+# thu cap/gait tong hop) — 60 luat, gop 3 mang A+B/C+D/E+F (xem
+# rigclaude_test_ext7.py: docstring nguon + attribution + bang nguong cuoi).
+try:
+    from rigclaude_test_ext7 import DIAG_RULES_EXT7, check_physics as _check_ext7
+    _EXT7_OK = True
+except Exception:
+    DIAG_RULES_EXT7 = []
+    _check_ext7 = None
+    _EXT7_OK = False
 
 
 # ----------------------------------------------------------------------------
@@ -1195,7 +1207,7 @@ def diagnose(cid, group, status, value, detail, clip, ctype, fname='boss.glb'):
             return dict(rule=b['rule'], cause=b['cause'], fix=b['fix'].format(f=fname),
                         priority=b['priority'], cond=b['cond'])
     best = None
-    for r in DIAG_RULES + DIAG_RULES_EXT + DIAG_RULES_EXT2 + DIAG_RULES_EXT3 + DIAG_RULES_EXT4 + DIAG_RULES_EXT5 + DIAG_RULES_EXT6:
+    for r in DIAG_RULES + DIAG_RULES_EXT + DIAG_RULES_EXT2 + DIAG_RULES_EXT3 + DIAG_RULES_EXT4 + DIAG_RULES_EXT5 + DIAG_RULES_EXT6 + DIAG_RULES_EXT7:
         if cid.startswith(r['prefix']) and (best is None or len(r['prefix']) > len(best['prefix'])):
             best = r
     if not best: return None
@@ -6068,6 +6080,14 @@ def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None, prof
     else:
         R.add('X.ext6', 'X', 'Bộ test mở rộng ext6 (đợt 2)', 'INFO', 'không có file',
               'Thiếu scripts/rigclaude_test_ext6.py — 35 luật đợt 2 (BAS-01..38, EL4CTEO/blender-skills MIT) không chạy')
+    if _EXT7_OK and _check_ext7 is not None:
+        try:
+            _check_ext7(glb, sm, rig, R, roles, seg, dom)
+        except Exception as e:
+            R.add('X.ext7', 'X', 'Bộ test mở rộng ext7 (đợt 3)', 'INFO', 'lỗi khi chạy', str(e)[:200])
+    else:
+        R.add('X.ext7', 'X', 'Bộ test mở rộng ext7 (đợt 3)', 'INFO', 'không có file',
+              'Thiếu scripts/rigclaude_test_ext7.py — 60 luật đợt 3 (PHYS-01..60, vật lý chuyển động) không chạy')
     if fbx_path:
         check_fbx(fbx_path, R)
     else:
@@ -6106,7 +6126,8 @@ GROUP_TITLES = {'S': 'Cấu trúc glTF', 'G': 'Hình học', 'R': 'Rig/skin', 'A
                 'P2': 'Hiệu năng (ext2)', 'C2': 'Nền tảng + prop-clearance (ext2)',
                 'VR': 'VRM (VRMC_vrm/springBone/MToon/constraint, ext4)',
                 'KF': 'Face / lip-sync / identity (3d-animator, ext5)',
-                'VH': 'VRM humanoid / UniVRM (ext5)'}
+                'VH': 'VRM humanoid / UniVRM (ext5)',
+                'PH': 'Vật lý chuyển động (ZMP/Capture Point/năng lượng/khớp/thứ cấp/gait, ext7)'}
 
 
 def print_report(R):
@@ -6306,8 +6327,11 @@ axis-foundry (9 luật gộp: cấu trúc rig, điểm mesh/weight A–F, domina
 số đỉnh xuất, xương tối thiểu nền tảng + humanoid chain — Godot tối thiểu 17 xương, không phải 15) ·
 ext6 đợt 2 (35 luật BAS, EL4CTEO/blender-skills MIT v1.4.0: G 8 + U1 3 + S 10 + R 4 + KF 5
 (morph, KF14–KF18) + Y 1 + A 1 + S 1 + C 1 + P 1; VRAM gộp chung vào 2 luật GEN_GT_* đã có,
-không đếm 2 lần; bỏ 3 trùng: BAS-03=E.winding, BAS-11=E.uv_out, BAS-12=E.uv_zero).
-Tổng 42 nhóm, 658 luật (347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6).
+không đếm 2 lần; bỏ 3 trùng: BAS-03=E.winding, BAS-11=E.uv_out, BAS-12=E.uv_zero) ·
+ext7 đợt 3 (60 luật PHYS-01..60, nhóm mới PH: ZMP/Capture Point/năng lượng bay/moment-power/
+khớp/thứ cấp/gait tổng hợp; ngưỡng đã hiệu chỉnh bằng file thật 2026-12-03, xem
+rigclaude_test_ext7.py).
+Tổng 43 nhóm, 718 luật (347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6 + 60 ext7).
 
 Ngưỡng theo loại nhân vật (--type):
   biped:     strain/flip/xuyên thân/gập ngược ×1,0; ROM ×1,0 (mặc định)
