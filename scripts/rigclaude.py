@@ -1110,6 +1110,50 @@ def _smoothstep(x):
 
 LOCO = re.compile(r'run|walk|jog|sprint|move|strafe|crawl', re.I)
 
+# Giới hạn tốc độ dịch target IK (m/khung @30fps, None = tắt). Cơ chế FAIL
+# N.foot_speed_max (xem _fix_animation_pass): điểm khóa cố định trong khi hông
+# dịch xa nên lúc nhả, vị trí thật đã cách khóa ~680 mm; kẹp |Δtarget| <=
+# 120 mm/khung (= 3600 mm/s) trải cú bắt kịp ra nhiều khung. Đo ở probe15:
+# chỉ limiter: tốc độ chân 5960 -> 3686 mm/s, xoắn cổ chân 29,8° -> 37,7°
+# (WARN, dưới FAIL 45°).
+_PLANT_VMAX = 0.12
+
+# Hệ số góc xoay gỡ tay xuyên thân: góc = atan(gain * độ_sâu_p90 / |vai -> tâm xuyên|).
+# Quét ở probe CLI-seq (fix4, làm mượt ANG(12,6)+AX(15,5)): gain 1,0 là điểm
+# ngọt — _FBX L pen 0,325->0,302, jitter 23,7->27,25 (trong dung sai kiểm
+# chứng 27,30); gain 0,6 pen chỉ ->0,315, gain 1,3 jitter 28,22 vượt dung
+# sai nên bị hoàn tác. Xem .shot-failfix/probe12.
+_COLLIDE_GAIN = 1.0
+# Bật/tắt lọc bền vững thời gian ở collide (bỏ đoạn xuyên < 3 khung, lấp
+# khoảng tắt < 3 khung): chống góc xoay bật/tắt theo khung gây rung tay.
+_COLLIDE_PERSIST = True
+# Góc hằng số theo đoạn xuyên (xem dưới): True = trong 1 đoạn xuyên dùng góc
+# trung bình của đoạn. Đo ở probe CLI-seq: flatten làm pen xấu đi (vd _FBX L
+# 0,3174 -> 0,3281 ở cùng bộ làm mượt) nên mặc định TẮT.
+_COLLIDE_FLAT_RUNS = False
+# Làm mượt góc xoay collide: Gaussian (KHÔNG giãn đỉnh như _envelope) — góc
+# theo độ sâu xuyên từng khung rất nhiễu; Gaussian rộng giữ hình dạng bướu
+# xoay chậm mà triệt nhiễu tần số cao gây rung tay (Q.jitter_fbx). Trục quay
+# làm mượt riêng bằng Gaussian có trọng số theo góc (xem dưới). Bộ số quét
+# ở probe CLI-seq (fix4, _FBX L): ANG(12,6)+AX(15,5) giữ được collide
+# (pen 0,325->0,317, jitter 23,7->25,9) trong khi ANG(8,4)+AX(9,3) thì
+# jitter vọt 30,9 và ANG(16,8) thì pen không còn cải thiện.
+_COLLIDE_ANG_R = 12
+_COLLIDE_ANG_SIGMA = 6.0
+_COLLIDE_AX_R = 15
+_COLLIDE_AX_SIGMA = 5.0
+
+
+def _gauss_smooth(x, r, sigma):
+    """Lọc Gauss 1D (không giãn đỉnh): trung bình có trọng số, giữ nguyên
+    giá trị lớn nhất, chỉ triệt nhiễu tần số cao."""
+    x = np.asarray(x, float)
+    if x.max() <= 0:
+        return x
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    return np.convolve(np.pad(x, r, mode='edge'), k, 'valid')
+
 
 def fix_animation(glb, fps=30, plant=True, ground=True, hinge=True, collide=True, verbose=True, collide_passes=3):
     st = _fix_animation_pass(glb, fps, plant, ground, hinge, collide, verbose)
@@ -1196,6 +1240,23 @@ def _arm_pen_mean(rig, sm, ovs, J, loc, lb, torso_v, H, skin_n, knn, lbs):
         ins = (depth > 0.01 * H) & (dist.ravel() < 0.08 * H)
         tot += float(ins.mean())
     return tot / len(idx)
+
+
+def _hand_jitter(rig, ovs, J, loc, e):
+    """RMS hiệu cấp 2 vị trí world của bàn tay (mm) theo pose loc — cùng định
+    nghĩa Q.hand_jitter (không nhân jk vì cùng clip thì jk như nhau, chỉ dùng
+    để so sánh trước/sau collide trong cùng 1 clip)."""
+    P = []
+    for k, ov0 in enumerate(ovs):
+        ov = dict(ov0)
+        for jp, Q in loc.items():
+            ov.setdefault(J[jp], {})['rotation'] = list(Q[k])
+        P.append(rig.world(J[e], ov, {})[:3, 3].copy())
+    P = np.array(P)
+    if len(P) < 3:
+        return 0.0
+    d2 = np.linalg.norm(P[2:] - 2 * P[1:-1] + P[:-2], axis=1)
+    return float(np.sqrt((d2 ** 2).mean()) * 1000)
 
 
 def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collide=True, verbose=True):
@@ -1326,6 +1387,10 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
                     # trọng số khoá theo độ cao gốc: 1 khi bàn chân thấp hơn ry+2.5%H, mềm dần về 0 ở ry+5%H
                     y_orig = C[:, 1] - hip_dy   # độ cao trước khi nâng thân
                     w = 1 - _smoothstep((y_orig - (ry + 0.025 * H)) / (0.025 * H))
+                    # (Đã thử slew-limit |dw| <= 0.15/khung rồi BỎ: nó kéo dài quá
+                    # trình nhả khóa làm ψ-scan đi lạc, xoắn cổ chân tăng 29,8° ->
+                    # 45,8° mà không giảm thêm tốc độ đỉnh khi đã có kẹp target
+                    # dưới đây; slew 0,08 còn tệ hơn: 66,7°. Xem probe15.)
                     i = 0
                     while i < n:
                         if w[i] <= 0: i += 1; continue
@@ -1338,6 +1403,20 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
                             target[k] = (1 - w[k]) * C[k] + w[k] * lock; wplant[k] = w[k]
                         i = j + 1
                     stats['planted'] += int((wplant > 0.5).sum())
+                    # GIỚI HẠN TỐC ĐỘ DỊCH TARGET (vòng FAIL N.foot_speed_max):
+                    # điểm khóa cố định trong khi hông dịch xa nên lúc nhả, vị trí
+                    # thật C đã cách khóa ~680 mm (ToanPhongCuoc_FBX khung 182-183:
+                    # w rơi 1 -> 0 trong 1-2 khung, bàn chân nhảy ~199 mm/khung =
+                    # 5960 mm/s; ablation: chỉ plant gây ra). Kẹp |Δtarget| <=
+                    # 120 mm/khung @30fps (= 3600 mm/s, dưới ngưỡng FAIL 5000):
+                    # cú bắt kịp trải dài ra, còn chuyển động gốc (tối đa
+                    # ~94 mm/khung ở cú đá) không bị chạm.
+                    _vmax = _PLANT_VMAX
+                    for k in range(1, n):
+                        _d = target[k] - target[k - 1]
+                        _L = float(np.linalg.norm(_d))
+                        if _vmax is not None and _L > _vmax:
+                            target[k] = target[k - 1] + _d * (_vmax / _L)
             # Khớp giữa (gối/khuỷu) nằm trên vòng tròn quanh trục gốc→đầu chi. Quét ψ trên vòng tròn,
             # chọn ψ có chi phí nhỏ nhất:  10·max(0, θ_min − θ) + 0.5·|φ − φ_nghỉ| + (0.02 + 0.6·h/l₁)·|ψ − ψ_trước| + 0.01·|ψ − ψ_gốc|
             flips = 0; Ru_n, Rl_n, Re_n = [], [], []
@@ -1399,12 +1478,13 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
             #    góc = atan(1.3·độ_sâu / ‖vai→tâm vùng xuyên‖), trục = (vai→tâm) × hướng đẩy
             collide_frames = 0
             if lb['kind'] == 'arm' and collide and lb.get('avert') is not None:
-                ang = np.zeros(n); axes = np.zeros((n, 3))
+                ang = np.zeros(n); axes = np.zeros((n, 3)); penr = np.zeros(n)
                 for k in range(n):
                     Ms = rig.skin_mats(ovs[k]); av = lb['avert']
                     Xa = lbs(sm.P[av], sm.J[av], sm.W[av], Ms); Xt = lbs(sm.P[torso_v], sm.J[torso_v], sm.W[torso_v], Ms)
                     dist, nn = knn(Xt, Xa, 1); nn = nn.ravel(); nt = skin_n(Ms, torso_v[nn])
                     depth = -np.einsum('ij,ij->i', Xa - Xt[nn], nt); ins = (depth > 0.01 * H) & (dist.ravel() < 0.08 * H)
+                    penr[k] = float(ins.mean())
                     if ins.mean() <= lb['pen0'] + 0.01: continue
                     sh = A[k]; ctr = Xa[ins].mean(0); push = (nt[ins] * depth[ins, None]).mean(0)
                     pn = np.linalg.norm(push); rv = ctr - sh
@@ -1412,13 +1492,53 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
                     ax = np.cross(rv, push / pn)
                     if np.linalg.norm(ax) < 1e-6: continue
                     axes[k] = ax / np.linalg.norm(ax)
-                    ang[k] = math.atan2(1.3 * float(np.percentile(depth[ins], 90)), np.linalg.norm(rv))
+                    ang[k] = math.atan2(_COLLIDE_GAIN * float(np.percentile(depth[ins], 90)), np.linalg.norm(rv))
+                # NHẤT QUÁN THỜI GIAN (vòng FAIL Q.jitter_fbx): tỉ lệ xuyên flicker
+                # quanh ngưỡng làm góc xoay bật/tắt theo khung -> tay rung cấp
+                # frame (collide 1 lượt: tay L _FBX 25.5 -> 34.2 mm; 3 lượt:
+                # 39.8 mm). Chỉ giữ đoạn xuyên kéo dài >= 3 khung, lấp khoảng
+                # tắt < 3 khung giữa 2 đoạn xuyên (hysteresis thời gian).
+                act = penr > lb['pen0'] + 0.01
+                if _COLLIDE_PERSIST:
+                    _runs = []
+                    _s = 0
+                    for _k in range(1, n + 1):
+                        if _k == n or act[_k] != act[_s]:
+                            _runs.append([_s, _k, bool(act[_s])]); _s = _k
+                    for _r in _runs:
+                        if _r[2] and _r[1] - _r[0] < 3:
+                            act[_r[0]:_r[1]] = False
+                    _runs = []
+                    _s = 0
+                    for _k in range(1, n + 1):
+                        if _k == n or act[_k] != act[_s]:
+                            _runs.append([_s, _k, bool(act[_s])]); _s = _k
+                    for _i, _r in enumerate(_runs):
+                        if (not _r[2]) and _r[1] - _r[0] < 3 and 0 < _i < len(_runs) - 1:
+                            act[_r[0]:_r[1]] = True
+                ang = np.where(act, ang, 0.0)
+                # GÓC HẰNG SỐ THEO ĐOẠN XUYÊN (mặc định TẮT, xem _COLLIDE_FLAT_RUNS):
+                # trong 1 đoạn xuyên, góc cần thiết thay đổi chậm — dùng góc trung
+                # bình của đoạn thay vì góc từng khung theo độ sâu p90 nhiễu. Góc
+                # đổi chỉ ở biên đoạn (được bo tròn bởi Gauss ngắn sau đó) nên tay
+                # không rung theo nhiễu độ sâu trong đoạn (Q.jitter_fbx 25.5 ->
+                # 39.8 mm ở bản cũ).
+                if _COLLIDE_FLAT_RUNS:
+                    _runs = []
+                    _s = 0
+                    for _k in range(1, n + 1):
+                        if _k == n or act[_k] != act[_s]:
+                            _runs.append((_s, _k, bool(act[_s]))); _s = _k
+                    for (_a, _b, _on) in _runs:
+                        if _on and _b - _a >= 1:
+                            ang[_a:_b] = float(ang[_a:_b].mean())
                 Ru_pre = list(Ru_n); Rl_pre = list(Rl_n); Re_pre = list(Re_n)
                 if ang.max() > 0:
-                    angs = _envelope(ang, 5, 2.5)
+                    angs = _gauss_smooth(ang, _COLLIDE_ANG_R, _COLLIDE_ANG_SIGMA)
                     # trục quay làm mượt theo thời gian (Gauss σ=3 frame, trọng số theo góc) → đổi hướng từ từ, không giật
-                    wa = axes * ang[:, None]; ks = np.exp(-0.5 * (np.arange(-9, 10) / 3.0) ** 2)
-                    axs = np.stack([np.convolve(np.pad(wa[:, c], 9, mode='edge'), ks, 'valid') for c in range(3)], 1)
+                    wa = axes * ang[:, None]
+                    ks = np.exp(-0.5 * (np.arange(-_COLLIDE_AX_R, _COLLIDE_AX_R + 1) / _COLLIDE_AX_SIGMA) ** 2)
+                    axs = np.stack([np.convolve(np.pad(wa[:, c], _COLLIDE_AX_R, mode='edge'), ks, 'valid') for c in range(3)], 1)
                     for q in range(n):
                         if angs[q] <= 0 or np.linalg.norm(axs[q]) < 1e-12: continue
                         dR = _axis_angle(axs[q], angs[q])
@@ -1447,7 +1567,15 @@ def _fix_animation_pass(glb, fps=30, plant=True, ground=True, hinge=True, collid
                                            lb, torso_v, H, skin_n, knn, lbs)
                 pen_after = _arm_pen_mean(rig, sm, ovs, J, loc,
                                           lb, torso_v, H, skin_n, knn, lbs)
-                if pen_after < pen_before - 0.002:
+                # + KIỂM CHỨNG JITTER (vòng FAIL Q.jitter_fbx): góc xoay collide
+                # bật/tắt theo khung làm tay rung (25.5 -> 39.8 mm) dù pen có
+                # giảm. Chỉ giữ collide khi pen giảm ĐỒNG THỜI jitter tay
+                # (RMS hiệu cấp 2 vị trí bàn tay, cùng định nghĩa Q.hand_jitter)
+                # không tăng quá max(2 mm, 15%); nếu không, hoàn tác về pose
+                # chỉ-IK như trường hợp pen không giảm.
+                jit_before = _hand_jitter(rig, ovs, J, _to_local(Ru_pre, Rl_pre, Re_pre), lb['e'])
+                jit_after = _hand_jitter(rig, ovs, J, loc, lb['e'])
+                if pen_after < pen_before - 0.002 and jit_after <= jit_before + max(2.0, 0.15 * jit_before):
                     stats['unclip'] += collide_frames; changed = True
                 else:
                     loc = _to_local(Ru_pre, Rl_pre, Re_pre)

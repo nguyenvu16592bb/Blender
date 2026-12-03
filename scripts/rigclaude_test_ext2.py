@@ -467,9 +467,13 @@ def check_uv2_ext(glb, sm, rig, R, roles):
     max_tex = 0
     tri_off = 0
     for (mi, pi, off, n) in sm.prims:
-        at = g['meshes'][mi]['primitives'][pi]['attributes']
-        if 'indices' in at:
-            ntri = len(glb.acc(at['indices']).ravel()) // 3
+        # FIX đa-primitive: 'indices' là khóa của primitive, KHÔNG phải của
+        # attributes — 'indices' in at luôn False nên ntri rơi về n//3,
+        # tri_off lệch, Fl âm → IndexError ở prim sau (như check_geometry).
+        p = g['meshes'][mi]['primitives'][pi]
+        at = p['attributes']
+        if 'indices' in p:
+            ntri = len(glb.acc(p['indices']).ravel()) // 3
         else:
             ntri = n // 3
         if 'TEXCOORD_0' in at:
