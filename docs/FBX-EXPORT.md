@@ -89,6 +89,20 @@ kiểm tra chuỗi `RIGCLAUDE_FBX_OK` trong stdout — không có chuỗi này t
 thất bại, không tạo file giả. Nếu không tìm thấy Blender: báo rõ "Không tìm
 thấy Blender" và dừng (không tạo file giả, không bịa kết quả).
 
+### Cách chạy từ trình duyệt (nút "Xuất FBX")
+
+Không cần gõ lệnh tay: sau khi sửa file trong `RigPython.html` (nút "Chạy fix
+trong trình duyệt (Pyodide)" — file `<tên>_fixed.glb`) hoặc trong
+`phân tích.html` (sửa trong trình duyệt — file `<tên>_fixed_pt.glb`), bấm nút
+**"Xuất FBX"** (có ở mục 05 + mục 08 APG của `RigPython.html`, và ở mục 06 /
+03b / 07 của `phân tích.html`): modal hiện đúng câu lệnh
+`python3 rigclaude.py fbx <tên GLB đã sửa> <tên>.fbx` cho file đang giữ trong
+bộ nhớ + nút tải GLB đã sửa để gửi kèm cho Muse chạy hộ (mục 10
+`RigPython.html`). **Trình duyệt không xuất FBX trực tiếp được** — FBX ASCII
+nhanh trong trình duyệt đã bỏ (writer trong `studio.html` chưa từng kiểm nhập
+bằng Blender/Mixamo thật — chỉ kiểm cấu trúc); đường duy nhất cho file FBX
+nhập được thật là lệnh `fbx` trên đây.
+
 ## 4. Kết quả đo thật — file Hòa Thượng 2 fix4 qua `rigclaude.py all`
 
 Chạy thật trên VM: **56,2 s** cho toàn pipeline (so với ~9 s của Claude Pro

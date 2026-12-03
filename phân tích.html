@@ -170,6 +170,11 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
     <button id="btnAgExportJson" class="ghost" disabled>⬇ Xuất báo cáo Auto Gen (.json)</button>
     <button id="btnAgExportHtml" class="ghost" disabled>⬇ Xuất báo cáo Auto Gen (.html)</button>
   </p>
+  <p>
+    <button id="btnAgExportGlb">⬇ Xuất GLB đã sửa</button>
+    <button id="btnAgExportFbx" class="ghost">⬇ Xuất FBX…</button>
+    <span id="agExportStatus" class="why">Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi trước (mục 06).</span>
+  </p>
   <p class="why">Bật/tắt từng ca chỉ lọc danh sách hiển thị và file báo cáo xuất ra — lần chạy vẫn chạy đủ bộ đo (phân tích tất cả ở mục 03). Công thức tải trọng: tải mỗi chân ≈ tỉ lệ nghịch khoảng cách trọng tâm (Hips XZ) tới bàn chân đó; chỉ số tải khớp = tải chân × sin(góc gập khớp); sốc đáp ≈ gia tốc dọc Hips khi chân vừa chạm đất. Xem chi tiết trong <a href="docs/PHAN-TICH.md">docs/PHAN-TICH.md</a>.</p>
 </section>
 
@@ -225,9 +230,11 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
   <p class="lead">Mỗi lỗi FAIL/WARN ở mục 03 có nút sửa riêng. Sửa được trong trình duyệt thì sửa thật trên <b>bản sao</b> dữ liệu (file gốc không động), rồi đo lại điểm trước/sau. Sửa không được trong trình duyệt thì trang sinh đúng lệnh <code>rigclaude.py</code> kèm tên file thật + hướng dẫn gửi file cho Muse chạy hộ.</p>
   <p>
     <button id="btnFixAllBrowser" class="ok">🔧 Sửa hết lỗi sửa được trong trình duyệt</button>
-    <button id="btnExportFixed" class="ghost" disabled>Tải GLB đã sửa</button>
+    <button id="btnExportFixed">⬇ Xuất GLB đã sửa</button>
+    <button id="btnExportFbx" class="ghost">⬇ Xuất FBX…</button>
     <button id="btnRemeasure" class="ghost" disabled>Đo lại điểm sau sửa</button>
   </p>
+  <p id="fixExportStatus" class="why">Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi trước (mục 06).</p>
   <div id="fixResults"></div>
   <div id="beforeAfter"></div>
   <h3>Lệnh rigclaude.py cho lỗi không sửa được trong trình duyệt</h3>
@@ -243,6 +250,11 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
     <button id="btnExportJson" class="ghost">⬇ Xuất báo cáo JSON (đúng format rigclaude_test.py)</button>
     <button id="btnExportPyHtml" class="ghost" disabled>⬇ Xuất báo cáo HTML của bộ test Python</button>
     <button id="btnClearHistory" class="ghost danger">Xóa lịch sử phân tích</button>
+  </p>
+  <p>
+    <button id="btnRepExportGlb">⬇ Xuất GLB đã sửa</button>
+    <button id="btnRepExportFbx" class="ghost">⬇ Xuất FBX…</button>
+    <span id="repExportStatus" class="why">Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi trước (mục 06).</span>
   </p>
   <p class="why">Báo cáo JSON dùng đúng key của <code>rigclaude_test.py --json</code> (<code>file, score, score_legacy, score_new, fails, warns, group_scores, diagnosis_rules, diagnosis_coverage, meta, items, clips</code>). Báo cáo HTML của bộ test Python cần chạy Python xong mới tải được (nút sáng lên sau khi chạy — dùng đúng <code>--html</code> của <code>rigclaude_test.py</code> qua Pyodide).</p>
   <h3>Tải script / bảng luật</h3>
@@ -267,6 +279,14 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
   </ul>
 </section>
 </main>
+<!-- Modal Xuat FBX (dung chung cho muc 06 / 03b / 07) -->
+<div id="fbxModal" style="position:fixed;inset:0;background:#000a;z-index:50;display:none;align-items:flex-start;justify-content:center;padding:20px 10px;overflow:auto">
+  <div style="background:#1a1d24;border:1px solid #2e3340;border-radius:14px;max-width:640px;width:100%;padding:18px">
+    <h2 style="margin-top:0">⬇ Xuất FBX — file đã sửa</h2>
+    <div id="fbxModalBody"></div>
+    <p><button id="fbxModalClose" class="ghost">Đóng</button></p>
+  </div>
+</div>
 <script>
 'use strict';
 /* ============================================================================
@@ -809,7 +829,7 @@ async function ptDecodeMeshoptGLB(arrayBuffer){
 let state={ fileName:'', fileBytes:0, rawBuffer:null, gltfJson:null, gltfBin:null, isFBX:false,
   root:null, clips:[], mixer:null, curClip:null, curAction:null, skeleton:null, skinnedMeshes:[],
   boneMap:{}, jsItems:[], pyItems:null, pyScore:null, jsScore:null, fixedBlob:null, fixedName:'',
-  shots:[], curTime:0, playing:false, groundY:0, height:0, beforeScore:null, afterScore:null, fixedApplied:[] };
+  shots:[], curTime:0, playing:false, groundY:0, height:0, beforeScore:null, afterScore:null, fixedApplied:[], exportLog:[] };
 let renderer, scene, camera, controls, clock, skelHelper, gridHelper;
 function initViewer(){
   const cv=$('viewer');
@@ -999,7 +1019,9 @@ async function loadFile(file){
       $('loadMsg').innerHTML='<span class="oktxt">Đã nạp FBX: <b>'+esc(file.name)+'</b> ('+fmtInt(buf.byteLength)+' byte) — FBX không có JSON glTF nên nhóm (a) cấu trúc file sẽ báo "không áp dụng".</span>';
     } else { $('loadMsg').textContent='Chỉ nhận file .glb hoặc .fbx.'; return; }
     state.jsItems=[]; state.pyItems=null; $('results').innerHTML=''; $('scoreBox').innerHTML=''; $('groupTabs').innerHTML='';
-    $('btnExportFixed').disabled=true; $('btnRemeasure').disabled=true;
+    $('btnRemeasure').disabled=true;
+    state.fixedBlob=null; state.fixedName=''; state.fixedApplied=[]; state.beforeScore=null; state.exportLog=[];
+    syncExportUI();
     $('progText').textContent='Đã nạp file — bấm "Phân tích tất cả (JS)" ở mục 03.';
   }catch(e){ $('loadMsg').innerHTML='<span class="err">LỖI nạp file: '+esc(e&&e.message?e.message:e)+'</span>'; }
 }
@@ -1904,7 +1926,7 @@ function fixInBrowser(id){
     } else { log.push('Mục '+id+' không có bước sửa trong trình duyệt — dùng nút "Sinh lệnh rigclaude.py" bên dưới.'); }
     state.fixedApplied.push({id, log:log.join(' ')});
     $('fixResults').innerHTML='<div class="note"><b>Sửa '+esc(id)+' — xong (bản sao):</b><br>'+esc(log.join(' '))+'<br><span class="why">Bấm "Tải GLB đã sửa" để xuất bản sao bằng GLTFExporter, rồi "Đo lại điểm sau sửa".</span></div>'+$('fixResults').innerHTML;
-    $('btnExportFixed').disabled=false; $('btnRemeasure').disabled=false;
+    $('btnRemeasure').disabled=false; syncExportUI();
   }catch(e){ $('fixResults').innerHTML='<div class="note err">LỖI sửa '+esc(id)+': '+esc(e.message)+'</div>'+$('fixResults').innerHTML; }
 }
 async function fixAllBrowser(){
@@ -1914,6 +1936,7 @@ async function fixAllBrowser(){
   state.beforeScore=state.jsScore?state.jsScore.total:null;
   for(const it of targets){ fixInBrowser(it.id); await new Promise(r=>setTimeout(r,20)); }
   $('fixResults').innerHTML='<div class="note"><b>Đã sửa '+targets.length+' mục trong trình duyệt (bản sao).</b> Điểm trước sửa: '+(state.beforeScore==null?'—':state.beforeScore+'/100')+'. Bấm "Đo lại điểm sau sửa" để có điểm sau.</div>'+$('fixResults').innerHTML;
+  syncExportUI();
 }
 function genCmd(id){
   const f=state.fileName||'file.glb';
@@ -1933,8 +1956,72 @@ function genCmd(id){
   $('cmdList').innerHTML='<div class="note"><b>'+esc(id)+' — luật '+esc(d.rule)+' ('+esc(d.priority)+')</b><br>'+esc(d.cause)+'<pre>'+esc(line)+'</pre><button class="ghost" id="btnCopyCmd">📋 Copy lệnh</button> <span class="why">Chạy trên máy có Python (scripts/rigclaude.py), hoặc gửi file GLB cho Muse chạy hộ — xem <a href="RigPython.html#muse">RigPython.html mục 10</a>.</span></div>'+$('cmdList').innerHTML;
   const b=$('btnCopyCmd'); if(b) b.addEventListener('click',()=>{ navigator.clipboard&&navigator.clipboard.writeText(line).then(()=>{ b.textContent='✓ Đã copy'; }); });
 }
+
+/* ---- Xuat GLB/FBX dung chung (muc 06 / 03b / 07) ----
+   Moi sua deu qua fixInBrowser -> state.fixedApplied, nen chi can 1 trang thai:
+   bytes GLB moi nhat nam trong scene (exportFixedGLB xuat lai tu scene nen luon moi nhat). */
+function hasFixedFile(){ return state.fixedApplied.length>0 || !!state.fixedBlob; }
+function fixedGlbName(){ return state.fixedName || (state.fileName||'model.glb').replace(/\.glb$/i,'')+'_fixed_pt.glb'; }
+function fixedFbxName(){ return fixedGlbName().replace(/\.glb$/i,'')+'.fbx'; }
+function fbxCmdForFixed(){ return 'python3 rigclaude.py fbx '+fixedGlbName()+' '+fixedFbxName(); }
+function logExport(format, file, size, fbxCmd){
+  state.exportLog.push({file:file, format:format, size:(size==null?null:size),
+    score:(state.jsScore?state.jsScore.total:null), fbxCmd:(fbxCmd||null), date:new Date().toLocaleString('vi-VN')});
+}
+function exportStatusHtml(){
+  if(!hasFixedFile()) return 'Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi trước (mục 06).';
+  const sizeTxt=state.fixedBlob?fmtInt(state.fixedBlob.size)+' byte':'chưa xuất GLB lần nào — bấm “Xuất GLB đã sửa” để tạo file';
+  const before=(state.beforeScore==null?'—':state.beforeScore+'/100');
+  const after=(state.jsScore?state.jsScore.total+'/100':'—');
+  return 'Đã sửa: <b>'+esc(fixedGlbName())+'</b> ('+esc(sizeTxt)+') · điểm JS trước '+before+' → sau '+after
+    +' · đã sửa '+state.fixedApplied.length+' mục · đã xuất '+state.exportLog.length+' lần.';
+}
+function syncExportUI(){
+  const html=exportStatusHtml();
+  ['fixExportStatus','agExportStatus','repExportStatus'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=html; });
+}
+/* ---- Modal Xuat FBX ---- */
+function openFbxModal(){
+  const body=$('fbxModalBody');
+  if(!hasFixedFile()){
+    body.innerHTML='<p class="note">Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi trước (mục 06: bấm nút sửa ở từng lỗi, hoặc “Sửa hết lỗi sửa được trong trình duyệt”), rồi mở lại mục này để xuất FBX.</p>'
+      +'<p><span class="err"><b>Không có nút xuất FBX giả ở đây.</b> Trình duyệt không có writer FBX thật; FBX ASCII trong studio chỉ kiểm cấu trúc, chưa kiểm nhập Mixamo/Unity nên không đưa vào đây làm nút xuất — dùng đường FBX chuẩn (A) bên dưới sau khi đã sửa.</span></p>';
+  } else {
+    const cmd=fbxCmdForFixed();
+    body.innerHTML='<h3>(A) FBX chuẩn — khuyên dùng (duy nhất cho file FBX nhập được thật)</h3>'
+      +'<p class="why">Chạy lệnh này trên máy có Python + Blender 5.1.2 (scripts/rigclaude.py), với file GLB đã sửa làm đầu vào — lệnh xuất FBX 7400 qua Blender 5.1.2.</p>'
+      +'<pre id="fbxCmdText">'+esc(cmd)+'</pre>'
+      +'<p><button id="btnFbxCopy">📋 Copy lệnh</button> <button id="btnFbxDownload" class="ghost">⬇ Tải GLB đã sửa (gửi kèm)</button></p>'
+      +'<p class="why">Gửi file GLB đã sửa + lệnh trên cho Muse chạy hộ: xem <a href="RigPython.html#muse">RigPython.html — mục 10</a>. Ghi chú: chỉ thêm <code>--blender &lt;đường dẫn Blender 5.1&gt;</code> khi Blender không ở PATH.</p>'
+      +'<h3>(B) Vì sao không có nút xuất FBX trực tiếp trong trình duyệt?</h3>'
+      +'<p><span class="err"><b>Trình duyệt không có writer FBX thật; FBX ASCII trong studio chỉ kiểm cấu trúc, chưa kiểm nhập Mixamo/Unity nên không đưa vào đây làm nút xuất — dùng đường FBX chuẩn (A).</b></span><br><span class="why">Writer <code>v52BuildFBXAsciiFull</code> (~550 dòng trong studio.html) gắn chặt với cấu trúc scene của studio, và bản thân nó chưa từng được kiểm nhập bằng Blender/Mixamo thật — chỉ kiểm cấu trúc — nên không port sang đây.</span></p>';
+    const bCopy=$('btnFbxCopy'), bDl=$('btnFbxDownload');
+    if(bCopy) bCopy.addEventListener('click',()=>{
+      const done=()=>{ logExport('FBX-lệnh', fixedGlbName(), state.fixedBlob?state.fixedBlob.size:null, cmd); syncExportUI(); bCopy.textContent='✓ Đã copy (đã ghi vào nhật ký xuất)'; };
+      if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(cmd).then(done,()=>{ bCopy.textContent='Copy thất bại — bôi đen lệnh rồi Ctrl+C'; }); }
+      else { const ta=document.createElement('textarea'); ta.value=cmd; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){ bCopy.textContent='Copy thất bại — bôi đen lệnh rồi Ctrl+C'; } ta.remove(); }
+    });
+    if(bDl) bDl.addEventListener('click',async()=>{
+      if(state.fixedBlob){
+        const a=document.createElement('a'); a.href=URL.createObjectURL(state.fixedBlob); a.download=state.fixedName; a.click();
+        logExport('FBX-lệnh', fixedGlbName(), state.fixedBlob.size, cmd);
+      } else {
+        await exportFixedGLB(); // vua tai GLB vua ghi log GLB; chi ghi them 1 muc FBX-lenh
+        if(state.fixedBlob) logExport('FBX-lệnh', fixedGlbName(), state.fixedBlob.size, cmd);
+      }
+      syncExportUI(); bDl.textContent='✓ Đã tải GLB đã sửa (đã ghi vào nhật ký xuất)';
+    });
+  }
+  $('fbxModal').style.display='flex';
+}
+function closeFbxModal(){ $('fbxModal').style.display='none'; }
+
 async function exportFixedGLB(){
   if(!state.root){ return; }
+  if(!hasFixedFile()){
+    $('fixResults').innerHTML='<div class="note">Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi trước (mục 06: bấm nút sửa ở từng lỗi, hoặc “Sửa hết lỗi sửa được trong trình duyệt”). Nút này không xuất file gốc gắn tên _fixed để tránh hiểu lầm.</div>'+$('fixResults').innerHTML;
+    syncExportUI(); return;
+  }
   $('fixResults').innerHTML='<div class="note">Đang xuất GLB đã sửa bằng GLTFExporter r128...</div>'+$('fixResults').innerHTML;
   try{
     const exp=new THREE.GLTFExporter();
@@ -1949,6 +2036,8 @@ async function exportFixedGLB(){
     const blob=new Blob([res],{type:'model/gltf-binary'});
     state.fixedBlob=blob; state.fixedName=(state.fileName||'model.glb').replace(/\.glb$/i,'')+'_fixed_pt.glb';
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=state.fixedName; a.click();
+    logExport('GLB', state.fixedName, blob.size, null);
+    syncExportUI();
     $('fixResults').innerHTML='<div class="note oktxt">Đã tải GLB đã sửa: <b>'+esc(state.fixedName)+'</b> ('+fmtInt(blob.size)+' byte, magic glTF ✓). Kiểm lại bằng Blender trước khi dùng làm file chính.</div>'+$('fixResults').innerHTML;
   }catch(e){ $('fixResults').innerHTML='<div class="note err">LỖI xuất GLB: '+esc(e.message)+'</div>'+$('fixResults').innerHTML; }
 }
@@ -1958,6 +2047,7 @@ async function remeasure(){
   await runAnalyzeJS();
   const after=state.jsScore?state.jsScore.total:null;
   $('beforeAfter').innerHTML='<div class="note"><b>Bảng trước / sau sửa (điểm JS):</b> trước '+(before==null?'—':before+'/100')+' → sau '+(after==null?'—':after+'/100')+(before!=null&&after!=null?(' ('+(after-before>=0?'+':'')+(after-before)+' điểm)'):'')+'<br><span class="why">Đã áp dụng: '+esc(state.fixedApplied.map(f=>f.id).join(', ')||'—')+'</span></div>';
+  syncExportUI();
 }
 
 /* ---- Chụp ảnh ---- */
@@ -2133,7 +2223,7 @@ function stopRec(){ if(recorder&&recorder.state!=='inactive'){ recorder.stop(); 
 function saveHistory(jsScore, pyScore, items){
   try{
     const h=JSON.parse(localStorage.getItem('pt_history')||'[]');
-    h.unshift({file:state.fileName, date:new Date().toLocaleString('vi-VN'), js:jsScore, py:pyScore, fail:items.filter(i=>i.status==='FAIL').length, warn:items.filter(i=>i.status==='WARN').length, n:items.length});
+    h.unshift({file:state.fileName, date:new Date().toLocaleString('vi-VN'), js:jsScore, py:pyScore, fail:items.filter(i=>i.status==='FAIL').length, warn:items.filter(i=>i.status==='WARN').length, n:items.length, exports:{count:state.exportLog.length, last:state.exportLog.length?state.exportLog[state.exportLog.length-1].file:null}});
     localStorage.setItem('pt_history', JSON.stringify(h.slice(0,50)));
     renderHistory();
   }catch(e){ /* localStorage có thể bị chặn ở file:// — báo ở render */ }
@@ -2142,7 +2232,7 @@ function renderHistory(){
   let h=[];
   try{ h=JSON.parse(localStorage.getItem('pt_history')||'[]'); }catch(e){ $('historyList').innerHTML='<p class="why">Không đọc được localStorage (trình duyệt chặn ở file://) — lịch sử không lưu được.</p>'; return; }
   if(!h.length){ $('historyList').innerHTML='<p class="why">Chưa có lịch sử phân tích nào.</p>'; return; }
-  $('historyList').innerHTML='<table><tr><th>File</th><th>Ngày</th><th>Điểm JS</th><th>Điểm Python</th><th>FAIL / WARN</th><th>Mục đo</th></tr>'+h.map(r=>'<tr><td>'+esc(r.file)+'</td><td>'+esc(r.date)+'</td><td>'+(r.js==null?'—':r.js+'/100')+'</td><td>'+(r.py==null?'—':r.py+'/100')+'</td><td>'+r.fail+' / '+r.warn+'</td><td>'+r.n+'</td></tr>').join('')+'</table>';
+  $('historyList').innerHTML='<table><tr><th>File</th><th>Ngày</th><th>Điểm JS</th><th>Điểm Python</th><th>FAIL / WARN</th><th>Mục đo</th><th>Đã xuất</th></tr>'+h.map(r=>'<tr><td>'+esc(r.file)+'</td><td>'+esc(r.date)+'</td><td>'+(r.js==null?'—':r.js+'/100')+'</td><td>'+(r.py==null?'—':r.py+'/100')+'</td><td>'+r.fail+' / '+r.warn+'</td><td>'+r.n+'</td><td>'+(r.exports?(r.exports.count?r.exports.count+' lần'+(r.exports.last?' · '+esc(r.exports.last):''):'0 lần'):'—')+'</td></tr>').join('')+'</table>';
 }
 function exportReport(){
   if(!state.jsItems.length&&!state.pyItems){ alert('Chưa có kết quả phân tích — chạy "Phân tích tất cả" trước.'); return; }
@@ -2158,6 +2248,7 @@ function exportReport(){
     +'<h2>Ảnh frame đã chụp</h2>'+(shotsHtml||'<p>Không có ảnh.</p>')
     +'<h2>Lệnh sửa đã dùng</h2><p>'+(state.fixedApplied.length?esc(state.fixedApplied.map(f=>f.id+': '+f.log).join(' | ')):'Chưa sửa gì trong trình duyệt.')+'</p>'
     +'<h2>Trước / sau sửa</h2><p>Điểm JS trước: '+(state.beforeScore==null?'—':state.beforeScore+'/100')+' · sau: '+(js?js.total+'/100':'—')+'</p>'
+    +'<h2>File đã xuất</h2>'+(state.exportLog.length?'<table><tr><th>File</th><th>Định dạng</th><th>Kích thước</th><th>Điểm JS lúc xuất</th><th>Lệnh FBX</th><th>Ngày</th></tr>'+state.exportLog.map(e=>'<tr><td>'+esc(e.file)+'</td><td>'+esc(e.format)+'</td><td>'+(e.size==null?'—':fmtInt(e.size)+' byte')+'</td><td>'+(e.score==null?'—':e.score+'/100')+'</td><td>'+(e.fbxCmd?esc(e.fbxCmd):'—')+'</td><td>'+esc(e.date)+'</td></tr>').join('')+'</table>':'<p>Chưa xuất file nào.</p>')
     +'<p><i>Báo cáo 1 file duy nhất, mở offline được. Ảnh nhúng base64 (giới hạn 6 ảnh đầu). Video .webm không đính kèm (chỉ để xem lại, không phải FBX).</i></p></body></html>';
   const blob=new Blob([html],{type:'text/html'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='bao-cao-phan-tich_'+(state.fileName||'model').replace(/\.glb$/i,'')+'.html'; a.click();
@@ -2320,7 +2411,8 @@ function exportJsonReport(){
     diagnosis_rules:RULES_TOTAL, diagnosis_coverage:bad.filter(i=>i.diagnosis).length+'/'+bad.length,
     meta:{size:state.fileBytes, verts:state._verts||null, tris:state._tris||null, joints:state.skeleton?state.skeleton.bones.length:null, height:state.height||null, animations:state.clips.length},
     items, clips:state.clips.map(c=>({name:c.name, duration:c.duration})),
-    python:state.pyScore?{score:state.pyScore.total, score_new:state.pyScore.total, items:state.pyItems}:null};
+    python:state.pyScore?{score:state.pyScore.total, score_new:state.pyScore.total, items:state.pyItems}:null,
+    exports:state.exportLog.map(e=>({file:e.file, format:e.format, size:e.size, score:e.score, fbxCmd:e.fbxCmd||null, date:e.date}))};
   ptDownload('bao-cao-phan-tich_'+(state.fileName||'model').replace(/\.glb$/i,'')+'.json', JSON.stringify(rep, null, 2), 'application/json');
 }
 async function downloadRepoFile(rel, name){
@@ -2381,6 +2473,14 @@ function wire(){
   $('btnRecStop').addEventListener('click',stopRec);
   $('btnFixAllBrowser').addEventListener('click',fixAllBrowser);
   $('btnExportFixed').addEventListener('click',exportFixedGLB);
+  $('btnExportFbx').addEventListener('click',openFbxModal);
+  $('btnAgExportGlb').addEventListener('click',exportFixedGLB);
+  $('btnAgExportFbx').addEventListener('click',openFbxModal);
+  $('btnRepExportGlb').addEventListener('click',exportFixedGLB);
+  $('btnRepExportFbx').addEventListener('click',openFbxModal);
+  $('fbxModalClose').addEventListener('click',closeFbxModal);
+  $('fbxModal').addEventListener('click',e=>{ if(e.target===$('fbxModal')) closeFbxModal(); });
+  syncExportUI();
   $('btnRemeasure').addEventListener('click',remeasure);
   $('btnExportReport').addEventListener('click',exportReport);
   $('btnExportJson').addEventListener('click',exportJsonReport);

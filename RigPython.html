@@ -64,6 +64,11 @@ td.num,th.num{text-align:right;font-family:var(--mono)}
 #progWrap{height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
 #progBar{height:100%;width:0%;background:var(--acc);transition:width .3s}
 #dropZone{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--muted);margin:12px 0}
+#fixProgWrap{height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+#fixProgBar{height:100%;width:0%;background:var(--acc2);transition:width .3s}
+.modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto}
+.modalOverlay.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:640px;width:100%;padding:20px 22px}
 #dropZone.over{border-color:var(--acc);color:var(--text);background:var(--panel)}
 input[type=file]{font:13px system-ui;color:var(--text)}
 .diag{border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;padding:12px 14px;margin:10px 0;background:var(--panel)}
@@ -202,8 +207,21 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
 <!-- 05 -->
 <section id="fixloop">
   <h2><small>05</small>Vòng lặp sửa → test lại</h2>
-  <p class="lead">Dựa trên lỗi vừa tìm được, trang sinh danh sách lệnh sửa. Chạy lệnh trên máy của bạn (hoặc gửi file cho Muse chạy hộ — mục 09), rồi nạp lại file đã sửa và test lại: bảng so sánh trước/sau hiện ngay bên dưới.</p>
-  <p><button class="primary" id="btnFixAll" disabled>Sửa tất cả lỗi sửa được — sinh lệnh</button></p>
+  <p class="lead">Dựa trên lỗi vừa tìm được, trang sinh danh sách lệnh sửa. Chạy lệnh trên máy của bạn (hoặc gửi file cho Muse chạy hộ — mục 10), hoặc bấm "Chạy fix trong trình duyệt (Pyodide)" để sửa thật ngay trong trình duyệt rồi tải GLB đã sửa — rồi nạp lại file đã sửa và test lại: bảng so sánh trước/sau hiện ngay bên dưới.</p>
+  <p><button class="primary" id="btnFixAll" disabled>Sửa tất cả lỗi sửa được — sinh lệnh</button>
+  <button class="primary" id="btnFixInBrowser">▶ Chạy fix trong trình duyệt (Pyodide)</button></p>
+  <div id="fixProgWrap"><div id="fixProgBar"></div></div>
+  <p class="why" id="fixProgText">Chưa chạy fix trong trình duyệt. Cần file GLB (mục 02) + Pyodide sẵn sàng (mục 01).</p>
+  <p class="why" id="fixElapsed"></p>
+  <div id="fixResult"></div>
+  <div id="fixExportArea" style="margin-top:10px">
+    <button id="btnDownloadFixed">⬇ Tải GLB đã sửa</button>
+    <button id="btnExportFbx05">Xuất FBX…</button>
+    <button id="btnRetestFixed">Nạp file đã sửa vào mục 02 và chạy test lại</button>
+  </div>
+  <p class="why" id="fixExportState">Chưa có file đã sửa — bấm "Chạy fix trong trình duyệt" hoặc chạy lệnh fix trên máy rồi nạp file đã sửa vào mục 02.</p>
+  <div class="note">Quy ước tên file: file sửa bằng Python thật ở đây có hậu tố <code>_fixed.glb</code> (vd <code>boss1_rigged_v4_fixed.glb</code>). Trang <a href="ph%C3%A2n%20t%C3%ADch.html">phân tích.html</a> xuất file sửa bằng GLTFExporter nên dùng hậu tố <code>_fixed_pt.glb</code> — đó là 2 loại file khác nhau (Python thật sửa weight/cấu trúc/animation vs xuất lại qua three.js), đừng nhầm khi nạp lại để test. Lệnh <code>fbx</code> sinh ra luôn dùng đúng tên file GLB đã sửa đang giữ trong bộ nhớ (file FBX đích: <code id="fixFbxName">—</code>).</div>
+  <p class="why">Pyodide chạy trên luồng chính nên không hủy được giữa bước — giống nút Hủy ở mục 03 (chỉ dừng được sau khi nhóm đang chạy xong).</p>
   <div id="fixCmds"></div>
 <h3>Bảng 57 lệnh rigclaude.py (35 cũ + 11 mới + 2 mới vòng 4 + 3 mới vòng 5 + 5 mới vòng 6 + 1 mới vòng 7)</h3><p class="why">Lấy đúng từ <code>python3 scripts/rigclaude.py --help</code> và <code>--help</code> từng lệnh. Ví dụ dùng file boss1 thật (<code>boss1_rigged_v4_fixed.glb</code>). 18 lệnh mới vòng 2 (chân/dáng đi + tay/chuyển động): legfix, legcompare, footslide, footplant, gait, symmetry, pose-diff, batch-test, clipstats, bonelen, armfix, armcompare, wrist, elbow, shoulder, jointtravel, interp, clipdiff. 11 lệnh mới vòng 3 (mượt mà/secondary/position/retarget, đo thật trên file Hòa Thượng 2): smooth, secondary, retarget-check, posfix, export-report, compare-rig, weight-map, fix-report, loopfix, keyframe, rootmotion. 2 lệnh mới vòng 4 (gấp, tay xuyên thân + chân trái file 4 clip): armpen, legasym. 3 lệnh mới vòng 5 (mesh): meshcheck, meshfix, mesh-report. 5 lệnh mới vòng 6 (chuyển động/tư thế/tải trọng + ext3 + prop-clearance): motion, bonename, loopseam, toescrape, propclear. 1 lệnh mới vòng 7 (stress pose, blender-skills): stress.</p><div style="overflow:auto"><table><tr><th>Lệnh</th><th>Làm gì</th><th>Cú pháp (tham số thật)</th><th>Ví dụ trên file boss1</th></tr><tr><td><code>analyze</code></td><td>Phân tích skin weights / animation / cấu trúc</td><td><code>analyze [--json JSON] [--frames FRAMES] inp</code></td><td><code>python3 rigclaude.py analyze boss1_rigged_v4_fixed.glb --json report.json</code><br><button class="copy" data-copy="python3 rigclaude.py analyze boss1_rigged_v4_fixed.glb --json report.json">Copy</button></td></tr><tr><td><code>fix</code></td><td>Sửa skin weights, cấu trúc, animation</td><td><code>fix [--mode rebuild|weld] [--smooth N] [--power N] [--lock Bone:x&lt;a,y&gt;b] [--exclude X] [--weights-only] [--symmetrize] [--no-anim-fix] [--no-plant] [--no-hinge] [--no-ground] inp out</code></td><td><code>python3 rigclaude.py fix boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_fixed.glb</code><br><button class="copy" data-copy="python3 rigclaude.py fix boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_fixed.glb">Copy</button></td></tr><tr><td><code>optimize</code></td><td>Tối ưu dung lượng GLB</td><td><code>optimize [--tex N] [--jpeg-q N] [--no-quantize] [--anim-tol N] [--drop-clip NAME] inp out</code></td><td><code>python3 rigclaude.py optimize boss1_rigged_v4_fixed.glb boss1_rigged_v4_opt.glb --tex 1024 --jpeg-q 85</code><br><button class="copy" data-copy="python3 rigclaude.py optimize boss1_rigged_v4_fixed.glb boss1_rigged_v4_opt.glb --tex 1024 --jpeg-q 85">Copy</button></td></tr><tr><td><code>fbx</code></td><td>Xuất FBX qua Blender nền</td><td><code>fbx [--blender PATH] [--decimate N] inp out</code></td><td><code>python3 rigclaude.py fbx boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed.fbx --blender "C:\Program Files\Blender Foundation\Blender 4.5\blender.exe"</code><br><button class="copy" data-copy="python3 rigclaude.py fbx boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed.fbx --blender &quot;C:\Program Files\Blender Foundation\Blender 4.5\blender.exe&quot;">Copy</button></td></tr><tr><td><code>all</code></td><td>Chạy analyze + fix + optimize + fbx</td><td><code>all [cờ của fix/optimize/fbx] [--no-fbx] [--skip-fix] inp outdir</code></td><td><code>python3 rigclaude.py all boss1_rigged_v4_fixed.glb out/ --no-fbx</code><br><button class="copy" data-copy="python3 rigclaude.py all boss1_rigged_v4_fixed.glb out/ --no-fbx">Copy</button></td></tr><tr><td><code>diff</code></td><td>So sánh 2 GLB: xương/clip/texture/kích thước/điểm test</td><td><code>diff a b</code></td><td><code>python3 rigclaude.py diff boss1_rigged_v4_fixed.glb boss1_rigged_v4_opt.glb</code><br><button class="copy" data-copy="python3 rigclaude.py diff boss1_rigged_v4_fixed.glb boss1_rigged_v4_opt.glb">Copy</button></td></tr><tr><td><code>clean</code></td><td>Xoá node/material/texture/animation không dùng, gộp material trùng</td><td><code>clean inp out</code></td><td><code>python3 rigclaude.py clean boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_clean.glb</code><br><button class="copy" data-copy="python3 rigclaude.py clean boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_clean.glb">Copy</button></td></tr><tr><td><code>split</code></td><td>Tách từng clip thành 1 GLB riêng</td><td><code>split inp outdir</code></td><td><code>python3 rigclaude.py split boss1_rigged_v4_fixed.glb split_out/</code><br><button class="copy" data-copy="python3 rigclaude.py split boss1_rigged_v4_fixed.glb split_out/">Copy</button></td></tr><tr><td><code>merge</code></td><td>Gộp clip từ nhiều GLB vào 1 rig (cùng skeleton)</td><td><code>merge inputs [inputs ...] out</code></td><td><code>python3 rigclaude.py merge boss1_rigged_v4_fixed_Idle.glb boss1_rigged_v4_fixed_Run.glb boss1_rigged_v4_fixed_merged.glb</code><br><button class="copy" data-copy="python3 rigclaude.py merge boss1_rigged_v4_fixed_Idle.glb boss1_rigged_v4_fixed_Run.glb boss1_rigged_v4_fixed_merged.glb">Copy</button></td></tr><tr><td><code>rename</code></td><td>Đổi tên xương theo bảng Mixamo&lt;-&gt;Humanoid</td><td><code>rename --map mixamo|humanoid inp out</code></td><td><code>python3 rigclaude.py rename --map mixamo boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_mixamo.glb</code><br><button class="copy" data-copy="python3 rigclaude.py rename --map mixamo boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_mixamo.glb">Copy</button></td></tr><tr><td><code>rescale</code></td><td>Đổi chiều cao nhân vật về đúng mét</td><td><code>rescale --height MET inp out</code></td><td><code>python3 rigclaude.py rescale --height 1.8 boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_180.glb</code><br><button class="copy" data-copy="python3 rigclaude.py rescale --height 1.8 boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_180.glb">Copy</button></td></tr><tr><td><code>recenter</code></td><td>Đưa gốc nhân vật về y=0 + giữa 2 chân</td><td><code>recenter inp out</code></td><td><code>python3 rigclaude.py recenter boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_centered.glb</code><br><button class="copy" data-copy="python3 rigclaude.py recenter boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_centered.glb">Copy</button></td></tr><tr><td><code>mirror</code></td><td>Lật animation trái&lt;-&gt;phải, thêm clip *_Mirror</td><td><code>mirror inp out</code></td><td><code>python3 rigclaude.py mirror boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_mirrored.glb</code><br><button class="copy" data-copy="python3 rigclaude.py mirror boss1_rigged_v4_fixed.glb boss1_rigged_v4_fixed_mirrored.glb">Copy</button></td></tr><tr><td><code>lod</code></td><td>Sinh 3 mức LOD 100%/50%/25% tam giác</td><td><code>lod inp outdir</code></td><td><code>python3 rigclaude.py lod boss1_rigged_v4_fixed.glb lod_out/</code><br><button class="copy" data-copy="python3 rigclaude.py lod boss1_rigged_v4_fixed.glb lod_out/">Copy</button></td></tr><tr><td><code>validate-fbx</code></td><td>Kiểm FBX binary nghiêm ngặt</td><td><code>validate-fbx inp</code></td><td><code>python3 rigclaude.py validate-fbx boss1_rigged_v4_fixed.fbx</code><br><button class="copy" data-copy="python3 rigclaude.py validate-fbx boss1_rigged_v4_fixed.fbx">Copy</button></td></tr><tr><td><code>thumb</code></td><td>Render ảnh xem trước bằng Blender nền (tư thế nghỉ + giữa mỗi clip)</td><td><code>thumb [--blender PATH] inp outdir</code></td><td><code>python3 rigclaude.py thumb boss1_rigged_v4_fixed.glb thumbs/</code><br><button class="copy" data-copy="python3 rigclaude.py thumb boss1_rigged_v4_fixed.glb thumbs/">Copy</button></td></tr><tr><td><code>report</code></td><td>Báo cáo phân tích đầy đủ (analyze + điểm test)</td><td><code>report [--json [JSON]] [--html [HTML]] inp</code></td><td><code>python3 rigclaude.py report boss1_rigged_v4_fixed.glb --json report.json --html report.html</code><br><button class="copy" data-copy="python3 rigclaude.py report boss1_rigged_v4_fixed.glb --json report.json --html report.html">Copy</button></td></tr><tr><td><code>legfix</code></td><td>Đo + gợi ý sửa chân từng clip/bên (gối/cổ chân/bàn chân); --apply chạy fix_animation rồi đo lại</td><td><code>legfix [--apply OUT] [--json JSON] inp</code></td><td><code>python3 rigclaude.py legfix hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py legfix hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>legcompare</code></td><td>So sánh chi tiết 2 chân trái/phải (1 file) hoặc 2 file</td><td><code>legcompare [--json JSON] inp [other.glb]</code></td><td><code>python3 rigclaude.py legcompare hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py legcompare hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>footslide</code></td><td>Đo trượt chân từng clip × từng bên (chỉ khi bàn chân đang chạm đất)</td><td><code>footslide [--json JSON] inp</code></td><td><code>python3 rigclaude.py footslide hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py footslide hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>footplant</code></td><td>Đo chân chạm đất / chìm / lơ lửng từng clip × từng bên (mắt cá + ngón chân)</td><td><code>footplant [--json JSON] inp</code></td><td><code>python3 rigclaude.py footplant hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py footplant hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>gait</code></td><td>Đo dáng đi: sải chân, nhịp, đối xứng, hông bob (Walk/Run/Jump)</td><td><code>gait [--json JSON] inp</code></td><td><code>python3 rigclaude.py gait hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py gait hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>symmetry</code></td><td>Đo đối xứng toàn thân (tư thế nghỉ + từng clip)</td><td><code>symmetry [--json JSON] inp</code></td><td><code>python3 rigclaude.py symmetry hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py symmetry hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>pose-diff</code></td><td>So 2 tư thế: 2 file ở nghỉ, hoặc cùng 1 clip tại 1 thời điểm</td><td><code>pose-diff [--clip NAME] [--time T] [--json JSON] a b</code></td><td><code>python3 rigclaude.py pose-diff hoathuong2_rigged_15clips.glb hoathuong2_rigged_15clips.glb --clip Walk --time 0.6</code><br><button class="copy" data-copy="python3 rigclaude.py pose-diff hoathuong2_rigged_15clips.glb hoathuong2_rigged_15clips.glb --clip Walk --time 0.6">Copy</button></td></tr><tr><td><code>batch-test</code></td><td>Chạy rigclaude_test hàng loạt nhiều file, bảng điểm so sánh</td><td><code>batch-test [--json JSON] files [files ...]</code></td><td><code>python3 rigclaude.py batch-test hoathuong2_rigged_15clips.glb hoathuong2_rigged_15clips_legfix.glb</code><br><button class="copy" data-copy="python3 rigclaude.py batch-test hoathuong2_rigged_15clips.glb hoathuong2_rigged_15clips_legfix.glb">Copy</button></td></tr><tr><td><code>clipstats</code></td><td>Thống kê từng clip: hông đi/bob, gối max L/R, nhấc chân, quãng chân</td><td><code>clipstats [--json JSON] inp</code></td><td><code>python3 rigclaude.py clipstats hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py clipstats hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>bonelen</code></td><td>Đo xương co/giãn từng clip so với tư thế nghỉ</td><td><code>bonelen [--json JSON] inp</code></td><td><code>python3 rigclaude.py bonelen hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py bonelen hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>armfix</code></td><td>Đo + gợi ý sửa tay từng clip/bên (cổ tay đơ, khuỷu, vai); --apply chạy fix_animation rồi đo lại</td><td><code>armfix [--apply OUT] [--json JSON] inp</code></td><td><code>python3 rigclaude.py armfix hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py armfix hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>armcompare</code></td><td>So sánh chi tiết 2 tay trái/phải</td><td><code>armcompare [--json JSON] inp</code></td><td><code>python3 rigclaude.py armcompare hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py armcompare hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>wrist</code></td><td>Đo cổ tay từng clip/bên: biên độ xoắn + số key xoay Hand (0 key = tay đơ)</td><td><code>wrist [--json JSON] inp</code></td><td><code>python3 rigclaude.py wrist hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py wrist hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>elbow</code></td><td>Đo khuỷu từng clip/bên: gập max/biên độ/gập ngược/lệch ngang</td><td><code>elbow [--json JSON] inp</code></td><td><code>python3 rigclaude.py elbow hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py elbow hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>shoulder</code></td><td>Đo vai từng clip/bên: góc vung cánh tay + tốc độ tay</td><td><code>shoulder [--json JSON] inp</code></td><td><code>python3 rigclaude.py shoulder hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py shoulder hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>jointtravel</code></td><td>Đo quãng di chuyển từng khớp × từng clip (khớp nào đơ/bận nhất)</td><td><code>jointtravel [--json JSON] inp</code></td><td><code>python3 rigclaude.py jointtravel hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py jointtravel hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>interp</code></td><td>Đo interpolation giật từng clip: pop/jerk góc lớn nhất</td><td><code>interp [--json JSON] inp</code></td><td><code>python3 rigclaude.py interp hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py interp hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>clipdiff</code></td><td>So 2 clip trong 1 file: lệch vị trí khớp khi chuyển clip (pop); --all = mọi cặp liên tiếp</td><td><code>clipdiff [--all] [--json JSON] inp [clipA clipB]</code></td><td><code>python3 rigclaude.py clipdiff --all hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py clipdiff --all hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>smooth</code></td><td>Làm mượt interpolation: trung bình trượt key xoay, đo pop/jerk trước/sau; --apply ghi file đã mượt</td><td><code>smooth [--apply OUT] [--window N] [--json JSON] inp</code></td><td><code>python3 rigclaude.py smooth hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py smooth hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>secondary</code></td><td>Đo secondary motion từng clip: jitter cấp frame tay/chân, overshoot sau khi vai dừng, trễ tay–vai</td><td><code>secondary [--json JSON] inp</code></td><td><code>python3 rigclaude.py secondary hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py secondary hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>retarget-check</code></td><td>Kiểm map xương trước khi retarget: phủ chuẩn Mixamo 30 / CMU 31, xương thiếu/thừa, độ sâu hierarchy</td><td><code>retarget-check [--ref mixamo|cmu] [--json JSON] inp</code></td><td><code>python3 rigclaude.py retarget-check hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py retarget-check hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>posfix</code></td><td>Phát hiện + sửa lỗi position: Hips lệch đơn vị ×100, lật ngược, chìm đất; --apply chia 100 translation Hips</td><td><code>posfix [--apply OUT] [--json JSON] inp</code></td><td><code>python3 rigclaude.py posfix hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py posfix hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>export-report</code></td><td>Xuất báo cáo tổng hợp nhiều file: tóm tắt file + điểm test + bảng so sánh (JSON + HTML)</td><td><code>export-report [--json JSON] [--html HTML] files [files ...]</code></td><td><code>python3 rigclaude.py export-report a.glb b.glb --json report.json --html report.html</code><br><button class="copy" data-copy="python3 rigclaude.py export-report a.glb b.glb --json report.json --html report.html">Copy</button></td></tr><tr><td><code>compare-rig</code></td><td>So 2 rig: xương thêm/bớt, chiều cao, tư thế nghỉ từng khớp (mm), tập clip</td><td><code>compare-rig [--json JSON] a b</code></td><td><code>python3 rigclaude.py compare-rig hoathuong2_rigged_15clips.glb hoathuong2_rigged_12clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py compare-rig hoathuong2_rigged_15clips.glb hoathuong2_rigged_12clips.glb">Copy</button></td></tr><tr><td><code>weight-map</code></td><td>Bản đồ weight theo vùng cơ thể: đỉnh chiếm ưu thế từng vùng, đỉnh 0 weight, đỉnh &gt;4 ảnh hưởng</td><td><code>weight-map [--json JSON] inp</code></td><td><code>python3 rigclaude.py weight-map hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py weight-map hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>fix-report</code></td><td>Đề xuất sửa theo mức độ ưu tiên P0/P1/P2 (chạy rigclaude_test, gom chẩn đoán theo ưu tiên)</td><td><code>fix-report [--json JSON] inp</code></td><td><code>python3 rigclaude.py fix-report hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py fix-report hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>loopfix</code></td><td>Đo + sửa loop discontinuity: nối frame cuối về tư thế đầu clip; --apply ghi file đã nối</td><td><code>loopfix [--apply OUT] [--frames N] [--json JSON] inp</code></td><td><code>python3 rigclaude.py loopfix hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py loopfix hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>keyframes</code></td><td>Thống kê keyframe từng clip: mật độ key/giây, key thừa, timestamp trùng</td><td><code>keyframes [--json JSON] inp</code></td><td><code>python3 rigclaude.py keyframes hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py keyframes hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>rootmotion</code></td><td>Đo root motion từng clip: Hips đi, dịch ròng, trôi, tốc độ max, bob dọc, tiến dọc</td><td><code>rootmotion [--json JSON] inp</code></td><td><code>python3 rigclaude.py rootmotion hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py rootmotion hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>armpen</code></td><td>Đo tay xuyên thân từng clip × từng bên: mật độ đỉnh thân quanh cổ tay (/1000), tỉ lệ frame xuyên, cẳng tay min, xoay hông (vòng 4 — ToanPhongCuoc L 33,5 / R 32,0 FAIL, yaw 368°)</td><td><code>armpen [--json JSON] inp</code></td><td><code>python3 rigclaude.py armpen hoathuong2_rigged_4clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py armpen hoathuong2_rigged_4clips.glb">Copy</button></td></tr><tr><td><code>legasym</code></td><td>So sánh chi tiết chân trái vs phải: gối/cổ chân/nhấc/trượt từng clip + weight skin + dài xương lúc nghỉ (vòng 4 — ToanPhongCuoc gối L 124,1° vs R 92,8°, trượt L 0,586 m vs R 0,015 m, đỉnh chân L 2.288 vs R 870)</td><td><code>legasym [--json JSON] inp</code></td><td><code>python3 rigclaude.py legasym hoathuong2_rigged_4clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py legasym hoathuong2_rigged_4clips.glb">Copy</button></td></tr><tr><td><code>meshcheck</code></td><td>Kiểm mesh chi tiết: đỉnh trùng/mặt trùng/non-manifold/lỗ hở/winding/tự cắt/UV/aspect/texel (vòng 5 — HT2 15 clip: 2 FAIL/4 WARN/15 PASS; ThanDieu: 10 FAIL/3 WARN/8 PASS)</td><td><code>meshcheck [--json JSON] [--no-selfx] inp</code></td><td><code>python3 rigclaude.py meshcheck hoathuong2_rigged_15clips.glb</code><br><button class="copy" data-copy="python3 rigclaude.py meshcheck hoathuong2_rigged_15clips.glb">Copy</button></td></tr><tr><td><code>meshfix</code></td><td>Sửa mesh trên BẢN SAO (không ghi đè gốc): hàn đỉnh trùng, xóa mặt suy biến/trùng, tính lại normal (vòng 5 — HT2: 14.948→7.180 verts, 1.003→1 đảo, 2.885.900→2.481.316 B)</td><td><code>meshfix [--json JSON] inp out</code></td><td><code>python3 rigclaude.py meshfix hoathuong2_rigged_15clips.glb hoathuong2_rigged_15clips_meshfix.glb</code><br><button class="copy" data-copy="python3 rigclaude.py meshfix hoathuong2_rigged_15clips.glb hoathuong2_rigged_15clips_meshfix.glb">Copy</button></td></tr><tr><td><code>mesh-report</code></td><td>Báo cáo mesh tổng hợp nhiều file: bảng so sánh + JSON (vòng 5 — 6 file: HT2 15/4 clip, boss1 v4_fixed/12_sgyz, LHS, ThanDieu)</td><td><code>mesh-report [--json JSON] files...</code></td><td><code>python3 rigclaude.py mesh-report hoathuong2_rigged_15clips.glb boss1_rigged_v4_fixed.glb --json meshreport.json</code><br><button class="copy" data-copy="python3 rigclaude.py mesh-report hoathuong2_rigged_15clips.glb boss1_rigged_v4_fixed.glb --json meshreport.json">Copy</button></td></tr>
 <tr><td><code>motion</code></td><td>Đo chuyển động/tư thế/tải trọng + hoạt ảnh mở rộng (nhóm N/O/J/B — vòng 6)</td><td><code>motion [--json JSON] inp</code></td><td><code>python3 rigclaude.py motion boss1_rigged_v4_fixed.glb --json motion.json</code><br><button class="copy" data-copy="python3 rigclaude.py motion boss1_rigged_v4_fixed.glb --json motion.json">Copy</button></td></tr>
@@ -246,7 +264,10 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
     <button class="primary" id="btnRunAllX">▶ Chạy tất cả ca test</button>
     <button id="btnExportDiagJson">Xuất báo cáo chẩn đoán đầy đủ (.json)</button>
     <button id="btnExportDiagHtml">Xuất báo cáo chẩn đoán đầy đủ (.html)</button>
+    <button id="btnDownloadFixedApg">⬇ Tải GLB đã sửa</button>
+    <button id="btnExportFbxApg">Xuất FBX…</button>
   </p>
+  <p class="why" id="apgExportMsg">Chưa có file đã sửa — bấm "Chạy fix trong trình duyệt" ở mục 05, hoặc chạy lệnh fix trên máy rồi nạp file đã sửa vào mục 02.</p>
   <p class="why">Nút "Chạy tất cả ca test" chạy đủ 39 nhóm Auto Test Pro (mục 03) — trong trình duyệt luôn chạy đủ bộ test, không bỏ ca nào. Bật/tắt từng ca bên dưới chỉ lọc danh sách hiển thị và file báo cáo xuất ra, không thay đổi lần chạy.</p>
   <h3>Danh sách ca test tự sinh (nhóm X — đọc từ report JSON)</h3>
   <p><label class="why">Lọc trạng thái <select id="apgXFilter"><option value="">Tất cả</option><option>FAIL</option><option>WARN</option><option>PASS</option><option>INFO</option></select></label>
@@ -261,6 +282,8 @@ img.shot{width:100%;max-width:520px;border-radius:8px;background:#fff}
   <h3>Lịch sử chẩn đoán (lưu trên máy bạn — localStorage)</h3>
   <p><button id="btnClearDiagHistory">Xóa lịch sử chẩn đoán</button></p>
   <div id="apgDiagHistory"><p class="why">Chưa có lịch sử chẩn đoán nào.</p></div>
+  <h3>File đã xuất (GLB đã sửa / lệnh FBX)</h3>
+  <div id="apgExportList"><p class="why">Chưa xuất file nào — sau khi có file đã sửa, bấm "Tải GLB đã sửa" hoặc "Xuất FBX" ở mục 05 / mục 08.</p></div>
 </section>
 
 <!-- 09 -->
@@ -304,6 +327,7 @@ rồi sửa các lỗi FAIL bằng rigclaude.py fix và tối ưu dung lượng 
     <li><b>Test tự động không thay được mắt người</b> xem khớp tay/chân (bài học v8/v9 UniRig: đo số đạt mà mắt vẫn thấy biến dạng). Luôn xem lại ảnh/clip sau khi sửa.</li>
     <li><b>6 FAIL còn lại trên boss1 v4 không sửa được bằng script:</b> giãn/lật bề mặt ở Crouch, Sit, Death (13,69% / 5,39% ở Death) và Run do khớp xoay quá đà trên thân to bè — cần xương phụ (twist/corrective), blend shape, hoặc giảm biên độ khớp; cổ chân Kick xoay 99° (giới hạn 60°). Chạy <code>fix</code> trên v4 chỉ cải thiện biên: 89 → 90.</li>
     <li><b>Xuất FBX KHÔNG chạy được trong Pyodide</b> (cần Blender thật) — dùng cách 2 (mục 10).</li>
+    <li><b>Chạy fix trong trình duyệt (mục 05)</b> chạy trên luồng chính nên không hủy được giữa bước; chậm ~5× CPython (đo trên boss1 v4: fix_weights 4,7 s — file nhiều clip sẽ lâu hơn nhiều, cứ để trang chạy, đừng đóng tab). FBX vẫn cần Blender thật hoặc gửi cho Muse (mục 10).</li>
     <li><b>Giới hạn dung lượng GLB chưa đo được:</b> chỉ biết file v4 3,4 MB chạy được trong trình duyệt; file to hơn chưa thử.</li>
     <li><b>Pyodide CDN chưa kiểm trên điện thoại thật</b> (mạng trình duyệt trong máy kiểm thử bị chặn; đã kiểm bằng bundle Pyodide local, kết quả khớp 100% CPython: 89/100, 6 FAIL, 25 WARN).</li>
     <li>Chạy trong trình duyệt chậm ~5× CPython (v4: analyze 43 s, full suite 5 nhóm ~5,3 phút, optimize 4,3 s, fix_weights 4,7 s). CPython: Hòa Thượng 2 (15 clip) ~82 s cho đủ 21 nhóm (fps 15, không ảnh; đo thật trên file 15 clip — vòng 5: 81,6 s; 25 nhóm đợt 2 chưa đo lại); trình duyệt chậm ~5×.</li>
@@ -315,6 +339,12 @@ rồi sửa các lỗi FAIL bằng rigclaude.py fix và tối ưu dung lượng 
 </section>
 </main>
 </div>
+
+<div class="modalOverlay" id="fbxModal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="fbxModalTitle">
+  <h3 id="fbxModalTitle" style="margin-top:0">Xuất FBX từ file GLB đã sửa</h3>
+  <div id="fbxModalBody"></div>
+  <p style="margin-top:14px"><button id="btnFbxClose">Đóng</button></p>
+</div></div>
 
 <script>
 'use strict';
@@ -772,7 +802,7 @@ function finishRun(rep, note, source){
   renderDiagnosis(rep);
   $('btnFixAll').disabled = false;
   renderCompare();
-  saveHistory({time: lastRun.time.toISOString(), file: rep.file, score: rep.score, score_new: rep.score_new, pass: s.p, warn: s.w, fail: s.f, n: rep.items.length, source});
+  saveHistory({time: lastRun.time.toISOString(), file: rep.file, score: rep.score, score_new: rep.score_new, pass: s.p, warn: s.w, fail: s.f, n: rep.items.length, source, exports: []});
   renderHistory();
   saveDiagHistory(rep);
   renderApg();
@@ -896,6 +926,154 @@ function renderCompare(){
   </table><p class="why">So sánh 2 lần test gần nhất. Muốn xem toàn bộ lịch sử: mục 07.</p>`;
 }
 
+
+/* ---- Fix trong trinh duyet + xuat GLB / FBX (muc 05 + 08) ----
+   Chuoi fix dung nhu lenh `fix` tren may (scripts/rigclaude.py, cmd_fix):
+   G = GLB(inp) -> fix_weights(G, mode='rebuild', smooth=6, power=4.0,
+   locks=[], exclude=('root','armature','*_end','*ik*')) -> fix_structure(G)
+   -> fix_animation(G, plant=True, ground=True, hinge=True)
+   -> G.save(out, 'rigclaude fix'). KHONG symmetrize (mac dinh CLI tat),
+   KHONG weights-only (fix_structure + fix_animation deu chay).
+   FBX KHONG chay duoc trong Pyodide — chi sinh lenh fbx dung ten file
+   GLB da sua dang giu trong bo nho; chay lenh tren may (Blender that)
+   hoac gui file cho Muse (muc 10). */
+let fixedBytes = null, fixedName = '';
+let fixRunning = false;
+const EXPORT_LOG_KEY = 'rigpython_exports_v1';
+function loadExportLog(){ try{ return JSON.parse(localStorage.getItem(EXPORT_LOG_KEY) || '[]'); }catch(e){ return []; } }
+let exportLog = loadExportLog();
+function fbxCmdFor(){
+  return 'python3 rigclaude.py fbx ' + fixedName + ' ' + baseOf(fixedName) + '.fbx';
+}
+function downloadBytes(name, buf){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf], {type: 'model/gltf-binary'}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function updateFixExportUI(){
+  const st = $('fixExportState');
+  if(st) st.textContent = fixedBytes
+    ? 'Đã có file đã sửa: ' + fixedName + ' (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB) — các nút xuất dùng đúng file này (bản mới nhất).'
+    : 'Chưa có file đã sửa — bấm "Chạy fix trong trình duyệt" hoặc chạy lệnh fix trên máy rồi nạp file đã sửa vào mục 02.';
+  const fn = $('fixFbxName');
+  if(fn) fn.textContent = fixedBytes ? baseOf(fixedName) + '.fbx' : '—';
+  const apg = $('apgExportMsg');
+  if(apg) apg.textContent = fixedBytes
+    ? 'File đã sửa hiện tại: ' + fixedName + ' (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB) — nút xuất dùng đúng file này.'
+    : 'Chưa có file đã sửa — bấm "Chạy fix trong trình duyệt" ở mục 05, hoặc chạy lệnh fix trên máy rồi nạp file đã sửa vào mục 02.';
+}
+function showNoFixedGuide(){
+  $('fixResult').innerHTML = '<div class="note warn">Chưa có file đã sửa — bấm "Chạy fix trong trình duyệt" (mục 05) để sửa thật ngay trong trình duyệt, hoặc chạy lệnh <code>fix</code> trên máy rồi nạp file đã sửa vào mục 02.</div>';
+  const apg = $('apgExportMsg');
+  if(apg) apg.textContent = 'Chưa có file đã sửa — bấm "Chạy fix trong trình duyệt" ở mục 05, hoặc chạy lệnh fix trên máy rồi nạp file đã sửa vào mục 02.';
+  document.getElementById('fixloop').scrollIntoView();
+}
+function recordExport(format, fbxCmd){
+  if(!fixedBytes) return;
+  const entry = {file: fixedName, format, size: fixedBytes.byteLength,
+    score: lastRun ? (lastRun.rep.score_new != null ? lastRun.rep.score_new : lastRun.rep.score) : null,
+    fbxCmd: fbxCmd || fbxCmdFor(), date: new Date().toISOString()};
+  exportLog.unshift(entry);
+  try{ localStorage.setItem(EXPORT_LOG_KEY, JSON.stringify(exportLog.slice(0, 50))); }catch(e){}
+  appendExportToLatestHistory(entry);
+  renderExportList();
+}
+function appendExportToLatestHistory(entry){
+  const h = loadHistory();
+  if(!h.length) return;
+  h[0].exports = (h[0].exports || []).concat([entry]);
+  try{ localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 30))); }catch(e){}
+  renderHistory();
+}
+function renderExportList(){
+  const el = $('apgExportList'); if(!el) return;
+  el.innerHTML = exportLog.length
+    ? '<table><tr><th>Ngày giờ</th><th>File</th><th>Định dạng</th><th class="num">Kích thước</th><th class="num">Điểm mới lúc xuất</th><th>Lệnh FBX</th></tr>' +
+      exportLog.map(e=>`<tr><td>${esc(new Date(e.date).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td>${esc(e.format)}</td><td class="num">${(e.size/1048576).toFixed(2)} MB</td><td class="num">${e.score != null ? e.score : '—'}</td><td><code>${esc(e.fbxCmd || '')}</code></td></tr>`).join('') + '</table>'
+    : '<p class="why">Chưa xuất file nào — sau khi có file đã sửa, bấm "Tải GLB đã sửa" hoặc "Xuất FBX" ở mục 05 / mục 08.</p>';
+}
+function downloadFixedGlb(){
+  if(!fixedBytes){ showNoFixedGuide(); return false; }
+  downloadBytes(fixedName, fixedBytes);
+  recordExport('GLB', fbxCmdFor());
+  return true;
+}
+async function runFixInBrowser(){
+  if(fixRunning) return;
+  if(!glbBytes){ $('fixResult').innerHTML = '<div class="note warn">Chưa có file GLB — nạp file ở mục 02 đã.</div>'; return; }
+  if(!pyReady){ $('fixResult').innerHTML = '<div class="note warn">Pyodide chưa sẵn sàng — đợi mục 01 nạp xong (Pyodide + 5 file .py) rồi bấm lại.</div>'; return; }
+  fixRunning = true; $('btnFixInBrowser').disabled = true;
+  const t0 = Date.now();
+  const timer = setInterval(()=>{ const el = $('fixElapsed'); if(el) el.textContent = 'Thời gian đã trôi: ' + fmtElapsed(Date.now()-t0) + '.'; }, 500);
+  const step = async (pct, text)=>{ $('fixProgBar').style.width = pct + '%'; $('fixProgText').textContent = text; await new Promise(r=>setTimeout(r, 30)); };
+  try{
+    await step(5, 'Đang ghi file GLB vào FS Pyodide (/input.glb)…');
+    pyodide.FS.writeFile('/input.glb', new Uint8Array(glbBytes));
+    await step(15, 'Đã ghi /input.glb (' + (glbSize/1048576).toFixed(2) + ' MB). Đang chạy fix_weights (rebuild, smooth 6, power 4.0)…');
+    await pyodide.runPythonAsync("import rigclaude as _rc\n_fxG = _rc.GLB('/input.glb')\n_rc.fix_weights(_fxG, mode='rebuild', smooth=6, power=4.0, locks=[], exclude=('root', 'armature', '*_end', '*ik*'))");
+    await step(40, 'Xong fix_weights. Đang chạy fix_structure…');
+    await pyodide.runPythonAsync("_rc.fix_structure(_fxG)");
+    await step(55, 'Xong fix_structure. Đang chạy fix_animation (plant + ground + hinge)…');
+    await pyodide.runPythonAsync("_rc.fix_animation(_fxG, plant=True, ground=True, hinge=True)");
+    await step(75, 'Xong fix_animation. Đang lưu /output_fixed.glb…');
+    await pyodide.runPythonAsync("_fxG.save('/output_fixed.glb', 'rigclaude fix')");
+    await step(90, 'Đã lưu. Đang đọc lại và kiểm tra file…');
+    const out = pyodide.FS.readFile('/output_fixed.glb');
+    if(!out || out.length === 0) throw new Error('File ra rỗng (0 byte) — fix không ghi được /output_fixed.glb.');
+    if(!(out[0]===0x67 && out[1]===0x6C && out[2]===0x54 && out[3]===0x46)) throw new Error('File ra không phải GLB (magic đầu file không phải "glTF") — fix ghi file hỏng.');
+    fixedBytes = new Uint8Array(out).buffer;
+    fixedName = baseOf(glbName) + '_fixed.glb';
+    await step(100, 'Xong — đã kiểm tra: ' + fixedName + ' (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB), magic glTF hợp lệ.');
+    $('fixResult').innerHTML = '<div class="note"><b>Đã sửa xong trong trình duyệt:</b> <code>' + esc(fixedName) + '</code> (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB, gốc ' + (glbSize/1048576).toFixed(2) + ' MB) — tổng thời gian ' + fmtElapsed(Date.now()-t0) + '. Chuỗi fix đúng như lệnh <code>fix</code> trên máy: fix_weights rebuild/smooth 6/power 4.0 → fix_structure → fix_animation (plant+ground+hinge), không symmetrize. Bấm "Tải GLB đã sửa" để tải về, "Xuất FBX" để lấy lệnh FBX, hoặc "Nạp file đã sửa vào mục 02 và chạy test lại" để so sánh điểm trước/sau.</div>';
+    updateFixExportUI();
+  }catch(e){
+    $('fixProgText').textContent = 'LỖI: ' + (e && e.message ? e.message : e);
+    $('fixResult').innerHTML = '<div class="note warn"><b>Fix lỗi — không tạo file giả.</b> ' + esc(e && e.message ? e.message : String(e)) + (fixedBytes ? ' File đã sửa trước đó (<code>' + esc(fixedName) + '</code>) vẫn giữ nguyên, nút xuất vẫn dùng file đó.' : ' Chưa có file đã sửa nào.') + '</div>';
+  }finally{
+    clearInterval(timer);
+    const el = $('fixElapsed'); if(el) el.textContent = 'Tổng thời gian: ' + fmtElapsed(Date.now()-t0) + '.';
+    fixRunning = false; $('btnFixInBrowser').disabled = false;
+  }
+}
+function retestFixed(){
+  if(!fixedBytes){ showNoFixedGuide(); return; }
+  setGlb(fixedBytes, fixedName);
+  updateFixExportUI();
+  document.getElementById('test').scrollIntoView();
+  runAutoTest();
+}
+function openFbxModal(){
+  const body = $('fbxModalBody');
+  if(!fixedBytes){
+    body.innerHTML = '<div class="note warn">Chưa có file đã sửa — bấm "Chạy fix trong trình duyệt" (mục 05) để sửa thật ngay trong trình duyệt, hoặc chạy lệnh <code>fix</code> trên máy rồi nạp file đã sửa vào mục 02.</div>'
+      + '<p><button id="btnFbxGotoFix" class="primary">Tới mục 05 — Chạy fix trong trình duyệt</button></p>'
+      + '<p class="why">Xuất FBX không chạy được trong trình duyệt (cần Blender thật) — xem mục 10 <a href="#muse">Gửi file cho Muse chạy hộ</a>.</p>';
+    $('fbxModal').classList.add('open');
+    $('btnFbxGotoFix').addEventListener('click', ()=>{ closeFbxModal(); document.getElementById('fixloop').scrollIntoView(); });
+    return;
+  }
+  const cmd = fbxCmdFor();
+  body.innerHTML = '<p>File GLB đã sửa đang giữ trong bộ nhớ: <code>' + esc(fixedName) + '</code> (' + (fixedBytes.byteLength/1048576).toFixed(2) + ' MB).</p>'
+    + '<pre id="fbxCmdText">' + esc(cmd) + '</pre>'
+    + '<p><button class="copy" id="btnCopyFbxCmd" data-copy-target="fbxCmdText">Copy lệnh</button> <button id="btnFbxDownloadGlb">⬇ Tải GLB đã sửa</button></p>'
+    + '<p class="why">Chỉ thêm <code>--blender "C:\\Program Files\\Blender Foundation\\Blender 5.1\\blender.exe"</code> khi Blender không có trong PATH — nếu Blender đã ở PATH thì chạy đúng lệnh trên là đủ. Bấm "Copy lệnh" để ghi lần xuất này vào nhật ký (mục 07 / mục 08).</p>'
+    + '<div class="note warn"><b>Đây là đường duy nhất cho file FBX nhập được thật:</b> xuất FBX KHÔNG chạy được trong trình duyệt (cần Blender thật). Chạy lệnh trên trên máy của bạn, hoặc <a href="#muse" id="fbxMuseLink">gửi file GLB đã sửa cho Muse chạy hộ (mục 10)</a>.</div>';
+  $('fbxModal').classList.add('open');
+  $('btnCopyFbxCmd').addEventListener('click', ()=>recordExport('FBX-lệnh', cmd));
+  $('btnFbxDownloadGlb').addEventListener('click', downloadFixedGlb);
+  const ml = $('fbxMuseLink'); if(ml) ml.addEventListener('click', closeFbxModal);
+}
+function closeFbxModal(){ $('fbxModal').classList.remove('open'); }
+$('btnFixInBrowser').addEventListener('click', runFixInBrowser);
+$('btnDownloadFixed').addEventListener('click', downloadFixedGlb);
+$('btnExportFbx05').addEventListener('click', openFbxModal);
+$('btnRetestFixed').addEventListener('click', retestFixed);
+$('btnDownloadFixedApg').addEventListener('click', downloadFixedGlb);
+$('btnExportFbxApg').addEventListener('click', openFbxModal);
+$('btnFbxClose').addEventListener('click', closeFbxModal);
+$('fbxModal').addEventListener('click', e=>{ if(e.target === $('fbxModal')) closeFbxModal(); });
+
 /* ---- Doc report JSON ---- */
 $('jsonInput').addEventListener('change', async e=>{
   const f = e.target.files[0]; if(!f) return;
@@ -936,8 +1114,8 @@ function saveHistory(entry){
 function renderHistory(){
   const h = loadHistory();
   $('historyTable').innerHTML = h.length
-    ? '<table><tr><th>Ngày giờ</th><th>File</th><th class="num">Điểm cũ</th><th class="num">Điểm mới</th><th class="num">PASS</th><th class="num">WARN</th><th class="num">FAIL</th><th>Nguồn</th></tr>' +
-      h.map(e=>`<tr><td>${esc(new Date(e.time).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td class="num">${e.score}</td><td class="num">${e.score_new != null ? e.score_new : '—'}</td><td class="num good">${e.pass}</td><td class="num warn">${e.warn}</td><td class="num ${e.fail?'bad':''}">${e.fail}</td><td class="why">${esc(e.source||'')}</td></tr>`).join('') + '</table>'
+    ? '<table><tr><th>Ngày giờ</th><th>File</th><th class="num">Điểm cũ</th><th class="num">Điểm mới</th><th class="num">PASS</th><th class="num">WARN</th><th class="num">FAIL</th><th>Đã xuất</th><th>Nguồn</th></tr>' +
+      h.map(e=>`<tr><td>${esc(new Date(e.time).toLocaleString('vi-VN'))}</td><td>${esc(e.file)}</td><td class="num">${e.score}</td><td class="num">${e.score_new != null ? e.score_new : '—'}</td><td class="num good">${e.pass}</td><td class="num warn">${e.warn}</td><td class="num ${e.fail?'bad':''}">${e.fail}</td><td>${(e.exports && e.exports.length) ? esc(e.exports.map(x=>x.format).join(', ')) : '—'}</td><td class="why">${esc(e.source||'')}</td></tr>`).join('') + '</table>'
     : '<p class="why">Chưa có lịch sử test nào.</p>';
 }
 $('btnClearHistory').addEventListener('click', ()=>{
@@ -1040,7 +1218,7 @@ function apgSetEnabled(id, on){
 }
 function apgRep(){ return lastRun ? lastRun.rep : (window._jsonReps ? window._jsonReps[0] : null); }
 function renderApg(){
-  renderApgCases(); renderApgRules(); renderDiagHistory();
+  renderApgCases(); renderApgRules(); renderDiagHistory(); renderExportList();
 }
 function renderApgCases(){
   const el = $('apgCases'); if(!el) return;
@@ -1103,6 +1281,7 @@ function exportDiag(kind){
   if(kind === 'json'){
     downloadFile(base + '_diagnosis.json', JSON.stringify({file: rep.file, score: rep.score, score_new: rep.score_new,
       group_scores: rep.group_scores, diagnosis_rules: rep.diagnosis_rules, diagnosis_coverage: rep.diagnosis_coverage,
+      exports: exportLog,
       rules: DIAG_RULES_ALL, items}, null, 2), 'application/json');
   } else {
     const bad = items.filter(i=>i.status==='FAIL'||i.status==='WARN');
@@ -1131,7 +1310,7 @@ const _btnClearDiag = $('btnClearDiagHistory'); if(_btnClearDiag) _btnClearDiag.
 renderApgRules(); renderDiagHistory();
 
 /* ---- Khoi dong ---- */
-renderPySteps(); renderPyFiles(); renderGroupSteps({}); renderHistory();
+renderPySteps(); renderPyFiles(); renderGroupSteps({}); renderHistory(); updateFixExportUI(); renderExportList();
 initPyodide();
 </script>
 </body>

@@ -175,6 +175,42 @@ Lặp lại vòng test → sửa → test lại cho đến khi hết FAIL sửa 
 Lịch sử các lần test lưu trong `RigPython.html` (mục 07, localStorage)
 để thấy lỗi giảm dần.
 
+## 6b. Xuất file đã sửa — GLB / FBX (trong trình duyệt, xuyên suốt quá trình)
+
+Luồng test → sửa → test lại → xuất khép kín trong trình duyệt, không cần
+chạy lệnh tay:
+
+**`RigPython.html` — sửa bằng Python thật (Pyodide):**
+- Mục 05: nút **"Chạy fix trong trình duyệt (Pyodide)"** chạy đúng chuỗi của
+  lệnh `fix` (§5): `fix_weights` (rebuild, smooth 6, power 4.0) →
+  `fix_structure` → `fix_animation` (plant + ground + hinge), lưu
+  `<tên>_fixed.glb`, kiểm magic `glTF` + size > 0 mới nhận. Chậm ~5× CPython
+  (fix_weights trên boss1 v4: 4,7 s; `fix_animation` nhiều clip lâu hơn nhiều),
+  không hủy được giữa bước — để trang chạy, không đóng tab.
+- Nút **"Tải GLB đã sửa"** (mục 05 + mục 08 APG) tải đúng file `<tên>_fixed.glb`
+  vừa sửa; nút **"Nạp file đã sửa vào mục 02 và chạy test lại"** nạp lại file
+  đã sửa rồi chạy Auto Test Pro — bảng so sánh trước/sau (mục 05) hiện điểm
+  trước → sau.
+- Nút **"Xuất FBX"** (mục 05 + mục 08): mở modal hiện câu lệnh chính xác
+  `python3 rigclaude.py fbx <tên>_fixed.glb <tên>.fbx` + nút Copy + nút tải
+  GLB đã sửa + hướng dẫn gửi cho Muse chạy hộ (mục 10). **FBX không chạy
+  được trong trình duyệt** — cần Blender thật trên máy hoặc gửi GLB đã sửa
+  cho Muse (xem `docs/FBX-EXPORT.md`).
+
+**`phân tích.html` — sửa trong trình duyệt (GLTFExporter):**
+- Nút **"Xuất GLB đã sửa" / "Xuất FBX"** ở 3 chỗ dùng chung một trạng thái
+  (mục 06 sửa lỗi, panel Auto Gen AI mục 03b, mục 07 báo cáo): file GLB xuất
+  ra là `<tên>_fixed_pt.glb` (hậu tố `_pt` = xuất qua GLTFExporter trong
+  trình duyệt — khác `_fixed.glb` của `rigclaude.py fix`, đừng nhầm 2 loại
+  file). Modal FBX giống bên `RigPython.html`. **FBX ASCII nhanh trong trình
+  duyệt đã BỎ** (writer trong `studio.html` chưa từng kiểm nhập bằng
+  Blender/Mixamo thật — chỉ kiểm cấu trúc) — xem `docs/PHAN-TICH.md` §06(c).
+
+**Nhật ký xuất (cả 2 trang):** mỗi lần xuất ghi {tên file, định dạng
+(`GLB` / `FBX-lệnh`), kích thước, điểm lúc xuất, lệnh `fbx` đã dùng} — hiện
+trong báo cáo HTML/JSON (key `exports`) + cột "Đã xuất" ở bảng lịch sử.
+Nút xuất luôn dùng file đã sửa **mới nhất** (sau lần sửa/kiểm lại cuối cùng).
+
 ### Giới hạn phải nhớ
 
 - **Test tự động không thay được mắt người** xem khớp tay/chân.

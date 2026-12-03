@@ -134,6 +134,10 @@ cáo JSON/HTML.
 > **Rule-based theo số đo, chạy hoàn toàn trong trình duyệt, KHÔNG gọi API AI,
 > KHÔNG cần key.** Các ca Auto Gen bao phủ 3 chủ đề mới: chuyển động (nhóm h/N),
 > tư thế (nhóm i/O), tải trọng (nhóm j/J) + hoạt ảnh mở rộng (nhóm k/B).
+>
+> Nút **"Xuất GLB đã sửa" / "Xuất FBX"** cũng có trong panel này (cùng trạng
+> thái file đã sửa với mục 06 và 07 — xem §06(c)): sửa lỗi theo gợi ý của ca
+> Auto Gen xong thì xuất ngay tại đây, không cần cuộn về mục 06.
 
 ## 04 — Chụp ảnh frame
 
@@ -170,6 +174,44 @@ phải xuất lại từ Blender.
 Sau sửa: **tải GLB đã sửa** (`GLTFExporter` r128, binary) + **đo lại điểm
 trước/sau** — trang hiện bảng so sánh điểm JS trước → sau.
 
+### (c) Xuất file đã sửa — GLB / FBX (dùng chung một trạng thái)
+
+Nút xuất có ở **3 chỗ, dùng chung một trạng thái file đã sửa**
+(`state.fixedBlob` / `state.fixedName` / `state.fixedApplied` — bytes GLB mới
+nhất trong bộ nhớ, cập nhật sau mỗi lần sửa, kể cả sửa theo gợi ý Auto Gen AI):
+**(a)** mục 06 cạnh nút sửa, **(b)** panel Auto Gen AI mục 03b,
+**(c)** mục 07 cạnh các nút xuất báo cáo. Nút nào bấm cũng xuất đúng bản mới
+nhất (sau lần sửa/kiểm lại cuối cùng), không dùng bản cũ. Cạnh mỗi nút hiện
+tên file + kích thước + điểm JS trước → sau.
+
+- **Xuất GLB đã sửa** — tải file `<tên>_fixed_pt.glb` thật (xuất lại từ scene
+  bằng `GLTFExporter`, kiểm magic `glTF` + size > 0 trước khi báo thành công).
+  Chưa sửa lỗi nào thì nút hiện rõ "Chưa có file đã sửa — hãy sửa ít nhất 1 lỗi
+  trước (mục 06)"; bấm lúc này chỉ hiện hướng dẫn, KHÔNG tải file gốc gắn tên
+  `_fixed` gây hiểu lầm. Hậu tố `_fixed_pt` (khác `_fixed.glb` của
+  `rigclaude.py fix` / `RigPython.html` — xem dưới) để phân biệt file xuất qua
+  GLTFExporter trong trình duyệt với file sửa bằng Python thật.
+- **Xuất FBX** — mở modal với 2 phần:
+  - **(A) FBX chuẩn (khuyên dùng)** — đường duy nhất cho file FBX nhập được
+    thật: modal hiện câu lệnh chính xác
+    `python3 rigclaude.py fbx <tên GLB đã sửa> <tên>.fbx` (FBX 7400 qua
+    Blender 5.1.2, xem `docs/FBX-EXPORT.md`) + nút Copy lệnh + nút "Tải GLB đã
+    sửa" (gửi kèm) + hướng dẫn "Gửi file cho Muse chạy hộ"
+    (`RigPython.html` — mục 10). Ghi chú `--blender <đường dẫn Blender 5.1>`
+    chỉ cần khi Blender không ở PATH.
+  - **(B) FBX ASCII nhanh trong trình duyệt — ĐÃ BỎ, không làm nút này.**
+    Lý do ghi rõ bằng nhãn đỏ trong modal: trình duyệt không có writer FBX
+    thật; writer `v52BuildFBXAsciiFull` trong `studio.html` gắn chặt với cấu
+    trúc scene của studio, và bản thân nó chưa từng được kiểm nhập bằng
+    Blender/Mixamo thật — chỉ kiểm cấu trúc — nên không đưa vào đây làm nút
+    xuất. Không có nút FBX giả nào trong trang.
+- **Nhật ký xuất:** mỗi lần xuất ghi 1 mục {tên file, định dạng
+  (`GLB` / `FBX-lệnh`), kích thước, điểm lúc xuất, lệnh `fbx` đã dùng} vào
+  báo cáo HTML (mục "File đã xuất") + báo cáo JSON (key `exports`) + cột
+  "Đã xuất" trong lịch sử localStorage (mục 07). Nạp file mới thì trạng thái
+  xuất reset (file cũ không còn là "mới nhất"), nhưng lịch sử cũ vẫn giữ
+  trường `exports` của nó.
+
 ### (b) Sửa không được trong trình duyệt — sinh lệnh `rigclaude.py` thật
 
 Bấm nút "Sinh lệnh rigclaude.py" ở từng lỗi: trang sinh đúng lệnh kèm tên file
@@ -197,6 +239,8 @@ hoặc gửi file GLB cho Muse chạy hộ (xem `RigPython.html` — mục 10).
   (456 luật: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3, sinh bằng AST từ 5 file `scripts/rigclaude*.py`).
 - **Lịch sử**: lưu vào localStorage (tên file, ngày, điểm JS, điểm Python,
   số lỗi) — xem/xóa trong trang. Mở bằng `file://` có thể bị chặn localStorage.
+  Bảng lịch sử có thêm cột **"Đã xuất"** (tên file + số lần xuất — xem §06(c));
+  mục lịch sử cũ không có trường này hiện "—".
 
 ## Vòng 7 — Đối chiếu 3 bộ kiểm thử ngoài + optimize/FBX
 
