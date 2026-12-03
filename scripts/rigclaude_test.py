@@ -112,7 +112,8 @@ GROUP_WEIGHTS = {'S': 0.09, 'G': 0.09, 'R': 0.09, 'A': 0.10, 'P': 0.04, 'T': 0.0
                  'U': 0.06, 'Q': 0.04, 'K': 0.04, 'Y': 0.02, 'Z': 0.02, 'E': 0.02,
                  'N': 0.04, 'O': 0.04, 'J': 0.03, 'B': 0.03,
                  'S1': 0.01, 'G1': 0.01, 'U1': 0.01, 'R1': 0.01, 'A1': 0.01, 'C1': 0.01, 'P1': 0.01,
-                 'S2': 0.01, 'G2': 0.01, 'U2': 0.01, 'R2': 0.01, 'A2': 0.01, 'P2': 0.01, 'C2': 0.01}
+                 'S2': 0.01, 'G2': 0.01, 'U2': 0.01, 'R2': 0.01, 'A2': 0.01, 'P2': 0.01, 'C2': 0.01,
+                 'VR': 0.01, 'KF': 0.01, 'VH': 0.01}
 F_WEIGHT = 0.08
 LEGACY_GROUPS = 'SGRAP'
 # ALL_GROUPS là tuple (không phải chuỗi) vì nhóm mở rộng dùng mã 2 ký tự (S1, G2...);
@@ -120,7 +121,7 @@ LEGACY_GROUPS = 'SGRAP'
 ALL_GROUPS = ('S', 'G', 'R', 'A', 'P', 'T', 'H', 'F', 'X', 'L', 'W', 'D', 'M', 'V', 'C', 'U', 'Q', 'K',
               'Y', 'Z', 'E', 'N', 'O', 'J', 'B',
               'S1', 'G1', 'U1', 'R1', 'A1', 'C1', 'P1',
-              'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2')
+              'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2', 'VR', 'KF', 'VH')
 
 # Ngưỡng nhóm T (vết rách/khe hở) — đo bằng raycast 20 tia/vùng, xem check_tears().
 # T.seam_armpit: số tia xuyên khe nách (tư thế nghỉ, mỗi bên 20 tia). Vòng v2 đo: file gốc
@@ -207,7 +208,7 @@ class Report:
         return dict(file=os.path.basename(self.path), score=s, score_legacy=s, score_new=sn,
                     fails=f, warns=w, group_scores=self.group_scores(),
                     type=self.ctype, weights=GROUP_WEIGHTS, fbx_applies=self.fbx_applies,
-                    diagnosis_rules=len(DIAG_RULES) + len(BOSS_RULES) + len(DIAG_RULES_EXT) + len(DIAG_RULES_EXT2) + len(DIAG_RULES_EXT3),
+                    diagnosis_rules=len(DIAG_RULES) + len(BOSS_RULES) + len(DIAG_RULES_EXT) + len(DIAG_RULES_EXT2) + len(DIAG_RULES_EXT3) + len(DIAG_RULES_EXT4) + len(DIAG_RULES_EXT5) + len(DIAG_RULES_EXT6),
                     diagnosis_coverage=f'{diag}/{len(bad)}' if bad else '0/0',
                     meta=self.meta, items=self.items, clips=self.clips)
 
@@ -240,6 +241,39 @@ try:
 except Exception:
     _ext3 = None
     _EXT3_OK = False
+# --- Bo test mo rong ext4 (dot 1a, 2026-12-03): animationsight + VRM validator +
+# assimp + trimesh — 96 luat, nhom moi 'VR' cho VRM ('V' da la Interpolation/giat).
+try:
+    from rigclaude_test_ext4 import DIAG_RULES_EXT4, check_ext4 as _check_ext4
+    _EXT4_OK = True
+except Exception:
+    DIAG_RULES_EXT4 = []
+    _check_ext4 = None
+    _EXT4_OK = False
+# --- Bo test mo rong ext5 (dot 1b, 2026-12-03): cgltf + 3d-animator +
+# glTF-Transform + meshoptimizer + VRM humanoid/UniVRM — 71 luat, nhom moi 'KF'
+# (face/lip-sync; 'K' da la Retarget readiness) va 'VH' (VRM humanoid; 'V' da la
+# Interpolation, 'VR' da la VRM validator cua ext4).
+try:
+    from rigclaude_test_ext5 import DIAG_RULES_EXT5, check_ext5 as _check_ext5
+    _EXT5_OK = True
+except Exception:
+    DIAG_RULES_EXT5 = []
+    _check_ext5 = None
+    _EXT5_OK = False
+
+
+# --- Bo test mo rong ext6 (dot 2, 2026-12-03): BAS-01..38 (EL4CTEO/blender-skills,
+# MIT) — 35 luat moi (BO 3 trung: BAS-03=E.winding, BAS-11=E.uv_out,
+# BAS-12=E.uv_zero; VRAM gop chung vao GEN_GT_* o ext5). Nhom KF14..KF18 (morph
+# tinh) dung chung nhom KF cua ext5; cac nhom khac dung nhom goc G/U1/S/R/Y/A/C/P.
+try:
+    from rigclaude_test_ext6 import DIAG_RULES_EXT6, check_ext6 as _check_ext6
+    _EXT6_OK = True
+except Exception:
+    DIAG_RULES_EXT6 = []
+    _check_ext6 = None
+    _EXT6_OK = False
 
 
 # ----------------------------------------------------------------------------
@@ -1161,7 +1195,7 @@ def diagnose(cid, group, status, value, detail, clip, ctype, fname='boss.glb'):
             return dict(rule=b['rule'], cause=b['cause'], fix=b['fix'].format(f=fname),
                         priority=b['priority'], cond=b['cond'])
     best = None
-    for r in DIAG_RULES + DIAG_RULES_EXT + DIAG_RULES_EXT2 + DIAG_RULES_EXT3:
+    for r in DIAG_RULES + DIAG_RULES_EXT + DIAG_RULES_EXT2 + DIAG_RULES_EXT3 + DIAG_RULES_EXT4 + DIAG_RULES_EXT5 + DIAG_RULES_EXT6:
         if cid.startswith(r['prefix']) and (best is None or len(r['prefix']) > len(best['prefix'])):
             best = r
     if not best: return None
@@ -1197,7 +1231,7 @@ KNOWN_EXT = {'KHR_mesh_quantization', 'KHR_materials_specular', 'KHR_materials_i
 # tool versions, build timestamp): đó là kiểm hệ thống contract riêng của họ,
 # không phải kiểm file GLB.
 # ----------------------------------------------------------------------------
-_AXIS_PLATFORM_MIN = {'unity': 15, 'unreal': 15, 'godot': 15, 'roblox': 6}
+_AXIS_PLATFORM_MIN = {'unity': 15, 'unreal': 15, 'godot': 17, 'roblox': 6}
 _AXIS_REQUIRED_20 = frozenset({
     'Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
     'LeftShoulder', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand',
@@ -6010,6 +6044,30 @@ def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None, prof
     else:
         R.add('X.ext3', 'X', 'Bộ test mở rộng ext3 (file thật)', 'INFO', 'không có file',
               'Thiếu scripts/rigclaude_test_ext3.py — 18 luật ext3 không chạy')
+    if _EXT4_OK and _check_ext4 is not None:
+        try:
+            _check_ext4(glb, sm, rig, R, roles, seg, dom)
+        except Exception as e:
+            R.add('X.ext4', 'X', 'Bộ test mở rộng ext4 (đợt 1a)', 'INFO', 'lỗi khi chạy', str(e)[:200])
+    else:
+        R.add('X.ext4', 'X', 'Bộ test mở rộng ext4 (đợt 1a)', 'INFO', 'không có file',
+              'Thiếu scripts/rigclaude_test_ext4.py — 96 luật đợt 1a (animationsight + VRM + assimp + trimesh) không chạy')
+    if _EXT5_OK and _check_ext5 is not None:
+        try:
+            _check_ext5(glb, sm, rig, R, roles, seg, dom)
+        except Exception as e:
+            R.add('X.ext5', 'X', 'Bộ test mở rộng ext5 (đợt 1b)', 'INFO', 'lỗi khi chạy', str(e)[:200])
+    else:
+        R.add('X.ext5', 'X', 'Bộ test mở rộng ext5 (đợt 1b)', 'INFO', 'không có file',
+              'Thiếu scripts/rigclaude_test_ext5.py — 71 luật đợt 1b (cgltf + 3d-animator + glTF-Transform + meshoptimizer + VRM humanoid) không chạy')
+    if _EXT6_OK and _check_ext6 is not None:
+        try:
+            _check_ext6(glb, sm, rig, R, roles, seg, dom)
+        except Exception as e:
+            R.add('X.ext6', 'X', 'Bộ test mở rộng ext6 (đợt 2)', 'INFO', 'lỗi khi chạy', str(e)[:200])
+    else:
+        R.add('X.ext6', 'X', 'Bộ test mở rộng ext6 (đợt 2)', 'INFO', 'không có file',
+              'Thiếu scripts/rigclaude_test_ext6.py — 35 luật đợt 2 (BAS-01..38, EL4CTEO/blender-skills MIT) không chạy')
     if fbx_path:
         check_fbx(fbx_path, R)
     else:
@@ -6045,7 +6103,10 @@ GROUP_TITLES = {'S': 'Cấu trúc glTF', 'G': 'Hình học', 'R': 'Rig/skin', 'A
                 'P1': 'Hiệu năng mở rộng (ext1)',
                 'S2': 'Định dạng file (ext2)', 'G2': 'Hình học (ext2)',
                 'U2': 'Texture (ext2)', 'R2': 'Rig (ext2)', 'A2': 'Animation (ext2)',
-                'P2': 'Hiệu năng (ext2)', 'C2': 'Nền tảng + prop-clearance (ext2)'}
+                'P2': 'Hiệu năng (ext2)', 'C2': 'Nền tảng + prop-clearance (ext2)',
+                'VR': 'VRM (VRMC_vrm/springBone/MToon/constraint, ext4)',
+                'KF': 'Face / lip-sync / identity (3d-animator, ext5)',
+                'VH': 'VRM humanoid / UniVRM (ext5)'}
 
 
 def print_report(R):
@@ -6142,7 +6203,10 @@ def html_report(reports, path, thresholds=TH):
              'N': 'Chuyển động (tốc độ/gia tốc/jerk, nhịp, root motion)',
              'O': 'Tư thế (nghỉ trung tính, cân bằng, cong cột sống)',
              'J': 'Tải trọng (chia tải 2 chân, tải gối/hông, sốc đáp)',
-             'B': 'Hoạt ảnh mở rộng (loop, mở đầu/kết thúc, Idle, clip trùng)'}
+             'B': 'Hoạt ảnh mở rộng (loop, mở đầu/kết thúc, Idle, clip trùng)',
+             'VR': 'VRM (VRMC_vrm/springBone/MToon/constraint, ext4)',
+                'KF': 'Face / lip-sync / identity (3d-animator, ext5)',
+                'VH': 'VRM humanoid / UniVRM (ext5)'}
     for grp in 'SGRPTHFXLWDMVCUQKYZENOJB':
         out.append(f'<h2>{names[grp]}</h2><div style="overflow:auto"><table><tr><th>Kiểm tra</th>' +
                    ''.join(f'<th>{esc(os.path.basename(R.path))}</th>' for R in reports) + '</tr>')
@@ -6235,9 +6299,15 @@ B hoạt ảnh mở rộng (loop, mở đầu/kết thúc, Idle, clip trùng) ·
 S1/G1/U1/R1/A1/C1/P1 mở rộng ext (cấu trúc/hình học/UV/rig/animation/tương thích/hiệu năng) ·
 S2/G2/U2/R2/A2/P2/C2 mở rộng ext2 (định dạng/hình học/texture/rig/animation/hiệu năng/nền tảng) ·
 ext3 (file thật của Claude Pro, 18 luật — dùng chung nhóm gốc S/R/A/P/C) ·
+ext4 đợt 1a (96 luật: animationsight 14 + VRM validator 56 nhóm mới VR + assimp 12 + trimesh 14) ·
+ext5 đợt 1b (71 luật: cgltf 7 nhóm S + 3d-animator 35 nhóm mới KF + D/A/W/B/R/H/O/L/E +
+glTF-Transform 2 nhóm P + meshoptimizer 1 nhóm U + VRM humanoid/UniVRM 26 nhóm mới VH + R/C) ·
 axis-foundry (9 luật gộp: cấu trúc rig, điểm mesh/weight A–F, dominance/coverage/đối xứng số đỉnh,
-số đỉnh xuất, xương tối thiểu nền tảng + humanoid chain).
-Tổng 39 nhóm, 456 luật (347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3).
+số đỉnh xuất, xương tối thiểu nền tảng + humanoid chain — Godot tối thiểu 17 xương, không phải 15) ·
+ext6 đợt 2 (35 luật BAS, EL4CTEO/blender-skills MIT v1.4.0: G 8 + U1 3 + S 10 + R 4 + KF 5
+(morph, KF14–KF18) + Y 1 + A 1 + S 1 + C 1 + P 1; VRAM gộp chung vào 2 luật GEN_GT_* đã có,
+không đếm 2 lần; bỏ 3 trùng: BAS-03=E.winding, BAS-11=E.uv_out, BAS-12=E.uv_zero).
+Tổng 42 nhóm, 658 luật (347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6).
 
 Ngưỡng theo loại nhân vật (--type):
   biped:     strain/flip/xuyên thân/gập ngược ×1,0; ROM ×1,0 (mặc định)

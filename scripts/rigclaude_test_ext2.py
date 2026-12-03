@@ -170,7 +170,7 @@ DIAG_RULES_EXT2 = [
          cause='Vật gắn xương đâm xuyên thân ở tư thế nghỉ — prop-clearance FAIL.',
          fix='Dời vị trí gắn prop ra khỏi thân, hoặc xoay prop tránh thân.', priority='medium'),
     dict(prefix='GEN_C2_platform_bones', rule='GEN_C2_platform_bones',
-         cause='Số xương dưới tối thiểu nền tảng (axis-foundry: Unity/Unreal/Godot ≥ 15, Roblox ≥ 6) hoặc retarget mapping thiếu xương humanoid bắt buộc (20 xương chuẩn AXIS; Roblox 6) — import/retarget sang nền tảng đó sẽ lỗi hoặc mất khớp.',
+         cause='Số xương dưới tối thiểu nền tảng (axis-foundry: Unity/Unreal ≥ 15, Godot ≥ 17, Roblox ≥ 6) hoặc retarget mapping thiếu xương humanoid bắt buộc (20 xương chuẩn AXIS; Roblox 6) — import/retarget sang nền tảng đó sẽ lỗi hoặc mất khớp.',
          fix='Bổ sung đủ xương humanoid bắt buộc (Hips/Spine/Chest/Neck/Head/tay/chân 2 bên) rồi xuất lại; kiểm mapping tên xương sang chuẩn nền tảng.', priority='high'),
 ]
 
@@ -854,7 +854,7 @@ def check_compat2_ext(glb, sm, rig, R, roles):
         canon = {c for c in (T._axis_canon(nm) for nm in rig.names) if c}
         nJ = len(rig.joints)
         worst = 'PASS'; parts = []
-        for plat, mn in (('unity', 15), ('unreal', 15), ('godot', 15), ('roblox', 6)):
+        for plat, mn in (('unity', 15), ('unreal', 15), ('godot', 17), ('roblox', 6)):
             req = T._AXIS_REQUIRED_20 if plat != 'roblox' else T._AXIS_ROBLOX_REQUIRED
             missing = sorted(req - canon)
             ok_count = nJ >= mn

@@ -88,7 +88,7 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
 <main>
 <section>
   <h2>Phân tích rig + animation — đo thật trên file của bạn</h2>
-  <p class="lead">Nạp GLB/FBX → xem trong viewer 3D → bấm <b>Phân tích tất cả</b>: trang đo thật 11 nhóm (cấu trúc, hình học, UV, rig, animation vỡ hình, hiệu năng, tương thích engine, chuyển động, tư thế, tải trọng, hoạt ảnh mở rộng), chấm điểm 0–100, đối chiếu với bộ test Python thật (<code>rigclaude_test.py</code> + ext/ext2/ext3, <b>456 luật</b>: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3) chạy bằng Pyodide. Chụp ảnh frame, quay video webm, sửa lỗi thật trên bản sao rồi tải GLB đã sửa. Không gửi file đi đâu — mọi thứ chạy trong trình duyệt của bạn.</p>
+  <p class="lead">Nạp GLB/FBX → xem trong viewer 3D → bấm <b>Phân tích tất cả</b>: trang đo thật 11 nhóm (cấu trúc, hình học, UV, rig, animation vỡ hình, hiệu năng, tương thích engine, chuyển động, tư thế, tải trọng, hoạt ảnh mở rộng), chấm điểm 0–100, đối chiếu với bộ test Python thật (<code>rigclaude_test.py</code> + ext/ext2/ext3/ext4/ext5/ext6, <b>658 luật</b>: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6) chạy bằng Pyodide. Chụp ảnh frame, quay video webm, sửa lỗi thật trên bản sao rồi tải GLB đã sửa. Không gửi file đi đâu — mọi thứ chạy trong trình duyệt của bạn.</p>
   <p class="why">Điểm JS đo bằng Three.js trên scene đã nạp (nhanh, chạy được cả khi mất mạng CDN Python). Điểm Python đo bằng <code>rigclaude_test.py</code> qua Pyodide — là điểm chuẩn, chậm hơn (~5× CPython). Hai điểm khác nhau là bình thường: ghi rõ nguồn từng điểm bên dưới.</p>
   <div class="note">⚠️ <b>Video .webm chỉ để xem lại — không phải FBX.</b> Muốn file .fbx phải xuất lại từ Blender (xem <a href="docs/PHAN-TICH.md">docs/PHAN-TICH.md</a>). Trang này không đẩy gì lên GitHub, không sửa file gốc trên máy bạn.</div>
 </section>
@@ -137,7 +137,7 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
   <p class="lead">Trọng số điểm: (a) Cấu trúc 12 · (b) Hình học 12 · (c) UV/texture 8 · (d) Rig/skin 12 · (e) Animation vỡ hình 18 · (f) Hiệu năng 8 · (g) Tương thích engine 8 · (h) Chuyển động 8 · (i) Tư thế 6 · (j) Tải trọng 4 · (k) Hoạt ảnh mở rộng 4 = 100. Mỗi mục: PASS = 1, WARN = 0,5, FAIL = 0, INFO không tính điểm.</p>
   <p>
     <button id="btnAnalyzeAll" class="big">🔍 Phân tích tất cả (JS)</button>
-    <button id="btnRunPython" class="ghost">🐍 Chạy bộ test Python thật (Pyodide, 39 nhóm)</button>
+    <button id="btnRunPython" class="ghost">🐍 Chạy bộ test Python thật (Pyodide, 42 nhóm)</button>
     <button id="btnCancelAnalyze" class="danger" disabled>Hủy</button>
   </p>
   <div class="prog"><i id="progBar"></i></div>
@@ -261,7 +261,7 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
   <p>
     <button id="btnDownloadPy" class="ghost">⬇ Tải rigclaude.py</button>
     <button id="btnDownloadTestPy" class="ghost">⬇ Tải rigclaude_test.py</button>
-    <button id="btnDownloadRules" class="ghost">⬇ Tải bảng luật chẩn đoán (.json, 456 luật)</button>
+    <button id="btnDownloadRules" class="ghost">⬇ Tải bảng luật chẩn đoán (.json, 658 luật)</button>
   </p>
   <p class="why">Tải từ repo qua đường dẫn tương đối (<code>scripts/rigclaude.py</code>, <code>scripts/rigclaude_test.py</code>, <code>scripts/diagnosis_rules.json</code>) — mở qua GitHub Pages thì tải được; mở qua <code>file://</code> thì trình duyệt chặn fetch local, trang sẽ báo rõ.</p>
   <p class="why">Báo cáo nhúng ảnh frame đã chụp (base64, ảnh thu nhỏ tối đa 480px để file nhẹ). Lịch sử lưu trong localStorage của trình duyệt này (tên file, ngày, điểm JS, điểm Python, số lỗi).</p>
@@ -271,7 +271,7 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
 <section id="limits">
   <h2><small>08</small>Giới hạn đã biết — đọc trước khi tin điểm số</h2>
   <ul>
-    <li>Điểm <b>JS</b> đo nhanh trên scene Three.js đã nạp: không có raycast khe nách/chân chi tiết như nhóm T Python, không đo giãn/lật bề mặt từng tam giác như nhóm A Python. Điểm <b>Python</b> là điểm chuẩn (39 nhóm, 456 luật).</li>
+    <li>Điểm <b>JS</b> đo nhanh trên scene Three.js đã nạp: không có raycast khe nách/chân chi tiết như nhóm T Python, không đo giãn/lật bề mặt từng tam giác như nhóm A Python. Điểm <b>Python</b> là điểm chuẩn (42 nhóm, 658 luật).</li>
     <li>FBX nạp qua FBXLoader r128: file FBX 7500+ hoặc FBX nhị phân lạ có thể lỗi — trang báo lỗi thật, không báo thành công giả.</li>
     <li>Video .webm chỉ để xem lại, không phải FBX. File GLB đã sửa xuất bằng GLTFExporter r128 — kiểm lại bằng Blender trước khi dùng làm file chính.</li>
     <li>Chưa kiểm trên điện thoại thật / trình duyệt thật trong vòng build này — cần vòng kiểm chứng Playwright + test trên TECNO SPARK 20.</li>
@@ -292,9 +292,10 @@ pre{background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:1
 /* ============================================================================
    phân tích.html — Phân tích GLB/FBX: đo thật (JS) + đối chiếu Python thật.
    Engine: Three.js r128 (như studio.html). Pyodide v0.26.4 (như RigPython.html).
-   Luật chẩn đoán: 456 luật (347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3) trong
+   Luật chẩn đoán: 658 luật (347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6) trong
    scripts/rigclaude_test.py + rigclaude_test_ext.py + rigclaude_test_ext2.py +
-   rigclaude_test_ext3.py (file ext3 thật của Claude Pro, 18 luật);
+   rigclaude_test_ext3.py (file ext3 thật của Claude Pro, 18 luật) + rigclaude_test_ext4.py (đợt 1a, 96 luật) +
+   rigclaude_test_ext5.py (đợt 1b, 71 luật) + rigclaude_test_ext6.py (đợt 2 BAS, 35 luật);
    12 luật GEN_PT_* do trang này thêm đợt 1 (ACMR, texel, UV gương, prop, nghiêng chân,
    cân bằng, Idle đứng im, clip trùng, GPU, gzip, key dư, STEP) + 40 luật GEN_N/O/J/B
    đợt 2 (chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng) + vòng 6: 2 luật GEN_* mới
@@ -1605,7 +1606,7 @@ function scoreItems(items){
 function renderScores(js, py){
   let h='';
   if(js) h+='<div class="scorecard">Điểm JS (Three.js)<b>'+js.total+'/100</b><div class="why">'+js.items.filter(i=>i.status==='FAIL').length+' FAIL · '+js.items.filter(i=>i.status==='WARN').length+' WARN · '+js.items.filter(i=>i.status==='PASS').length+' PASS</div></div>';
-  if(py) h+='<div class="scorecard">Điểm Python (rigclaude_test.py)<b>'+py.total+'/100</b><div class="why">'+py.p+' PASS · '+py.w+' WARN · '+py.f+' FAIL · '+py.n+' mục · 39 nhóm</div></div>';
+  if(py) h+='<div class="scorecard">Điểm Python (rigclaude_test.py)<b>'+py.total+'/100</b><div class="why">'+py.p+' PASS · '+py.w+' WARN · '+py.f+' FAIL · '+py.n+' mục · 42 nhóm</div></div>';
   else h+='<div class="scorecard">Điểm Python<b>chưa chạy</b><div class="why">Bấm "Chạy bộ test Python thật" để lấy điểm chuẩn (chậm, cần mạng CDN).</div></div>';
   if(js){ h+='<div class="scorecard" style="min-width:280px">Điểm từng nhóm (JS)<div class="why" style="font-size:13px">'+Object.keys(GROUP_META).map(g=>{ const s=js.per[g]; return GROUP_META[g].name+': '+(s.score==null?'—':s.score); }).join('<br>')+'</div></div>'; }
   // B9: điểm từng nhóm Python + bảng FAIL/WARN Python (trước đây chỉ hiện tổng điểm + đếm)
@@ -1868,7 +1869,7 @@ async function initPyodide(){
     await pyodide.runPythonAsync('import rigclaude');
     await pyodide.runPythonAsync('import rigclaude_test');
     await pyodide.runPythonAsync(DRIVER_PY);
-    pyReady=true; $('pyStatus').textContent='Pyodide + 5 file .py (rigclaude + test + ext/ext2/ext3) đã sẵn sàng — đủ 39 nhóm.';
+    pyReady=true; $('pyStatus').textContent='Pyodide + 5 file .py (rigclaude + test + ext/ext2/ext3) đã sẵn sàng — đủ 39 nhóm (bản trình duyệt; bộ đầy đủ 42 nhóm/658 luật chạy trên máy — cần nạp thêm ext4/ext5/ext6).';
   }catch(e){ $('pyStatus').textContent='LỖI Pyodide: '+(e&&e.message?e.message:e)+' — kiểm tra mạng/CDN, hoặc mở với ?pyodideBase=<bundle local>. Phần JS vẫn chạy được.'; }
   finally{ pyLoading=false; }
 }
@@ -2485,7 +2486,7 @@ function exportReport(){
   const rows=items.map(it=>{ const d=it.diag||diagFor(it.id); return '<tr><td>'+esc(it.name)+'</td><td>'+esc(it.value)+'</td><td>'+it.status+'</td><td>'+esc(d.rule)+' — '+esc(d.cause)+'<br>Sửa: '+esc(d.fix.replace('{f}',state.fileName||'file.glb'))+'</td></tr>'; }).join('');
   const html='<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo phân tích — '+esc(state.fileName)+'</title><style>body{font-family:system-ui,sans-serif;max-width:900px;margin:20px auto;padding:0 14px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:6px;text-align:left}</style></head><body>'
     +'<h1>Báo cáo phân tích — '+esc(state.fileName)+'</h1><p>Ngày: '+new Date().toLocaleString('vi-VN')+' · File: '+fmtInt(state.fileBytes)+' byte · Trang: phân tích.html (Blender repo)</p>'
-    +'<h2>Điểm</h2><p>Điểm JS (Three.js, đo trên scene đã nạp): <b>'+(js?js.total+'/100':'chưa chạy')+'</b></p><p>Điểm Python (rigclaude_test.py, 456 luật, Pyodide): <b>'+(py?py.total+'/100':'chưa chạy')+'</b></p>'
+    +'<h2>Điểm</h2><p>Điểm JS (Three.js, đo trên scene đã nạp): <b>'+(js?js.total+'/100':'chưa chạy')+'</b></p><p>Điểm Python (rigclaude_test.py, 658 luật, Pyodide): <b>'+(py?py.total+'/100':'chưa chạy')+'</b></p>'
     +(js?'<p>Điểm từng nhóm JS: '+Object.keys(GROUP_META).map(g=>GROUP_META[g].name+' '+(js.per[g].score==null?'—':js.per[g].score)).join(' · ')+'</p>':'')
     +'<h2>Bảng lỗi đầy đủ ('+items.length+' mục JS)</h2><table><tr><th>Mục</th><th>Kết quả</th><th>Trạng thái</th><th>Chẩn đoán</th></tr>'+rows+'</table>'
     +'<h2>Ảnh frame đã chụp</h2>'+(shotsHtml||'<p>Không có ảnh.</p>')

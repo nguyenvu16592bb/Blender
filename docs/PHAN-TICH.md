@@ -79,13 +79,13 @@ Mỗi mục: PASS = 1, WARN = 0,5, FAIL = 0, INFO không tính điểm.
   → `loadPackage numpy/scipy/pillow/matplotlib` → fetch `scripts/rigclaude.py` +
   `scripts/rigclaude_test.py` + `rigclaude_test_ext.py` + `rigclaude_test_ext2.py` + `rigclaude_test_ext3.py` tương đối → ghi vào Pyodide FS → chạy driver
   từng nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2, tiến độ thật theo nhóm).
-  Đây là **điểm chuẩn** (39 nhóm, **456 luật**: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3), nhưng chậm
+  Đây là **điểm chuẩn** (42 nhóm, **658 luật**: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6), nhưng chậm
   (~5× CPython) và cần mạng CDN (hoặc `?pyodideBase=<bundle local>`).
 - Hai điểm khác nhau là **bình thường** — trang hiển thị song song và ghi rõ
   nguồn từng điểm. Nếu Pyodide/CDN không tải được, trang báo rõ và phần JS
   vẫn chạy được.
 
-### Luật chẩn đoán — 456 luật
+### Luật chẩn đoán — 658 luật
 
 Mỗi FAIL/WARN đều có chẩn đoán `{rule, cause, fix, priority}` map vào luật thật
 trong `scripts/rigclaude_test.py` + `rigclaude_test_ext.py` + `rigclaude_test_ext2.py` + `rigclaude_test_ext3.py` (232 GEN gốc + 15 BOSS + **12 luật mới
@@ -236,7 +236,7 @@ hoặc gửi file GLB cho Muse chạy hộ (xem `RigPython.html` — mục 10).
 - **Tải script/luật** (mục 07): nút tải `scripts/rigclaude.py` +
   `scripts/rigclaude_test.py` (fetch đường dẫn tương đối — mở bằng `file://`
   bị chặn, dùng qua HTTP/Pages) và nút tải bảng luật `scripts/diagnosis_rules.json`
-  (456 luật: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3, sinh bằng AST từ 5 file `scripts/rigclaude*.py`).
+  (658 luật: 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 + 71 ext5 + 35 ext6, sinh bằng AST từ 8 file `scripts/rigclaude*.py`).
 - **Lịch sử**: lưu vào localStorage (tên file, ngày, điểm JS, điểm Python,
   số lỗi) — xem/xóa trong trang. Mở bằng `file://` có thể bị chặn localStorage.
   Bảng lịch sử có thêm cột **"Đã xuất"** (tên file + số lần xuất — xem §06(c));
@@ -244,7 +244,7 @@ hoặc gửi file GLB cho Muse chạy hộ (xem `RigPython.html` — mục 10).
 
 ## Vòng 7 — Đối chiếu 3 bộ kiểm thử ngoài + optimize/FBX
 
-- **axis-foundry v0.3.0** (MIT, github.com/lastmanupinc-hub/AXIS-Foundry, 38 luật): gộp 9 luật viết lại trên GLB — `GEN_R_bone_dominance` (>90% đỉnh), `GEN_R_bone_coverage` (≥20% xương có ảnh hưởng), `GEN_R_sym_influence` (>5:1 theo số đỉnh), `GEN_P_vertex_count` (0→FAIL, >500k→WARN), `GEN_G_mesh_quality` (grade A–F), `GEN_R_weight_quality` (grade A–F, 5 điểm con), `GEN_C2_platform_bones` (Unity/Unreal/Godot ≥15 xương, Roblox ≥6 + humanoid bắt buộc 20), `GEN_S_rig_structure` (đúng 1 root), `GEN_R_humanoid_chain` (20 xương + chuỗi phân cấp). KHÔNG gộp 7 luật provenance (kiểm hệ thống contract riêng, không phải kiểm file GLB). Kết quả chạy thử: fix4/LHS mesh_quality grade D → WARN (0,584/0,594); boss1 platform/chain FAIL vì thiếu Spine2 (19/20 — theo chuẩn AXIS; Unity thực tế chỉ cần Spine+Chest).
+- **axis-foundry v0.3.0** (MIT, github.com/lastmanupinc-hub/AXIS-Foundry, 38 luật): gộp 9 luật viết lại trên GLB — `GEN_R_bone_dominance` (>90% đỉnh), `GEN_R_bone_coverage` (≥20% xương có ảnh hưởng), `GEN_R_sym_influence` (>5:1 theo số đỉnh), `GEN_P_vertex_count` (0→FAIL, >500k→WARN), `GEN_G_mesh_quality` (grade A–F), `GEN_R_weight_quality` (grade A–F, 5 điểm con), `GEN_C2_platform_bones` (Unity/Unreal/Godot ≥17 xương, Roblox ≥6 + humanoid bắt buộc 20), `GEN_S_rig_structure` (đúng 1 root), `GEN_R_humanoid_chain` (20 xương + chuỗi phân cấp). KHÔNG gộp 7 luật provenance (kiểm hệ thống contract riêng, không phải kiểm file GLB). Kết quả chạy thử: fix4/LHS mesh_quality grade D → WARN (0,584/0,594); boss1 platform/chain FAIL vì thiếu Spine2 (19/20 — theo chuẩn AXIS; Unity thực tế chỉ cần Spine+Chest).
 - **EL4CTEO/blender-skills** (MIT, github.com/EL4CTEO/blender-skills, Blender 5.3): gộp 13 luật + lệnh `stress` (6 pose cực đoan f10/f20/f30/f40/f50) + cờ `--profile` (game/render/print/roblox) + ngưỡng qa_check.py (mặt suy biến <1e-10, cạnh 0 <1e-7, đỉnh trùng 1e-5, >300 xương deform → WARN). Kết quả chạy thử: LHS loop Idle_FBX pop 41 xương (3,66°), Run_FBX pop 41 xương (95,55°) — clip KHÔNG khép vòng, Hips lệch 32,42° ở điểm nối; roll_mirror WARN 4 cặp (đùi phải lệch ~32°); root_origin WARN (fix4 59,4 mm, LHS 112,0 mm).
 - **Khronos glTF-Validator** (Apache-2.0, github.com/KhronosGroup/glTF-Validator, Dart): gộp 57 luật từ **170 mã thật đếm từ `lib/src/errors.dart`** (DataError 33, IoError 1, SchemaError 16, SemanticError 53, LinkError 51, GlbError 16) — tin nói 171/SemanticError 54 là SAI; catalog chỉ liệt kê 142/170. Ngưỡng đúng của họ: Vec3 0.00674, Vec4 0.00769, tổng weight 2e-7/xương (hằng 0.0039216 chỉ khai báo, không dùng). Đính chính: `ACCESSOR_INVALID_IBM` là hàng cuối ma trận = (0,0,0,1), không phải det≈0; `ACCESSOR_MIN/MAX_MISMATCH` không được phát ra trong bản validator này (luật mình dùng dung sai 1e-6 tương đối). Validator chính thức (`@gltf-transform/cli validate` 4.5.1): cả 3 file mẫu **0 error** (boss1: 1 warning tangent tự sinh; fix4/LHS: warning tangent + NODE_SKINNED_MESH_NON_ROOT, info NODE_EMPTY).
 - **Optimize/fix theo công thức GLB Claude Pro:** KHR_mesh_quantization BẬT mặc định, nén đỉnh 56 → 24 B/đỉnh (đo thật fix4 52,0 → 21,0 B/đỉnh, 1,61 → 0,83 MB −48%), `--tex N`, `--drop-clip <tên>`, `--symmetrize` mặc định TẮT. Fix chỉ làm lại skin weights. **Hồi quy đã bắt:** `fix` làm hỏng loop (Idle 0° → 10,71°, Run 0° → 64,67°) — chạy `loopfix --apply` sau `fix` rồi mới `optimize`. **FBX:** Claude Pro chưa từng xuất FBX thành công — chuẩn FBX là của mình, xem `docs/FBX-EXPORT.md` (Blender 5.1.2, FBX 7400, validate-fbx HỢP LỆ).

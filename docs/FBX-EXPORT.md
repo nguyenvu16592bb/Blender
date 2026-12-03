@@ -15,7 +15,7 @@
 |---|---|
 | Blender | **5.1.2** thật trên VM: `~/workspace/blender/blender-5.1.2-linux-x64/blender` (headless, không GPU) |
 | Lệnh | `python3 scripts/rigclaude.py fbx in.glb out.fbx [--blender PATH] [--decimate 1.0]` hoặc `rigclaude.py all in.glb out/ [--blender PATH]` (analyze → fix → optimize → fbx) |
-| Đầu vào | GLB (đã qua `fix`/`optimize` hoặc file gốc) — import bằng `bpy.ops.import_scene.gltf` |
+| Đầu vào | GLB (đã qua `fix`/`optimize` hoặc file gốc) — import bằng `bpy.ops.import_scene.gltf`. Nếu clip là root-motion (nhân vật đi khỏi gốc), chạy trước `python3 scripts/rigclaude.py rootextract in.glb in_root.glb` để tách chuyển động XZ ra root bone riêng rồi mới xuất FBX (xem H.12.4 trong `RIGCLAUDE-TEST-GUIDE.md`) |
 | Đầu ra | FBX binary, **phiên bản 7400** (đo thật bằng `validate-fbx`, xem §4) |
 
 ## 2. Thiết lập xuất (đọc đúng từ `BLENDER_SCRIPT` trong `scripts/rigclaude.py`)
@@ -145,7 +145,7 @@ Kết quả thật:
 3. **Chạy `rigclaude_test.py` trên file GLB gốc** (FBX không test trực tiếp
    được — test chạy trên GLB; FBX chỉ kiểm bằng validate-fbx + import lại):
    `python3 rigclaude_test.py --json out.json --html out.html file.glb`
-   — điểm full suite cuối (39 nhóm, 456 luật): fix4 68, LHS 73, boss1 78.
+   — điểm full suite cuối (42 nhóm, 658 luật): fix4 69, LHS 73, boss1 77.
 4. **Chuyển FBX → GLB để test lại nếu cần** (Blender headless):
    đã dùng trong vòng này cho file gốc LHS (`fbx2glb.py`): import FBX rồi
    xuất GLB — lưu ý Blender đặt tên clip dạng UUID

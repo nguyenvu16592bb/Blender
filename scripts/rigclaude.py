@@ -5499,6 +5499,278 @@ def cmd_propclear(inp, json_path=None, verbose=True):
     return _dump_items(R.items, json_path, os.path.basename(inp))
 
 
+# ----------------------------------------------------------------------------
+# DOT 2 (BAS-F1): `rootextract` — tach root motion ra root bone.
+# (EL4CTEO/blender-skills bake_action.py --root-motion xy, MIT — viet lai tren GLB)
+# rootmotion hien chi DO (Hips di, dich rong, troi); lenh nay SUA: Hips XZ di bao
+# nhieu thi root bone nhan bay nhieu, Hips XZ ve 0 (giu Hips Y + xoay nguyen);
+# clip sau do la tai cho + root bone mang chuyen dong.
+# - Duong A (da co root bone tren Hips, vd boss1 'Root'): chuyen XZ sang channel
+#   translation cua root (tao moi neu chua co); Hips chi giu (0, Vy, 0).
+# - Duong B (khong co root, vd Mixamo Hips la joint goc): tao node 'Root' moi
+#   (translation = Hips rest), reparent Hips duoi Root, them joint vao skin +
+#   inverseBindMatrices, roi tach nhu duong A (root rest = T_rest).
+# Ghi GLB moi bang GLB.save(); kiem parse lai ngay trong lenh.
+# ----------------------------------------------------------------------------
+def _sample_values_at(T_src, V_src, interp_src, T_dst):
+    """Lay mau gia tri VEC3 (n,3) tai cac thoi diem T_dst (LINEAR/STEP/noi suy)."""
+    T_src = np.asarray(T_src, float)
+    V_src = np.asarray(V_src, float)
+    if len(T_src) == 0:
+        return np.zeros((len(T_dst), 3))
+    if len(T_src) == 1:
+        return np.repeat(V_src[:1], len(T_dst), axis=0)
+    if (interp_src or 'LINEAR') == 'STEP':
+        idx = np.searchsorted(T_src, T_dst, side='right') - 1
+        idx = np.clip(idx, 0, len(T_src) - 1)
+        return V_src[idx]
+    out = np.stack([np.interp(T_dst, T_src, V_src[:, k]) for k in range(3)], axis=1)
+    return out
+
+
+def _set_sampler_output(glb, an, sm, values):
+    """Ghi output moi cho 1 sampler. Output accessor co the DUOC CHIA SE giua nhieu
+    clip (vd boss1: 4 clip dung chung accessor 11 cho Hips translation hang so) —
+    set_acc truc tiep se lam hong clip khac; khi chia se thi tao accessor moi."""
+    out_idx = sm['output']
+    uses = 0
+    for an2 in glb.g.get('animations', []):
+        for s2 in an2.get('samplers', []):
+            if s2.get('output') == out_idx:
+                uses += 1
+    if uses <= 1:
+        glb.set_acc(out_idx, np.ascontiguousarray(values, dtype=np.float32))
+    else:
+        sm['output'] = glb.new_acc(np.ascontiguousarray(values, dtype=np.float32))
+
+
+def _rootextract_apply_clip(glb, an, ai, snap, hips_node, root_node, root_base, root_rot, hips_y_offset):
+    """Tach 1 clip. root_base = phan rest cua root can cong vao kenh root moi:
+    duong A (root da co): toan bo root_rest (kenh animation thay the property);
+    duong B (root moi tao o hinh chieu dat): (0, 0, 0) — Vx/Vz trong V da tuyet doi,
+    rest Y cua Hips nam trong property Hips (0, Ty, 0). hips_y_offset = 0 (duong B
+    moi: Hips giu nguyen Vy; duong A: cung giu Vy). Neu root da co kenh translation
+    thi GIU chuyen dong cu cua root (lay mau ve thoi gian Hips) + cong offset XZ
+    cua Hips. snap = gia tri accessor GOC (truoc khi sua) vi output accessor co the
+    duoc chia se giua nhieu clip — doc glb.acc() sau khi clip truoc sua se doc nham
+    gia tri moi.
+    Tra ve (moved, created_root_channel, note). Hips chi sua SAU KHI root xong."""
+    def _acc(si, kind):
+        v = snap.get((ai, si, kind))
+        if v is not None:
+            return v
+        s = an['samplers'][si]
+        return glb.acc(s['input'] if kind == 'input' else s['output'])
+    hips_ch = None
+    root_ch = None
+    for c in an['channels']:
+        if c['target'].get('node') == hips_node and c['target']['path'] == 'translation':
+            hips_ch = c
+        if c['target'].get('node') == root_node and c['target']['path'] == 'translation':
+            root_ch = c
+    if hips_ch is None:
+        return (False, False, 'khong co kenh translation Hips')
+    sm = an['samplers'][hips_ch['sampler']]
+    T = _acc(hips_ch['sampler'], 'input').ravel().astype(float)
+    V = _acc(hips_ch['sampler'], 'output').astype(float)
+    interp = sm.get('interpolation', 'LINEAR')
+    if interp == 'CUBICSPLINE':
+        n = len(T)
+        Vc = V.reshape(n, 3, 3)
+        val, tan_in, tan_out = Vc[:, 1, :].copy(), Vc[:, 0, :].copy(), Vc[:, 2, :].copy()
+    else:
+        val = V.copy()
+        tan_in = tan_out = None
+    # Root nhan XZ (quay theo root rest rotation ve parent space); Hips giu Y.
+    Rr = root_rot  # 3x3
+    off = np.zeros_like(val)
+    off[:, 0] = val[:, 0]
+    off[:, 2] = val[:, 2]
+    off_rot = off @ Rr.T
+    if root_ch is not None:
+        # Giu chuyen dong cu cua root: lay mau ve thoi gian Hips roi cong offset.
+        rsm = an['samplers'][root_ch['sampler']]
+        RT = _acc(root_ch['sampler'], 'input').ravel().astype(float)
+        RV = _acc(root_ch['sampler'], 'output').astype(float)
+        rinterp = rsm.get('interpolation', 'LINEAR')
+        if rinterp == 'CUBICSPLINE':
+            RV = RV.reshape(len(RT), 3, 3)[:, 1, :]
+        root_old = _sample_values_at(RT, RV, rinterp, T)
+        root_val = root_old + off_rot
+        root_tan_grad = np.gradient(root_old, T, axis=0) if len(T) > 1 else np.zeros_like(root_old)
+    else:
+        root_val = off_rot + np.array(root_base, float)
+        root_tan_grad = np.zeros_like(root_val)
+    hips_val = np.zeros_like(val)
+    hips_val[:, 1] = val[:, 1] - hips_y_offset
+    if interp == 'CUBICSPLINE':
+        off_in = np.zeros_like(tan_in)
+        off_in[:, 0] = tan_in[:, 0]
+        off_in[:, 2] = tan_in[:, 2]
+        off_out = np.zeros_like(tan_out)
+        off_out[:, 0] = tan_out[:, 0]
+        off_out[:, 2] = tan_out[:, 2]
+        root_tan_in = root_tan_grad + off_in @ Rr.T
+        root_tan_out = root_tan_grad + off_out @ Rr.T
+        hips_tan_in = np.zeros_like(tan_in)
+        hips_tan_in[:, 1] = tan_in[:, 1]
+        hips_tan_out = np.zeros_like(tan_out)
+        hips_tan_out[:, 1] = tan_out[:, 1]
+        new_root = np.stack([root_tan_in, root_val, root_tan_out], axis=1).reshape(-1, 3)
+        new_hips = np.stack([hips_tan_in, hips_val, hips_tan_out], axis=1).reshape(-1, 3)
+    else:
+        new_root, new_hips = root_val, hips_val
+    # 1) Root truoc: thay kenh cu (neu co) bang kenh moi theo thoi gian Hips.
+    created = False
+    if root_ch is not None:
+        old_si = root_ch['sampler']
+        an['channels'] = [c for c in an['channels'] if c is not root_ch]
+        if not any(c['sampler'] == old_si for c in an['channels']):
+            # xoa sampler thua, doi lai index sampler lon hon no
+            del an['samplers'][old_si]
+            for c in an['channels']:
+                if c['sampler'] > old_si:
+                    c['sampler'] -= 1
+    ns = {'input': sm['input'], 'interpolation': interp,
+          'output': glb.new_acc(np.ascontiguousarray(new_root, dtype=np.float32))}
+    an['samplers'].append(ns)
+    an['channels'].append({'sampler': len(an['samplers']) - 1,
+                           'target': {'node': root_node, 'path': 'translation'}})
+    created = True
+    # 2) Hips sau: chi giu Y (tru offset duong B).
+    _set_sampler_output(glb, an, sm, new_hips)
+    return (True, created, '')
+
+
+def cmd_rootextract(inp, out, verbose=True):
+    """Tach root motion (Hips XZ) ra root bone; ghi GLB moi; kiem parse lai."""
+    glb = GLB(inp)
+    dequantize_view(glb)
+    if not glb.g.get('skins'):
+        raise SystemExit('rootextract: file khong co skin — khong co skeleton de tach root motion')
+    rig = Rig(glb)
+    n_joints_before = len(rig.joints)  # chup truoc khi duong B append joint (rig.joints cung list obj voi sk['joints'])
+    roles = map_roles(rig.names)
+    hi = roles.get('hips')
+    if hi is None:
+        # fallback: joint dau tien co ten chua 'hip'
+        for k, nm in enumerate(rig.names):
+            if 'hip' in nm.lower():
+                hi = k
+                break
+    if hi is None:
+        raise SystemExit('rootextract: khong tim thay xuong Hips')
+    hips_node = rig.joints[hi]
+    hips_nd = glb.g['nodes'][hips_node]
+    if 'matrix' in hips_nd:
+        raise SystemExit('rootextract: node Hips dung matrix (khong phai TRS) — chua ho tro')
+    hips_rest = list(hips_nd.get('translation', [0.0, 0.0, 0.0]))
+    # root bone: to tien cao nhat cua Hips trong skin
+    top = hi
+    while rig.jparent[top] >= 0:
+        top = rig.jparent[top]
+    created_root = False
+    if top != hi:
+        root_node = rig.joints[top]
+        root_nd = glb.g['nodes'][root_node]
+        root_rest = list(root_nd.get('translation', [0.0, 0.0, 0.0]))
+        root_name = rig.names[top]
+        if 'matrix' in root_nd:
+            raise SystemExit('rootextract: node root dung matrix (khong phai TRS) — chua ho tro')
+    else:
+        # Duong B: tao node Root moi lam cha cua Hips. Root dat o HINH CHIEU DAT
+        # cua Hips (Tx, 0, Tz) — khong dat trung vi tri Hips (se tao xuong 0 do dai
+        # Root->Hips, bi R.zero_len / GEN_R1_bone_len_zero / GEN_BAS_zero_length_bone
+        # bao loi); Hips giu offset doc (0, Ty, 0). Tong rest van = T_rest.
+        taken = {n.get('name') for n in glb.g['nodes']}
+        root_name = 'Root' if 'Root' not in taken else 'RootMotion'
+        new_idx = len(glb.g['nodes'])
+        root_rest = [hips_rest[0], 0.0, hips_rest[2]]
+        glb.g['nodes'].append({'name': root_name, 'translation': list(root_rest),
+                               'children': [hips_node]})
+        parent = rig.parent.get(hips_node)
+        if parent is not None:
+            pnd = glb.g['nodes'][parent]
+            pnd['children'] = [c for c in pnd.get('children', []) if c != hips_node]
+            pnd.setdefault('children', []).append(new_idx)
+            parent_world = rig.world(parent, {}, {})
+        else:
+            for sc in glb.g.get('scenes', []):
+                sc['nodes'] = [new_idx if c == hips_node else c for c in sc.get('nodes', [])]
+            parent_world = np.eye(4)
+        hips_nd['translation'] = [0.0, hips_rest[1], 0.0]
+        root_node = new_idx
+        # them joint vao skin (cuoi danh sach — khong doi index cu) + IBM
+        sk = glb.g['skins'][0]
+        sk['joints'].append(new_idx)
+        if sk.get('skeleton') == hips_node:
+            sk['skeleton'] = new_idx
+        bind_world = parent_world @ trs(np.array(root_rest, float),
+                                        np.array([0, 0, 0, 1], float),
+                                        np.array([1, 1, 1], float))
+        ibm_old = glb.acc(sk['inverseBindMatrices']) if sk.get('inverseBindMatrices') is not None else None
+        if ibm_old is not None:
+            new_row = np.linalg.inv(bind_world).reshape(-1, order='F').astype(np.float32)
+            new_ibm = np.vstack([ibm_old.astype(np.float32), new_row[None, :]])
+            sk['inverseBindMatrices'] = glb.new_acc(new_ibm)
+        created_root = True
+    # root rest rotation (3x3) — de quay XZ offset ve parent space
+    root_nd = glb.g['nodes'][root_node]
+    if 'rotation' in root_nd:
+        root_rot = q2m(np.array(root_nd['rotation'], float))[:3, :3]
+    elif 'matrix' in root_nd:
+        root_rot = np.array(root_nd['matrix'], float).reshape(4, 4).T[:3, :3]
+        root_rot = root_rot / (np.linalg.norm(root_rot, axis=0, keepdims=True) + 1e-12)
+    else:
+        root_rot = np.eye(3)
+    per_clip = {}
+    n_moved = n_created = 0
+    # Duong B (root moi o hinh chieu dat): kenh root = (Vx, 0, Vz), Hips giu (0, Vy, 0)
+    # — khong cong rest nao ca (rest da nam trong property cua 2 node).
+    # Duong A (root da co): cong toan bo root_rest (kenh thay property goc).
+    root_base = [0.0, 0.0, 0.0] if created_root else list(root_rest)
+    hips_y_offset = 0.0
+    # Snapshot gia tri accessor GOC truoc khi sua (output accessor co the duoc chia
+    # se giua nhieu clip — vd boss1: 4 clip dung chung accessor 11).
+    snap = {}
+    for ai, an0 in enumerate(glb.g.get('animations', [])):
+        for si, s0 in enumerate(an0.get('samplers', [])):
+            try:
+                snap[(ai, si, 'input')] = glb.acc(s0['input']).copy()
+                snap[(ai, si, 'output')] = glb.acc(s0['output']).copy()
+            except Exception:
+                pass
+    for ai, an in enumerate(glb.g.get('animations', [])):
+        nm = an.get('name') or 'anim'
+        moved, created, why = _rootextract_apply_clip(
+            glb, an, ai, snap, hips_node, root_node, root_base, root_rot, hips_y_offset)
+        per_clip[nm] = dict(moved=moved, root_channel_created=created, note=why)
+        n_moved += 1 if moved else 0
+        n_created += 1 if created else 0
+    n = glb.save(out, 'rigclaude rootextract')
+    # kiem parse lai
+    g2 = GLB(out)
+    dequantize_view(g2)
+    rig2 = Rig(g2)
+    ok = (len(g2.g.get('skins', [{}])[0].get('joints', [])) == n_joints_before + (1 if created_root else 0)
+          and len(g2.g.get('animations', [])) == len(glb.g.get('animations', [])))
+    if verbose:
+        print(f' rootextract: {os.path.basename(inp)} -> {out} ({n} B)')
+        print(f'   Hips: {rig.names[hi]} (node {hips_node}); root bone: {root_name} (node {root_node})'
+              f'{" — TAO MOI" if created_root else ""}; rest Hips {np.round(hips_rest, 4).tolist()}')
+        print(f'   clip: {n_moved}/{len(per_clip)} clip da tach XZ sang root, '
+              f'{n_created} kenh root moi; kiem parse lai: joints {len(rig2.joints)} / '
+              f'clips {len(g2.g.get("animations", []))} — {"OK" if ok else "KHONG KHOP!"}')
+        for nm, d in per_clip.items():
+            if not d['moved']:
+                print(f'     - {nm}: khong tach ({d["note"]})')
+    if not ok:
+        raise SystemExit('rootextract: file xuat parse lai khong khop (joints/clips) — KHONG dung file nay')
+    return dict(root=rig.names[hi], root_bone=root_name, root_node=root_node,
+                created_root=created_root, clips_moved=n_moved, clips_total=len(per_clip),
+                root_channels_created=n_created, per_clip=per_clip, size=n, out=out)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Phân tích / sửa rig / tối ưu GLB / xuất FBX')
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -5612,6 +5884,8 @@ def main(argv=None):
     kf.add_argument('inp'); kf.add_argument('--json')
     rm = sub.add_parser('rootmotion', help='đo root motion từng clip: Hips đi, dịch ròng, trôi, tốc độ, bob')
     rm.add_argument('inp'); rm.add_argument('--json')
+    rx = sub.add_parser('rootextract', help='tách root motion ra root bone: Hips XZ -> root, Hips chỉ giữ Y + xoay (bake_action.py --root-motion xy)')
+    rx.add_argument('inp'); rx.add_argument('out'); rx.add_argument('--json')
     apen = sub.add_parser('armpen', help='đo tay xuyên thân từng clip × từng bên (mật độ đỉnh thân quanh cổ tay, cẳng tay)')
     apen.add_argument('inp'); apen.add_argument('--json')
     las = sub.add_parser('legasym', help='so sánh chi tiết chân trái vs phải (gối/cổ chân/nhấc/trượt/weight/dài xương)')
@@ -5787,6 +6061,9 @@ def main(argv=None):
         if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
     elif A.cmd == 'rootmotion':
         res = cmd_rootmotion(A.inp)
+        if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
+    elif A.cmd == 'rootextract':
+        res = cmd_rootextract(A.inp, A.out)
         if A.json: json.dump(res, open(A.json, 'w', encoding='utf8'), ensure_ascii=False, indent=1); print('  JSON:', A.json)
 
     elif A.cmd == 'armpen':

@@ -2,7 +2,7 @@
 
 Bộ test + sửa rig/animation cho file GLB đã rig: `scripts/rigclaude.py`
 (phân tích / sửa / tối ưu / xuất FBX) và `scripts/rigclaude_test.py`
-(bộ test 463 mục trên file Hòa Thượng 2 (15 clip), 39 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2). Chạy được 2 cách: trong trình duyệt
+(bộ test 658 luật chẩn đoán trên 42 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH — xem Phụ lục F + H.10 + H.11 + H.12). Chạy được 2 cách: trong trình duyệt
 (Pyodide, trang `RigPython.html`) hoặc nhờ Muse chạy hộ trên máy chủ.
 
 ## 0. Hai cách chạy
@@ -12,7 +12,7 @@ Bộ test + sửa rig/animation cho file GLB đã rig: `scripts/rigclaude.py`
 Mở `RigPython.html` qua HTTP (GitHub Pages hoặc `python -m http.server`),
 không mở bằng `file://`. Trang tự nạp Pyodide v0.26.4 (CDN jsDelivr) +
 `scripts/rigclaude.py` + `scripts/rigclaude_test.py`, rồi bấm
-**Auto Test Pro** để chạy đủ 39 nhóm ngay trong trình duyệt.
+**Auto Test Pro** để chạy đủ 42 nhóm ngay trong trình duyệt.
 
 Đã kiểm chứng thật: Pyodide v0.26.4, Python 3.12.1, numpy 1.26.4 /
 scipy 1.12.0 / Pillow 10.2.0 / matplotlib 3.5.2 đều nạp OK; full suite
@@ -30,7 +30,7 @@ Gửi file GLB vào khung chat Muse kèm 1 dòng (mẫu trong `RigPython.html`,
 mục 09), ví dụ:
 
 ```text
-Test giúp file boss1 này: chạy rigclaude_test.py đủ 39 nhóm (cấu trúc/hình học/rig/animation/hiệu năng/vết rách/tay-chân/FBX/ca tự sinh/chân/dáng đi/biến dạng chi dưới/tay/giật/chuyển clip/position/secondary/retarget/tay xuyên thân khi xoay/đá/biến dạng chân trái/lỗi mesh/chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng/cấu trúc-hình học-UV-rig-animation-tương thích-hiệu năng mở rộng ext + định dạng-hình học-texture-rig-animation-hiệu năng-nền tảng ext2),
+Test giúp file boss1 này: chạy rigclaude_test.py đủ 42 nhóm (cấu trúc/hình học/rig/animation/hiệu năng/vết rách/tay-chân/FBX/ca tự sinh/chân/dáng đi/biến dạng chi dưới/tay/giật/chuyển clip/position/secondary/retarget/tay xuyên thân khi xoay/đá/biến dạng chân trái/lỗi mesh/chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng/cấu trúc-hình học-UV-rig-animation-tương thích-hiệu năng mở rộng ext + định dạng-hình học-texture-rig-animation-hiệu năng-nền tảng ext2),
 rồi sửa các lỗi FAIL bằng rigclaude.py fix và tối ưu dung lượng bằng optimize, trả lại file GLB đã sửa + báo cáo.
 ```
 
@@ -252,9 +252,9 @@ venv chỉ-numpy và Pyodide):
   tester: v4_fixed 89/178/25/6 (219 mục), v4_opt 89/179/25/6 (220 mục),
   v2 63/133/42/35 (220 mục).
 
-## Phụ lục A — Bảng tra cứu toàn bộ ca test (39 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2)
+## Phụ lục A — Bảng tra cứu toàn bộ ca test (42 nhóm S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B/S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH)
 
-Phần chính của guide (mục 2) mô tả 5 nhóm gốc S/G/R/A/P. Vòng mở rộng 1 thêm 4 nhóm T/H/F/X; vòng mở rộng 2 thêm 6 nhóm L/W/D/M/V/C; vòng mở rộng 3 thêm 3 nhóm U/Q/K; vòng mở rộng 4 (gấp) thêm 2 nhóm Y/Z; vòng mở rộng 5 thêm 1 nhóm E (Mesh); đợt 2 phân tích.html thêm 4 nhóm N/O/J/B (chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng); vòng 6 thêm 14 nhóm ext/ext2 (S1/G1/U1/R1/A1/C1/P1 + S2/G2/U2/R2/A2/P2/C2) và nối file ext3 thật của Claude Pro (18 luật, dùng chung nhóm gốc S/R/A/P/C — S3/R3/A3/P3/C3 chỉ là tên mục trong file thật) — tổng 39 nhóm. Điểm mới có trọng số (xem mục "Điểm và ngưỡng" — điểm cũ chỉ S/G/R/A/P, điểm mới = S 0,09 · G 0,09 · R 0,09 · A 0,10 · P 0,04 · T 0,05 · H 0,05 · X 0,05 · L 0,05 · W 0,04 · D 0,04 · M 0,05 · V 0,03 · C 0,03 · U 0,06 · Q 0,04 · K 0,04 · Y 0,02 · Z 0,02 · E 0,02 · N 0,04 · O 0,04 · J 0,03 · B 0,03; khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Chi tiết 12 nhóm mới: xem Phụ lục E; chi tiết 4 nhóm N/O/J/B: xem Phụ lục G; chi tiết 14 nhóm ext/ext2 + ext3: xem Phụ lục H.
+Phần chính của guide (mục 2) mô tả 5 nhóm gốc S/G/R/A/P. Vòng mở rộng 1 thêm 4 nhóm T/H/F/X; vòng mở rộng 2 thêm 6 nhóm L/W/D/M/V/C; vòng mở rộng 3 thêm 3 nhóm U/Q/K; vòng mở rộng 4 (gấp) thêm 2 nhóm Y/Z; vòng mở rộng 5 thêm 1 nhóm E (Mesh); đợt 2 phân tích.html thêm 4 nhóm N/O/J/B (chuyển động/tư thế/tải trọng/hoạt ảnh mở rộng); vòng 6 thêm 14 nhóm ext/ext2 (S1/G1/U1/R1/A1/C1/P1 + S2/G2/U2/R2/A2/P2/C2) và nối file ext3 thật của Claude Pro (18 luật, dùng chung nhóm gốc S/R/A/P/C — S3/R3/A3/P3/C3 chỉ là tên mục trong file thật); gộp 2 đợt thêm 3 nhóm VR/KF/VH (VRM, face/morph, VRM humanoid) — tổng 42 nhóm. Bảng này chưa liệt kê từng ca VR/KF/VH — chi tiết 3 nhóm mới: xem Phụ lục H.10/H.11/H.12. Điểm mới có trọng số (xem mục "Điểm và ngưỡng" — điểm cũ chỉ S/G/R/A/P, điểm mới = S 0,09 · G 0,09 · R 0,09 · A 0,10 · P 0,04 · T 0,05 · H 0,05 · X 0,05 · L 0,05 · W 0,04 · D 0,04 · M 0,05 · V 0,03 · C 0,03 · U 0,06 · Q 0,04 · K 0,04 · Y 0,02 · Z 0,02 · E 0,02 · N 0,04 · O 0,04 · J 0,03 · B 0,03 · S1/G1/U1/R1/A1/C1/P1/S2/G2/U2/R2/A2/P2/C2/VR/KF/VH mỗi nhóm 0,01; khi nhóm F áp dụng, F lấy 0,08 và các nhóm khác ×0,92). Chi tiết 12 nhóm mới: xem Phụ lục E; chi tiết 4 nhóm N/O/J/B: xem Phụ lục G; chi tiết 14 nhóm ext/ext2 + ext3: xem Phụ lục H.
 
 Số mục đo thật trên boss1 (mặc định `--type biped`, không `--fbx`): **v4_fixed 330 mục** (S 2 / G 14 / R 15 / A 177 / P 11 / T 4 / H 6 / F 1 / X 100), **v4_opt 331 mục** (S 3 — thêm mục `S.quant` INFO vì file đã lượng tử hoá), **v2 331 mục**, **v4_opt_sharp 334 mục** (X.region 12 thay vì 9 vì file có 2 primitive). Chạy kèm `--fbx file.fbx`: F có 6 mục thật thay vì 1 mục `F.na` INFO nên tổng là **335 mục** trên v4_fixed — điểm cũ vẫn 89, điểm mới vẫn 96.
 
@@ -786,7 +786,7 @@ python3 scripts/rigclaude.py report boss1_rigged_v4_opt.glb --json report.json -
 Ra `report.json` 4.831 B + `report.html` 2.195 B (điểm test + phân tích, không render ảnh frame lỗi như `rigclaude_test.py --html`).
 ## Phụ lục D — 34 lệnh mới (vòng 2 + vòng 3 + vòng 4 + vòng 5)
 
-Vòng 2 thêm 18 lệnh, vòng 3 thêm 11 lệnh, vòng 4 thêm 2 lệnh, vòng 5 thêm 3 lệnh mesh, vòng 6 thêm 5 lệnh (motion/bonename/loopseam/toescrape/propclear), vòng 7 thêm 1 lệnh (stress) — tổng `rigclaude.py` có **57 lệnh** (17 cũ + 40 mới).
+Vòng 2 thêm 18 lệnh, vòng 3 thêm 11 lệnh, vòng 4 thêm 2 lệnh, vòng 5 thêm 3 lệnh mesh, vòng 6 thêm 5 lệnh (motion/bonename/loopseam/toescrape/propclear), vòng 7 thêm 1 lệnh (stress), đợt 2 gộp luật BAS thêm 1 lệnh (`rootextract`, xem H.12.4) — tổng `rigclaude.py` có **58 lệnh** (17 cũ + 41 mới).
 Mỗi lệnh đều chạy thật trên file Hòa Thượng 2 (`hoathuong2_rigged_15clips.glb`, 15 clip, 33 xương,
 cao 1,998 m). Số đo dưới đây là kết quả thật.
 
@@ -1160,9 +1160,14 @@ người thật plaus được nên không đặt ngưỡng 6.000/10.000 như b�
 | `scripts/rigclaude_test_ext.py` — `DIAG_RULES_EXT` | 31 |
 | `scripts/rigclaude_test_ext2.py` — `DIAG_RULES_EXT2` | 45 |
 | `scripts/rigclaude_test_ext3.py` — file thật Claude Pro, 18 luật (`R.add` + `R.grade`) | 18 |
-| **Tổng** | **456** |
+| `scripts/rigclaude_test_ext4.py` — `DIAG_RULES_EXT4` (đợt 1a: animationsight 14 + VRM 56 + assimp 12 + trimesh 14) | 96 |
+| `scripts/rigclaude_test_ext5.py` — `DIAG_RULES_EXT5` (đợt 1b: cgltf 7 + 3d-animator 35 + glTF-Transform 2 + meshoptimizer 1 + VRM-H/UVRM 26) | 71 |
+| `scripts/rigclaude_test_ext6.py` — `DIAG_RULES_EXT6` (đợt 2: BAS 35, EL4CTEO/blender-skills MIT — xem H.12) | 35 |
+| **Tổng** | **658** |
 
-Số học: 347 + 15 + 31 + 45 + 18 = **456 luật**, 39 nhóm, 57 lệnh (`rigclaude.py --help` = 57 = `add_parser` 57 = CMDS_GEN 57 trong RigPython.html).
+Số học: 347 + 15 + 31 + 45 + 18 + 96 + 71 + 35 = **658 luật**, 42 nhóm (không thêm nhóm mới đợt 2 — 5 luật morph dùng nhóm `KF` có sẵn, KF14–KF18), 58 lệnh (`rigclaude.py --help` = 58 = `add_parser` 58; lệnh mới đợt 2 là `rootextract`, xem Phụ lục D + H.12.4).
+
+**Ghi chú về con số nhóm theo JSON (kiểm chứng vòng gộp, 2026-12-03):** 42 là số nhóm trong `ALL_GROUPS` của `rigclaude_test.py` (danh sách đầy đủ các nhóm điểm bộ test có thể chấm). JSON kết quả của từng file mẫu trong vòng này báo **39 nhóm có điểm** (hợp cả 5 file vẫn 39) — 3 nhóm còn lại không chấm trên file thường: `F` chỉ khi nội dung FBX áp dụng, `VR` chỉ khi file có extension VRM (mọi mục `GEN_VR_*` trên 5 file mẫu đều INFO), `KF` chỉ khi có morph/face để đo (mọi mục `GEN_KF_*` trên 5 file mẫu đều INFO, không vào `group_scores`). 51 prefix id khác nhau trong `count_ast.out` là **tiền tố id luật** (`GEN_xx`/`X.*` — vd `BAS`, `CG`, `GT`, `MO`, `PT`, `TM`, `3A`, `AI`, `AS` gộp chung vào các nhóm điểm đã có như G/U1/C/KF), **không phải nhóm điểm** — không dùng 51 làm số nhóm.
 
 **Ghi chú về con số 304 (user giữ lại, tin 06:02 + nhắc lại 06:18/06:20):** 304 là số user đưa lúc 06:02 khi nói ext3 có "304 luật mới" — đếm thật trên file ext3 thật (216 dòng, md5 `6cb11b6e2d78503e6298d7735a61a0ab`) chỉ có **18 luật**, số 304 **chưa xác minh được từ file** và **KHÔNG dùng làm số luật của riêng ext3**. 304 được giữ làm **mục tiêu tổng số luật thật của cả bộ 5 file** — và đã đạt/vượt: tổng thật **456 luật, vượt mục tiêu 304 là 152 luật**. Không ghi 304 là số luật thật ở bất kỳ chỗ nào khác ngoài mục này.
 
@@ -1201,7 +1206,7 @@ Bộ này có **38 luật** (37 hàm `rule_*` trong `engine/axis_foundry/validat
 | `export_vertex_count_reasonable` (0→FAIL, >500k→WARN) | Gộp mới → `GEN_P_vertex_count` | mobile/VR <100k, desktop ~300k |
 | `export_mesh_quality_grade` (A–F) | Gộp mới → `GEN_G_mesh_quality` | manifold 15% + kín nước 10% + normal 25% + aspect 25% + cô lập 25%; D=WARN, F=FAIL |
 | `weight_quality_grade` (A–F, 5 điểm con) | Gộp mới → `GEN_R_weight_quality` | chuẩn hóa/influence/phủ/entropy/đối xứng, mỗi 20% |
-| `platform_supported` + `retarget_mapping_valid` (Unity/Unreal/Godot ≥15, Roblox ≥6 + humanoid bắt buộc) | Gộp mới → `GEN_C2_platform_bones` (nhóm C2, không phải C — C local là chuyển clip, C2 mới là nhóm nền tảng) | FAIL nếu thiếu xương; GLB không có object retarget riêng — dùng phép map tên xương sang tên chuẩn AXIS làm mapping |
+| `platform_supported` + `retarget_mapping_valid` (Unity/Unreal/Godot ≥17, Roblox ≥6 + humanoid bắt buộc) | Gộp mới → `GEN_C2_platform_bones` (nhóm C2, không phải C — C local là chuyển clip, C2 mới là nhóm nền tảng) | FAIL nếu thiếu xương; GLB không có object retarget riêng — dùng phép map tên xương sang tên chuẩn AXIS làm mapping |
 | `rig_single_root`, `rig_root_bone_exists`, `rig_bone_count_matches`, `rig_bone_parents_valid`, `rig_no_duplicate_bones` | Gộp mới → `GEN_S_rig_structure` | FAIL nếu không đúng 1 root / root không tồn tại / trùng tên / trùng chỉ số khớp / vòng lặp parent |
 | `humanoid_required_bones_present`, `humanoid_bone_hierarchy` | Gộp mới → `GEN_R_humanoid_chain` | 20 xương bắt buộc AXIS + chuỗi Hips→Spine→Chest→Neck→Head… |
 | `deform_weights_normalized` | Đã có (`R.weights` + `GEN_R_weights_non_normalized`) | Không gộp trùng |
@@ -1430,8 +1435,8 @@ Kết quả chạy thử trên 3 file mẫu: fix4 — armature PASS, **root_orig
 ### H.8 — Ghi chú đồng bộ số liệu
 
 - Lệnh: `rigclaude.py --help` 57 = `add_parser` 57 = CMDS_GEN 57 = cmdPick 57 option = bảng lệnh 57 dòng (RigPython.html).
-- Nhóm: 39 mã (25 gốc S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B + 7 ext1 S1/G1/U1/R1/A1/C1/P1 + 7 ext2 S2/G2/U2/R2/A2/P2/C2). GROUP_WEIGHTS có 38 key — nhóm F KHÔNG có key vì lấy trọng số động F_WEIGHT 0,08 khi `fbx_applies` (đúng thiết kế).
-- Luật: 456 = 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 (đếm bằng AST qua `gen_diag_all.py`).
+- Nhóm: 40 mã (25 gốc S/G/R/A/P/T/H/F/X/L/W/D/M/V/C/U/Q/K/Y/Z/E/N/O/J/B + 7 ext1 S1/G1/U1/R1/A1/C1/P1 + 7 ext2 S2/G2/U2/R2/A2/P2/C2 + VR). GROUP_WEIGHTS có 39 key — nhóm F KHÔNG có key vì lấy trọng số động F_WEIGHT 0,08 khi `fbx_applies` (đúng thiết kế).
+- Luật: 552 = 347 GEN + 15 BOSS + 31 ext + 45 ext2 + 18 ext3 + 96 ext4 (đếm bằng AST qua `gen_diag_all.py`).
 - Các ghi chú lịch sử giữ nguyên có chủ đích: rigclaude.html "(vòng 5 đo: 21 nhóm, 247 luật)", RigPython.html dòng 147/306 ("~82 s cho đủ 21 nhóm… 25 nhóm đợt 2 chưa đo lại thời gian").
 
 ### H.9 — Vòng sửa crash đa-primitive + 2 FAIL mới sau fix (2026-12-03, chưa đẩy)
@@ -1448,3 +1453,364 @@ Kết quả chạy thử trên 3 file mẫu: fix4 — armature PASS, **root_orig
 - (b) `Q.jitter_fbx` 25,5 (WARN) → 39,8 (FAIL) → **27,2 (WARN)**. Thủ phạm: bước collide (1 lượt 25,5→34,2; 3 lượt →39,8; góc xoay theo độ sâu xuyên p90 từng khung rất nhiễu + bật/tắt theo khung). Sửa trong `_fix_animation_pass`: chỉ giữ đoạn xuyên ≥3 khung, lấp khoảng tắt <3 khung; làm mượt Gaussian thay cho `_envelope` giãn đỉnh; gain collide 1,3→**1,0**; kiểm chứng jitter trong bước verify (hàm `_hand_jitter`): chỉ giữ collide khi pen giảm >0,002 VÀ jitter tay không tăng quá max(2 mm, 15%), nếu không hoàn tác về pose chỉ-IK.
 - Điểm sau vòng này: fix4 **81/71** (vòng trước 81/70), 13 FAIL / 22 WARN; nhóm N 33→41, Q 14→18, D 75, J 55 không đổi. Fix lần 2 idempotent (81/71, 13 FAIL). boss1 fixed 89/76 → **88/76** (11 FAIL); LHS 74/73 → **78/76** (19→15 FAIL, Y 0→100, L 63→88).
 - Đánh đổi còn lại (ghi rõ, không giấu): fix4 `Y.arm_pen_frames` PASS 8% → **FAIL 21%** (ngưỡng 20%, vượt ~1 khung mẫu @5fps; file gốc đã FAIL 24% nên vẫn tốt hơn gốc); LHS `A.toe_drag` 1 clip WARN 42% → **FAIL 58%**; boss1 nhóm Y 100→80, `A.penetration` 1 clip PASS→WARN 5,5%. `Q.jitter_peak` fix4 vẫn FAIL (319,9 mm) — key lỗi đơn lẻ của mocap gốc, ngoài phạm vi vòng này.
+
+### H.10 — Đợt 1a: gộp 96 luật mới (animationsight + VRM validator + assimp + trimesh, 2026-12-03, chưa đẩy)
+
+File mới `scripts/rigclaude_test_ext4.py` (`DIAG_RULES_EXT4`, 96 luật; `check_ext4()` gọi trong `run()`; thiếu file thì INFO như ext/ext2/ext3). Nhóm mới **VR** (VRM, trọng số 0,01 như các nhóm ext khác) — nhóm `V` đã có (Interpolation/giật) nên không dùng lại được. Các luật còn lại dùng lại chữ nhóm lõi (A/B/G/E/L/N/O/J/R/S/U/W). Logic đo **viết lại bằng Python/numpy trên dữ liệu GLB, KHÔNG import/copy code của họ**. Số tổng sau đợt này: **552 luật, 40 nhóm** (đếm bằng AST).
+
+Attribution + license từng nguồn (ghi trong merge list ở `~/workspace/<tên>-study/MERGE-LIST.md`):
+
+| Nguồn | Luật gộp | License | Ghi chú |
+|---|---|---|---|
+| animationsight (lõi animation, ưu tiên cao nhất) | 14/14 (`GEN_AS_*`) | MIT | COM bằng khối lượng đoạn Dempster; mẫu @30fps dùng chung `_motion_samples` |
+| VRM validator (VRM 1.0) | 56/56 (`GEN_VR_vrm01..56`, nhóm VR) | Apache-2.0 | Chỉ chạy trên file có `VRMC_vrm` trong `extensionsUsed` (theo nội dung, không theo đuôi `.vrm`); file không phải VRM → 56 INFO "không áp dụng" |
+| assimp ValidateDataStructure | 12/19 (`GEN_AI_*`) | BSD | 7 luật trùng đã có thì bỏ (xem dưới) |
+| trimesh | 14 mục (`GEN_TM_*`) | MIT | Tính trên mesh đã weld (`sm.Pw/Fw`); volume chỉ tin khi component kín nước |
+
+**Luật trùng đã bỏ (ghi rõ trùng với luật nào):** assimp M04, M07 (key time không tăng) = `GEN_S_anim_input_non_increasing` (quét mọi sampler kể cả weights/morph); M08 (xương 0 weight) = `R.unused_joints` (INFO — assimp WARN, giữ INFO cũ); M10 (trùng tên xương trong mesh) = `GEN_S_rig_structure`; M14 (UV NaN/Inf) = `GEN_S_accessor_invalid_float`; M16 (normal độ dài 0) = `GEN_S_accessor_vec3_non_unit` (|n|=0 lệch 1 > 0,00674); M17 phần NaN/Inf = `GEN_S_accessor_invalid_float` (chỉ giữ "mọi tangent giống hệt nhau"); M19 (material có texture mà mesh thiếu UV) = `E.uv_missing`; trimesh M04 (winding đo riêng) = `E.winding` + `G.winding` (cùng đếm cạnh chung cùng chiều); trimesh M06 phần NaN/Inf = `GEN_S_accessor_invalid_float` (chỉ giữ degree 1–2).
+
+#### H.10.1 — animationsight, 14 luật (`GEN_AS_*`)
+
+| Luật | Đo bằng gì | Ngưỡng / verdict |
+|---|---|---|
+| `ground_pen` | Khớp chìm dưới sàn (sàn = p10 điểm thấp nhất mỗi frame) | FAIL nếu sâu > 5 mm |
+| `foot_slide_abs` | Chân planted (cao < ngưỡng tiếp xúc VÀ tốc độ < 120 mm/s) mà trôi ngang | WARN nếu tổng trượt > 50 mm (peak > 50 mm/s) |
+| `contact_def` | Đếm event plant/lift từng chân | INFO |
+| `motion_pop` | Spike gia tốc 1 frame: robust z > 12 VÀ ≥ 4× vùng lân cận (cửa sổ f−6..f−3, f+4..f+7) | WARN; ≥ 4 khớp cùng dính = pose snap, ít hơn = joint pop |
+| `ballistics` | Fit parabola cho COM ở đoạn bay ≥ 5 frame, tỉ lệ r = g_fit/g | WARN nếu r < 0,75 (floaty) hoặc r > 1,3 (heavy) |
+| `root_on_rails` | Đoạn bay ≥ 5 frame mà COM không rơi | WARN nếu r ≤ 0 hoặc (|r| < 0,09 VÀ biên độ dọc < 0,5× độ rơi kỳ vọng); kiểm TRƯỚC ballistics để không gán nhầm floaty |
+| `loop_seam_rel` | Gap cuối–đầu clip (đã trừ root travel) so với bước frame điển hình (median max step từng frame) | WARN nếu gap > 2× bước điển hình |
+| `com_dempster` | COM bằng khối lượng đoạn Dempster (longest-name-match) | INFO |
+| `floor_p10` | Sàn suy luận p10 | INFO |
+| `balance_support` | Khoảng cách COM tới đế đỡ (1 điểm / đoạn 2 điểm); tách frame airborne | INFO (không đặt ngưỡng — walk sạch đã 173,8 mm) |
+| `angular_geodesic` | Tốc độ góc geodesic 2·acos(\|dot(q1,q2)\|) qua `rig.sample` | INFO (không ngưỡng) |
+| `com_height_guard` | COM mean / chiều cao nhân vật | WARN ngoài [0,45; 0,65]×H (ngưỡng đề xuất, suy từ COM người thật 900–1100 mm trên người 1,7 m) |
+| `oneshot_flag` | GLB có khai báo intent oneshot không | INFO (auto nếu không khai báo) |
+| `com_weights_unknown` | Số khớp match bảng Dempster | WARN nếu match < max(3, nJ/4) → COM dùng trọng số đều |
+
+#### H.10.2 — VRM validator, 56 luật (`GEN_VR_vrm01..56`, nhóm VR)
+
+vrm01 thiếu extension `VRMC_vrm`; vrm02 primitive có TANGENT; vrm03 `specVersion` VRMC_vrm = "1.0"; vrm04 meta + humanoid bắt buộc; vrm05 meta.name không rỗng; vrm06 meta.authors ≥ 1 (trùng → WARN); vrm07 meta.licenseUrl = `https://vrm.dev/licenses/1.0/` (thiếu → Error, sai → Warning); vrm08 avatarPermission ∈ {onlyAuthor, onlySeparatelyLicensedPerson, everyone}; vrm09 commercialUsage ∈ {personalNonProfit, personalProfit, corporation}; vrm10 creditNotation ∈ {required, unnecessary}; vrm11 modification ∈ {prohibited, allowModification, allowModificationRedistribution}; vrm12 thumbnail chỉ JPEG/PNG (đọc mime từ byte ảnh thật, bufferView hoặc data URI); vrm13 thumbnail nên 1024×1024 (Warning); vrm14 thumbnailImage trỏ image không tồn tại; **vrm15 thiếu slot bắt buộc VRM 1.0 (15 slot) = Error cho mỗi slot thiếu** (sửa sai: trước đây WARN); vrm16 tên slot lạ (chỉ 55 tên chuẩn); vrm17 humanBone trỏ node không tồn tại; vrm18 2 slot chung 1 node; vrm19 hierarchy cha-con sai theo spec (neck←upperChest, shoulder←upperChest; SPEC-ONLY, validator gốc không kiểm); vrm20 scale xương ≤ 0 (SPEC-ONLY); vrm21 preset expression lạ (18 tên chuẩn); vrm22 overrideBlink/LookAt/Mouth ∈ {none, block, blend}; vrm23 MorphTargetBind trỏ node không mesh / index vượt; vrm24 MorphTargetBind thiếu weight hoặc weight không phải số; vrm25 MaterialColorBind sai material / targetValue ≠ 4 số; vrm26 TextureTransformBind sai material / scale-offset ≠ 2 số; vrm27 lookAt.type ∈ {bone, expression}; vrm28 offsetFromHeadBone ≠ 3 số (Error); vrm29 rangeMap inputMaxValue/outputScale phải là số; vrm30 MeshAnnotation node không tồn tại (Error) / type lạ; vrm31 specVersion VRMC_springBone = "1.0"; vrm32 spring 0 joint; vrm33 spring joint trỏ node không tồn tại; vrm34 hitRadius/stiffness/gravityPower < 0; vrm35 dragForce ngoài [0, 1]; vrm36 gravityDir ≠ 3 số; vrm37 spring center trỏ node không tồn tại; vrm38 colliderGroups trỏ group không tồn tại / trùng; vrm39 collider shape ∈ {sphere, capsule}; vrm40 collider thiếu node / node không tồn tại; vrm41 sphere/capsule thiếu offset/radius/tail hoặc sai độ dài; vrm42 ColliderGroup colliders thiếu/rỗng/không tồn tại/trùng; vrm43 specVersion VRMC_materials_mtoon = "1.0"; vrm44 renderQueueOffsetNumber ngoài [−9, 9]; vrm45 shade/matcap/rim/outline color factor ≠ 3 số; vrm46 rimLightingMixFactor ngoài [0, 1]; vrm47 parametricRimFresnelPowerFactor < 0; vrm48 outlineWidthMode ∈ {none, worldCoordinates, screenCoordinates}; vrm49 texture MToon trỏ texture không tồn tại; vrm50 specVersion VRMC_node_constraint = "1.0" + constraint bắt buộc; vrm51 constraint đúng 1 loại {roll, aim, rotation}; vrm52 rollAxis ∈ {X,Y,Z}, aimAxis ∈ {PositiveX, NegativeX, PositiveY, NegativeY, PositiveZ, NegativeZ}; vrm53 weight ngoài [0, 1]; vrm54 source thiếu / không tồn tại; vrm55 `KHR_texture_transform.rotation` ≠ 0 trong file VRM; vrm56 `KHR_texture_transform.texCoord` được đặt trong file VRM. **Khác upstream có chủ ý:** vrm55/56 chỉ chạy trên file VRM (upstream nổ trên mọi file có `KHR_texture_transform`).
+
+#### H.10.3 — assimp, 12 luật (`GEN_AI_*`)
+
+`anim_empty` (animation 0 channel → Error); `channel_empty` (sampler 0 key → Error); `key_beyond_duration` (key > duration + 0,001 s — trên GLB luôn PASS vì duration suy ra từ key, chỉ là guard); `morph_channel_empty` (morph 0 key → Warning, khác nodeAnim rỗng là Error); `morph_key_beyond_duration` (guard như trên); `weight_vertex_oob` (số phần tử JOINTS_0/WEIGHTS_0 ≠ số POSITION); `face_empty` (primitive TRIANGLES 0 tam giác); `color_gap` (có COLOR_n mà thiếu COLOR_{n−1} — hạ Error → Warning vì glTF khoan dung hơn); `mesh_point` (mọi đỉnh được face tham chiếu đều bằng nhau chính xác); `uv_constant` (mọi UV 1 set giống hệt nhau → Warning); `tangent_identical` (mọi tangent giống hệt nhau); `static_track` (mọi key giống hệt nhau, so sánh chính xác epsilon 0,0 — KHÔNG copy quirk boolean-epsilon Q5 và AND-compare Q6 của assimp → Warning, gọn về 1 key).
+
+#### H.10.4 — trimesh, 14 mục (`GEN_TM_*`)
+
+Euler χ = V − E + F theo từng component (mesh kín genus 0 → χ = 2; χ lẻ → chắc chắn non-manifold → FAIL); volume có dấu (chỉ tin khi component kín nước, không thì WARN "không đo được", không FAIL oan; volume < 0 → normal lật vào trong); watertight2 (mọi cạnh đúng 2 lần: dùng 1 lần = biên/lỗ, ≥ 3 lần = non-manifold → FAIL); `unref_verts` (đỉnh không face tham chiếu: > 0 → WARN, > 1% → FAIL); `broken_faces` (mặt kề ≠ 3 mặt → FAIL); `vertex_degree` (đỉnh degree 1–2 trên mesh kín → INFO/WARN); `vertex_defect` (defect 2π − Σ góc mặt: |defect| > π → WARN; Σ defect ≠ 2πχ theo Gauss–Bonnet chỉ khi kín nước → FAIL); `skinny_tri` (chiều cao min = 2·diện tích/|cạnh| < 1e-8 → FAIL; góc trong nhỏ nhất < 1° → WARN, ngưỡng đề xuất); `dihedral` (góc nhị diện 2 mặt kề > 150° → WARN, ngưỡng đề xuất); `center_mass` (NaN/Inf → FAIL; |volume| < 1e-13 → WARN); `centroid` (‖centroid − center_mass‖ > 10% đường chéo AABB trên mesh kín → WARN); `body_count` (số body kề-đỉnh ≠ số body kề-mặt → WARN, ngưỡng đề xuất); `facets` (nhóm mặt đồng phẳng (R/span)² > 5000 ⇔ θ < ~0,405° → INFO); `mesh_scale` (đường chéo AABB, chỉ báo số — INFO).
+
+#### H.10.5 — 3 sửa sai (làm trong đợt này)
+
+1. **Godot min bones 15 → 17:** `_AXIS_PLATFORM_MIN` trong `rigclaude_test.py` (`'godot': 17`) và tuple `('godot', 17)` trong `check_compat2_ext` (`rigclaude_test_ext2.py`); cause text `GEN_C2_platform_bones` sửa thành "Unity/Unreal ≥ 15, Godot ≥ 17, Roblox ≥ 6"; GUIDE dòng 1204 + PHAN-TICH.md dòng 247 sửa theo.
+2. **VRM thiếu slot bắt buộc = Error:** thể hiện trong `GEN_VR_vrm15` (1 Error mỗi slot thiếu trong 15 slot). Không có luật VRM slot nào trước đó để sửa.
+3. **Docs Godot "54 bones" là ghi sai (code có 56):** câu đó nằm trong `~/workspace/vrm-humanoid-study/MERGE-LIST-HUMANOID.md` §6.3 (docs 4.4 ghi "54 bones", stable ghi "56 bones", code 4.3 có đúng 56 xương kể cả Root); grep không thấy chuỗi "54 bones" trong `~/workspace/Blender/docs/` nên không có gì để sửa trong docs repo — ghi chú ở đây để đợt 1b (VRM-H) đối chiếu: **Godot Humanoid = 56 xương, không phải 54**.
+
+#### H.10.6 — Hiệu chỉnh tìm ra khi chạy file thật (3 bug + 1 detail, không hạ ngưỡng luật cũ)
+
+- **(B1) `face_of_edge` dùng `np.repeat` thay vì `np.tile`:** `np.concatenate` xếp [0,1] của mọi mặt trước rồi [1,2], [2,0] nên face id phải là tile (0..nF−1 × 3); dùng repeat gán sai mặt cho cạnh → cặp mặt kề sai → góc nhị diện ngẫu nhiên (median ~104° trên cả hình cầu tổng hợp). Sửa ở `_tri_geom` + `check_trimesh` (dùng chung `edge_comp_counts` đã tính đúng). Sau sửa: hình cầu median 6,8° (đúng ~9°), fix4 median 16,1°, >150° từ 1527 → 145 cặp.
+- **(B2) Khớp tiếp xúc phải ưu tiên toe, không dùng ankle:** ankle Mixamo nghỉ cao ~12 cm nên với mốc 30 mm chân không bao giờ "planted" (Idle bị đọc thành đoạn bay ~2,5 s → root-on-rails báo sai; foot-slide không bao giờ nổ). `_foot_keys` giờ ưu tiên ToeBase, chỉ dùng Foot khi không có Toe.
+- **(B3) Ngưỡng tiếp xúc theo từng rig + cross-check cao độ nghỉ:** toe boss1 nghỉ 30 mm (Mixamo ~11 mm) nên mốc tuyệt đối 30 mm làm clip đứng yên của boss1 (Attack_Slash: toe đứng yên 0,030 m trong 39/39 frame) bị tính là bay. Giờ ngưỡng mỗi bên `cth = max(30 mm, rest_y + 15 mm)`; bay chỉ khi toe vừa > floor+cth vừa > rest_y+20 mm (chống floor bị kéo xuống khi toe-end chìm — LHS DocCoCuuKiem floor −69 mm); planted khi thỏa 1 trong 2 (kèm tốc độ < 120 mm/s). Sau sửa: root-on-rails sai ở Attack_Slash và DocCoCuuKiem đều hết; Run của fix4 (bay thật, đã xác minh) vẫn báo.
+- **(B4) Detail PASS của `GEN_AS_com_height_guard` báo 0,00×H:** chỉ track ratio khi vượt ngưỡng nên lúc PASS in giá trị mặc định 0. Giờ track thêm ratio xa tâm 0,55 nhất để báo PASS đúng (vd fix4 ~0,53×H).
+- **Ngưỡng đề xuất giữ nguyên sau hiệu chỉnh** (không nổ ồ ạt trên 5 file mẫu): foot-slide WARN 50 mm tổng trượt; pop z > 12 + 4× lân cận; dihedral > 150°; skinny < 1°; unreferenced > 1% FAIL; vertex-defect |defect| > π; COM guard [0,45; 0,65]×H. Không luật cũ nào bị hạ ngưỡng.
+
+#### H.10.7 — Kiểm chứng đợt 1a (full suite, `--json --images 0`, bằng chứng `~/workspace/.shot-merge-wave1a/`)
+
+| File | Trước (legacy/mới) | Sau (legacy/mới) | FAIL / WARN sau | Luật mới nổ (đã xác minh từng cái) |
+|------|-------------------:|-----------------:|----------------:|-----------------------------------|
+| boss1 v4_fixed | 91 / 78 | **89 / 77** | 9 / 37 | 12: static_track, ballistics (Jump floaty r=0,21 — thật), com_height_guard (Death 0,43×H — clip nằm chết, thật), motion_pop (Idle f86/Death f23 — thật), root_on_rails (Taunt f35 — xem giới hạn), euler χ=−36/1/1/1 (thật), watertight2 52 biên (thật), broken_faces 46 (thật), dihedral 164 cặp, skinny 47, vertex_defect 177, volume WARN |
+| boss1 sharp | 91 / 78 | **89 / 77** | 9 / 37 | 12, như v4_fixed (vertex_defect 185) |
+| boss1 sharp2 | 91 / 78 | **89 / 77** | 9 / 37 | 12, như v4_fixed (vertex_defect 185) |
+| HT2 fix4 | 79 / 69 | **78 / 68** | 17 / 29 | 12: ground_pen 13,0 mm/19 frame (thật), motion_pop (ToanPhongCuoc f1 + Walk f10/f29 — thật), root_on_rails Run f4 (bay 24/31 frame, COM không theo parabola — thật), static_track 42 track, euler χ=−65 (đã tính độc lập V=7180/E=21745/F=14500, mesh pinch nặng — thật), watertight2 5 non-manifold, broken_faces 20, body_count, dihedral 145 cặp, skinny 66, vertex_defect 39, volume WARN |
+| LHS 4 clip | 74 / 73 | **73 / 72** | 21 / 39 | 13: ground_pen 45,1 mm/28 frame (LeftToe_End chìm — thật), foot_slide 69,3 mm/23 frame (thật, chỉ thấy sau khi sửa planted), loop_seam Idle 18,5 mm/11,65× (thật), ballistics Run f0 floaty r=0,44 (thật — chân không chạm đất), root_on_rails Run f18 (đoạn bay 59 frame/1,93 s, chân không chạm đất — thật), com_height_guard DocCoCuuKiem 0,40×H (tấn sâu — thật), euler χ=−2 genus 2 (thật), watertight2 2 non-manifold, broken_faces, dihedral 84 cặp, skinny 43, vertex_defect 16, volume WARN |
+
+**Không crash file nào. 0 luật cũ đổi status trên cả 5 file** (đối chiếu từng rule id với JSON baseline vòng crash-fix `~/workspace/.shot-crashfix/postfix_*.json`; 0 đổi, 0 mất). Điểm legacy giảm nhẹ (91→89, 79→78, 74→73) hoàn toàn do luật MỚI rơi vào nhóm legacy (A/G) và nổ — không phải luật cũ đổi. 56 luật VRM không nổ trên file nào (cả 5 file đều không phải VRM → INFO); các luật assimp còn lại PASS hết trên 5 file; foot_slide PASS trên 4/5 file (chỉ LHS WARN).
+
+**Giới hạn còn lại (ghi rõ, không giấu):**
+- `GEN_AS_root_on_rails` ở boss1 Taunt f35 (6 frame, COM chỉ dao động 2 mm, ToeBase lên 53 mm): nhiều khả năng là nhón gót (heel-raise — ToeBase lên trong khi đầu ngón chân vẫn chạm đất) chứ không phải bay; boss1 không có khớp Toe_End nên không phân biệt được — WARN là mức đúng, cần xem clip để kết luận.
+- `GEN_AS_com_height_guard` nổ WARN trên clip nhân vật cố tình thấp (Death 0,43×H, DocCoCuuKiem tấn sâu 0,40×H) — đo đúng, nhưng ngữ nghĩa "sai scale" không áp cho clip nằm/chết/tấn sâu.
+- Sàn suy luận p10 có thể bị kéo xuống khi toe-end chìm (LHS DocCoCuuKiem: floor −69 mm) → `GEN_AS_ground_pen` báo thiếu (45 mm thay vì ~85 mm so với chỗ chân thường đậu) nhưng vẫn FAIL đúng hướng bảo thủ; M6 đã được bảo vệ bằng cross-check cao độ nghỉ (H.10.6 B3).
+- `GEN_AS_motion_pop` ở frame 1 clip (ToanPhongCuoc f1) có thể là artifact biên (gradient một phía ở đầu clip) — vẫn WARN, xem chi tiết để quyết.
+- VRM 56 luật chưa từng chạy trên file VRM thật (không có file mẫu VRM) — chỉ mới kiểm đường INFO trên file không phải VRM; cần 1 file `.vrm` thật để kiểm đường FAIL/WARN trước khi tin hoàn toàn.
+
+#### H.11 — Đợt 1b: 71 luật ext5 (`scripts/rigclaude_test_ext5.py`, nhóm mới KF + VH)
+
+Gộp phần 2 của đợt 1 (đợt 1a xong ở H.10): cgltf 7 + 3d-animator 35 + glTF-Transform 2 + meshoptimizer 1 + VRM-H 21 + UVRM 5 = **71 luật mới, tổng 552 + 71 = 623 luật / 42 nhóm**. Không import/copy code nguồn — tự viết lại logic bằng Python/numpy. Nhóm `K` đã tồn tại ("Retarget readiness") nên face/lip-sync dùng nhóm mới `KF`; VRM-H/UVRM dùng nhóm mới `VH` (5 luật VRM-H generic đặt nhóm `R` hiện có, H-11 đặt nhóm `C`). 7 luật trùng đã bỏ: cgltf M8 (= `GEN_S_anim_output_invalid_count`), VRM-H-13 (đã làm ở H.10.5), UVRM-05/06/08/09 (= luật đã có), UVRM-07 (GLB không có cờ active/inactive như Unity — N/A).
+
+**Attribution + license:** cgltf meshopt — MIT (KhronosGroup/cgltf); 3d-animator — MIT; glTF-Transform inspect — MIT (donmccurdy/glTF-Transform); meshoptimizer/gltfpack — MIT (zeux/meshoptimizer); VRM-H theo spec VRM (CC0-1.0) + three-vrm (MIT) + Godot (MIT); UVRM theo UniVRM (MIT).
+
+##### H.11.1 — cgltf meshopt, 7 luật (`GEN_CG_*`, nhóm S)
+
+| Luật | Đo bằng gì | Ngưỡng |
+|------|-----------|--------|
+| `GEN_CG_meshopt_buffer` | `EXT_meshopt_compression` có tồn tại + buffer hợp lệ không | thiếu extension → INFO (không áp dụng) |
+| `GEN_CG_meshopt_stride` | stride bufferView khớp mode (TRIANGLES: bội của 3) | sai → FAIL |
+| `GEN_CG_meshopt_mode` | mode trong {TRIANGLES, TRIANGLE_STRIP, TRIANGLE_FAN} | ngoài enum → FAIL |
+| `GEN_CG_meshopt_index_stride` | index stride 2/4 byte | khác → FAIL |
+| `GEN_CG_meshopt_filter` | filter khớp stride (OCTAHEDRAL chỉ cho NORMAL 8-bit…) | sai → WARN |
+| `GEN_CG_morph_weights_count` | `mesh.weights` == số morph target | lệch → FAIL |
+| `GEN_CG_node_weights_count` | `node.weights` == số morph target | lệch → FAIL |
+
+##### H.11.2 — 3d-animator, 35 luật (`GEN_3A_*` nhóm D/A/W/B/R/H/O/L/E + `GEN_KF_*` nhóm KF)
+
+Face/lip-sync (nhóm KF, 13 luật — đo trên curve morph/weight, không cần ảnh):
+
+| Luật | Đo bằng gì | Ngưỡng |
+|------|-----------|--------|
+| `GEN_KF_pp_closure` | khép môi (mouthClose) khi phát âm P/B/M — proxy: khả năng khép môi chung qua jaw/mouthClose | không khép được → WARN |
+| `GEN_KF_jaw_chatter` | jaw rung (đổi dấu vận tốc liên tục) | rung → WARN |
+| `GEN_KF_curve_range` | biên độ curve morph trong [0, 1] | ngoài → FAIL |
+| `GEN_KF_max_jaw` | jaw max khi há to | > 1,0 → WARN |
+| `GEN_KF_blink_count` | số lần chớp mắt (blink curve) | 0 lần trong clip dài → INFO |
+| `GEN_KF_pp_jaw_clamp` / `GEN_KF_ff_jaw_clamp` | jaw kẹp khi phát âm P/F | jaw ≥ 0,9 lúc mouthClose → WARN |
+| `GEN_KF_identity_ssim` / `GEN_KF_identity_landmark` / `GEN_KF_identity_blink` | giữ khuôn mặt (SSIM/landmark/blink-diff) — **INFO-only: cần ảnh gốc + render + MediaPipe, GLB không có** | — |
+| `GEN_KF_dead_channel` | kênh morph/weight chết (hằng 0 cả clip) | chết → WARN |
+| `GEN_KF_auto_gain` | auto-gain curve (biên độ tự động) | ngoài band → WARN |
+| `GEN_KF_gaze_probe` | hướng nhìn (eyeLook) lúc nghỉ | lệch > 30° → WARN |
+
+Mesh + animation (nhóm D/A/W/B/R/H/O/L/E, 22 luật):
+
+| Luật | Đo bằng gì | Ngưỡng (sau hiệu chỉnh — xem H.11.6) |
+|------|-----------|--------------------------------------|
+| `GEN_3A_mesh_fold` / `GEN_3A_mesh_tilt` / `GEN_3A_mesh_sliver` | tam giác gập (dot < 0) / nghiêng (dot < 0,5) / dẹt (q < 0,1) khi áp shape key | > gate max(2×base, 2) → FAIL |
+| `GEN_3A_combo_extremes` | tổng defect khi áp combo scream/sob/halfblink/wide | > gate → FAIL |
+| `GEN_3A_self_intersection` | capsule forearm/hand vs chain khác lúc nghỉ (slack 35%) | giao nhau → FAIL |
+| `GEN_3A_foot_contact` | slide median chân trong lúc contact (≥ 10 frame, ≥ 5%) | > 250 mm/s FAIL / > 100 mm/s WARN |
+| `GEN_3A_hand_contact` | signed distance tay → mesh torso (KD-tree, hệ local hông), plateau ≥ 5 frame trong 12 cm | xuyên > 30 mm hoặc gap > 25 mm → FAIL; xuyên > 10 mm hoặc gap > 15 mm → WARN |
+| `GEN_3A_footstep_sync` | step event trong animation extras vs frame contact | **INFO-only: GLB không có kênh step-event** |
+| `GEN_3A_weapon_in_body` | node vũ khí (sword/blade/kiếm/gậy) chạm thân | **INFO-only: cần định nghĩa lưỡi theo mesh** |
+| `GEN_3A_playback_rate` | rate = tốc độ đích / natural speed | **INFO-only: cần tốc độ đích** |
+| `GEN_3A_cadence_autocorr` | nhịp bước bằng autocorrelation cao độ bàn chân | INFO (peak > 0,3×ac[0], chu kỳ 0,4–2,5 s) |
+| `GEN_3A_natural_speed` | tốc độ tự nhiên (median cửa sổ 1 s) | INFO |
+| `GEN_3A_bake_check` | toe heights SO VỚI REST: walk min, idle range, run flight max | walk [−2, +15] mm PASS / [−20, +40] WARN / else FAIL; idle ≤ 15 PASS / ≤ 80 WARN / else FAIL; run [220, 360] PASS / [120, 480] WARN / else FAIL |
+| `GEN_3A_effector_pop` | 1 frame nhanh > 3× frame kề và > 0,5 m/s — gom chuỗi liên tiếp thành 1 event, chuỗi ≥ 2 frame là chuyển động nhanh thật, không tính | ≥ 3 pop FAIL / 1–2 WARN |
+| `GEN_3A_angular_pop` | vận tốc góc WORLD hips/spine/chest/head (15 fps) — pop = spike > 200°/s và > 3× frame kề (xoay liên tục không phải pop) | ≥ 3 pop FAIL / 1–2 WARN |
+| `GEN_3A_retarget_check` | dot hướng xương + hinge khuỷu/gối nguồn vs đích | **INFO-only: cần cặp source/target** |
+| `GEN_3A_ik_reach` | chi duỗi max / (upper + lower lúc nghỉ) | > 1,02 FAIL (giãn xương thật) / > 1,005 WARN |
+| `GEN_3A_elbow_hinge` | trục swing của rotation tương đối ForeArm vs UpperArm sau khi tách twist quanh trục dọc cẳng tay (swing-twist decomposition), so với lúc nghỉ | > 70° FAIL / > 15° WARN; swing lúc nghỉ < 10° → INFO (tay thẳng, không có trục hinge để so) |
+| `GEN_3A_forearm_twist` | xoắn cẳng tay vs mid-prone lúc nghỉ (wrap về (−180, 180]) | ngoài −120°…+150° FAIL / ngoài −75°…+100° WARN |
+| `GEN_3A_pose_probe` | hông % chiều dài chân + facing lúc nghỉ | hông < 87% hoặc facing > 50° → WARN |
+| `GEN_3A_leg_probe` | knee flex / foot yaw / ankle width lúc nghỉ | INFO (không ngưỡng cứng) |
+| `GEN_3A_subdiv_exactness` | mesh sau Catmull-Clark vs gốc (tol 1e-5 × bbox diag) | **INFO-only: cần mesh sau subdivision** |
+
+##### H.11.3 — glTF-Transform VRAM, 2 luật (`GEN_GT_*`, nhóm P)
+
+| Luật | Đo bằng gì | Ngưỡng |
+|------|-----------|--------|
+| `GEN_GT_vram_texture` | VRAM texture ước theo glTF-Transform (mipmaps ×~1,33, RGB8 mở rộng thành RGBA8 trên GPU) | > 512 MB desktop / > 256 MB mobile → WARN |
+| `GEN_GT_keyframe_density` | keyframe/giây từng clip | > 60/s → WARN |
+
+**Đợt 2 (BAS-38) gộp chung phần VRAM vào 2 luật này, KHÔNG đếm 2 lần** (id đã chốt: `GEN_GT_vram_texture`, `GEN_GT_keyframe_density`).
+
+##### H.11.4 — meshoptimizer, 1 luật (`GEN_MO_*`, nhóm U)
+
+| Luật | Đo bằng gì | Ngưỡng |
+|------|-----------|--------|
+| `GEN_MO_image_name_collision` | 2 image URI khác nhau nhưng cùng basename | trùng → WARN (ghi đè khi xuất/gộp) |
+
+##### H.11.5 — VRM humanoid, 26 luật (`GEN_VH_*` nhóm VH/R/C + `GEN_VH_uvrm*`)
+
+12 luật đã xác minh theo spec + 8 luật ngưỡng ĐỀ XUẤT (hiệu chỉnh ở H.11.6) + 5 luật UVRM ngưỡng thật từ UniVRM. **T-pose (H-14–H-18, H-19, UVRM-01–04) chỉ chạy khi file có extension VRM** (`VRMC_vrm`/`VRM` trong extensionsUsed/Required); file thường → INFO skip (tránh FAIL oan tay buông Mixamo).
+
+| Luật | Đo bằng gì | Ngưỡng |
+|------|-----------|--------|
+| `GEN_VH_h01_hierarchy` | cha-con theo parent map VRM 1.0 (neck←upperChest, shoulder←upperChest…) | sai → FAIL |
+| `GEN_VH_h02_scale_pos` | scale xương humanoid > 0 (spec cấm scale 0) | ≤ 0 → FAIL |
+| `GEN_VH_h03_scale_uniform` | scale node đồng nhất dương | lệch tương đối > 1e-3 (ĐỀ XUẤT) → FAIL |
+| `GEN_VH_h04_in_skin` | xương humanoid có trong skin.joints | thiếu → FAIL |
+| `GEN_VH_h05_bone_len` | độ dài xương humanoid | ≤ 1e-4 m (ĐỀ XUẤT) → FAIL |
+| `GEN_VH_h06_symmetry` | lệch độ dài xương trái/phải | ≤ 5% PASS / 5–15% WARN / > 15% FAIL (ĐỀ XUẤT) |
+| `GEN_VH_h07_chain_complete` | chuỗi chi đủ mắt xích giữa | thiếu → FAIL |
+| `GEN_VH_h08_upperchest` | upperChest chỉ tồn tại khi có chest | sai → FAIL |
+| `GEN_VH_h09_finger_chain` | chuỗi ngón đủ 3 đốt | thiếu → FAIL |
+| `GEN_VH_h10_hips_top` | hips là xương cao nhất của chuỗi chân (không có cha humanoid) | sai → FAIL |
+| `GEN_VH_h11_godot_17` (nhóm C) | Godot cần đủ 17 xương humanoid | thiếu → FAIL |
+| `GEN_VH_h12_vrm0x_17` | VRM 0.x cần đủ 17 xương bắt buộc | thiếu → FAIL |
+| `GEN_VH_h14_tpose_arms` | T-pose tay ngang (góc cánh tay vs ngang) | > 45° FAIL / > 20° WARN (ĐỀ XUẤT; UniVRM dùng dot ≥ 0,8) |
+| `GEN_VH_h15_tpose_feet` | T-pose chân thẳng đứng | > 20° (ĐỀ XUẤT) → WARN |
+| `GEN_VH_h16_tpose_upright` | T-pose thân thẳng đứng | > 2–3% chiều cao (ĐỀ XUẤT) → WARN |
+| `GEN_VH_h17_tpose_hands` | T-pose bàn tay ngang | > 25° (ĐỀ XUẤT) → WARN |
+| `GEN_VH_h18_tpose_fingers` | T-pose ngón tay duỗi | > 25° (ĐỀ XUẤT) → WARN |
+| `GEN_VH_h19_feet_ground` | chân chạm đất lúc T-pose | |minY| > 5 mm (ĐỀ XUẤT) → WARN |
+| `GEN_VH_uvrm01_facing` | mặt hướng +Z (dot ≥ 0,8 — ngưỡng THẬT UniVRM) | < 0,8 → FAIL |
+| `GEN_VH_uvrm02_tpose_dot` | T-pose tay ngang dot ≥ 0,8 mỗi bên (ngưỡng THẬT UniVRM) | < 0,8 → FAIL |
+| `GEN_VH_uvrm03_posefreeze` | node có rotation/scale lạ → cần PoseFreeze | có → WARN |
+| `GEN_VH_uvrm04_jaw` | có xương Jaw | có → WARN |
+| `GEN_VH_uvrm10_name_chars` | tên material/texture/mesh > 64 ký tự (đếm KÝ TỰ — khác ext3 `C.name_len` đếm byte > 63) | > 64 → FAIL |
+| `GEN_VH_h20_name_map` (nhóm R) | tên xương map được sang slot VRM | không map được → INFO (xương phụ là hợp lệ) |
+| `GEN_VH_h21_required_weight` (nhóm R) | xương bắt buộc có weight | thiếu → FAIL |
+| `GEN_VH_h22_slot_unique` (nhóm R) | mỗi slot VRM chỉ 1 xương | trùng → FAIL |
+
+##### H.11.6 — Hiệu chỉnh tìm ra khi chạy file thật (6 bug đo sai + probe hiệu chỉnh)
+
+Probe chẩn đoán `~/workspace/.shot-merge-wave1b/probe_calib.py` đo trước trên 5 file mẫu, rồi sửa:
+
+- **(C1) D5 phân loại chain bằng substring tên thô sai:** `LeftArm` (Mixamo) không chứa 'upperarm' → bị xếp 'torso'; cặp `LeftForeArm vs LeftArm` (kề nhau, chung đầu mút → khoảng cách 0 theo cấu tạo) không bị loại. Sửa: phân loại bằng roles/slot map; loại cặp cha-con/chung khớp. **Guard capsule:** bán kính > 0,75× độ dài đoạn = áo choàng phồng → bỏ qua đoạn đó (fix4 spine r55 392 mm / đoạn 118 mm = 3,32; hand 237 mm / 66 mm = 3,58; boss1 lowerarm 74 mm / 186 mm = 0,40 vẫn tin được).
+- **(C2) A2 capsule torso phình do áo choàng:** torso radius 392 mm → xuyên giả 217 mm (fix4) / 404 mm (lhs). Sửa: triển khai lại đúng merge list — signed distance tới mesh torso đã bake bằng KD-tree trên đỉnh torso trong hệ local của hông (scipy `cKDTree`, fallback brute-force theo chunk).
+- **(C3) H1 đo sai khung tham chiếu — và cả 2 cách đo mặt phẳng đều bị nhiễu bởi pronation:** so hướng gập với lúc nghỉ trong hệ world → tay giơ cao (Wave/Attack) xoay cả cánh tay làm lệch > 70° giả. Thử hệ local upper-arm + guard flex > 20°: vẫn FAIL 70,3° (Attack_Punch tay L). Thử pháp tuyến mặt phẳng gập S-E-W trong hệ local upper-arm: 58–90° trên cả 3 file (kể cả Run — cổ tay xoay quanh trục dọc cẳng tay làm mặt phẳng gap xoay theo). Thử trục rotation tương đối ForeArm vs UpperArm: vẫn 80,6° (trộn cả twist). Sửa cuối: **swing-twist decomposition** — tách twist quanh trục dọc cẳng tay, chỉ so trục swing (trục hinge thật) với lúc nghỉ; ngưỡng merge list giữ nguyên (> 15° WARN / > 70° FAIL). Đo thật: boss1 40,7°/39,5° (WARN), lhs 64,6°/38,4° (WARN), fix4 không đo được (swing lúc nghỉ < 10° → INFO, tay thẳng lúc nghỉ nên không có trục hinge để so).
+- **(C4) B1 sai định nghĩa:** so toe min với floor p5 (luôn âm → WARN giả Walk −6 mm). Sửa: so với rest toe Y (walk min −2..+15 mm; idle range ~10 mm; run flight 250–320 mm). Đo thật: boss1 Run chỉ lên 39 mm (không có flight thật), fix4 Run 206 mm, lhs Run 302 mm, lhs Idle range 71 mm.
+- **(C5) B2 đếm trùng frame liên tiếp:** Attack_Punch foot_R f14+f15 nhanh 2 frame liền = bước nhanh thật, không phải pop 1 frame. Sửa: gom chuỗi liên tiếp thành 1 event, chỉ event dài 1 frame mới tính là pop (boss1: Kick f6 = 1 pop; fix4: tay L/R f2 = 2 pop ở đầu clip ToanPhongCuoc — clip bắt đầu giữa chừng, thật).
+- **(C6) B3 dùng đạo hàm góc local so với nghỉ → đánh giá thấp; vận tốc góc world tuyệt đối thì báo sai khi nhân vật xoay liên tục** (ToanPhongCuoc head 376°/s, Attack_Punch head 573°/s — xoay người, không phải pop). Sửa: vận tốc góc world (15 fps) + pop = spike > 200°/s VÀ > 3× median frame kề.
+- **(C7) H2 twist không wrap:** `2*atan2` trả (−360, 360] nên rest twist −360° làm lệch mọi rel (fix4 tay L: 100% frame > 100° giả). Sửa: wrap về (−180, 180] ngay khi tính.
+- **(C8) A1 slide median trên quá ít frame contact:** boss1 Walk chỉ 3 frame contact → median 107 mm/s nhiễu. Sửa: chỉ tính khi ≥ 10 frame contact và ≥ 5%; ngưỡng FAIL > 250 mm/s / WARN > 100 mm/s (lhs DocCoCuuKiem 151 mm/s → WARN; fix4 ToanPhongCuoc 116 mm/s → WARN).
+- **(C9) R2 tiêu chí "frac > 30% frame > 0,985" là false positive:** tay Walk của lhs thẳng gần hết clip (max 0,991, 100% frame > 0,985) là đúng tư thế đi bộ; ToanPhongCuoc tay R 76% > 0,985 là thế võ giữ tay duỗi. Sửa: chỉ chấm theo max vượt cực đại giải phẫu (> 1,02 FAIL / > 1,005 WARN); frac chỉ ghi vào detail tham khảo.
+- **(C10) D5 ngón tay bị tính là chain riêng:** `LeftHandThumb1` không có trong roles → chain 'other' → cặp `LeftForeArm vs LeftHandThumb1` (kề nhau qua bàn tay, d = 81 mm < ngưỡng 101 mm) báo FAIL giả trên lhs. Sửa: ngón tay thừa hưởng chain của tổ tiên gần nhất (tối 4 cấp) — ngón tay thuộc tay.
+- **(C11) H2 twist 179° ở biên clip là giật đầu/cuối, không phải xoắn thật:** fix4 ToanPhongCuoc tay L 179° ở f1, tay R 177° ở f1, cùng lúc B2 thấy pop tay 7–8 m/s ở f2; cuối clip f186–188 cũng ±150–167°. Probe continuity (đổi dấu quaternion cho liên tục) không đổi gì → không phải artifact double-cover. Sửa: bỏ 2 frame đầu/cuối mỗi clip khi tính max twist; giữa clip fix4 còn ~108° (f129–130, 2 frame liên tiếp — xoắn thật lúc xoay tay trong bài quyền) → WARN.
+- **Ngưỡng đề xuất giữ nguyên sau hiệu chỉnh** (không nổ ồ ạt trên 5 file mẫu): H03 1e-3; H05 1e-4 m; H06 5%/15%; H14 20°/45°; H15 20°; H16 2%/3% chiều cao; H17/H18 25°; H19 5 mm. Không luật cũ nào bị hạ ngưỡng.
+
+##### H.11.7 — Kiểm chứng đợt 1b (full suite, `--json --images 0`, mỗi file 1 process riêng, bằng chứng `~/workspace/.shot-merge-wave1b/`)
+
+> ⚠️ Crash ext4 không xác định khi chạy nhiều file chung 1 process (xem H.11.8) — đợt 1b chạy mỗi file 1 process riêng để tránh.
+
+| File | Trước đợt 1b (legacy/mới) | Sau đợt 1b (legacy/mới) | FAIL / WARN sau | Luật mới nổ (đã xác minh từng cái) |
+|------|--------------------------:|------------------------:|----------------:|-----------------------------------|
+| boss1 v4_fixed | 89 / 77 | **90 / 77** | 9 / 37 | 3: B1 FAIL (Run toe flight 39 mm — không có flight thật; Walk toe min −13 mm), B2 WARN (1 pop Kick foot_R f6, 0,99 m/s vs kề 0,29), H1 WARN (trục swing 40,7° Attack_Punch tay L) |
+| boss1 sharp | 89 / 77 | **90 / 77** | 9 / 37 | 3, như v4_fixed |
+| boss1 sharp2 | 89 / 77 | **90 / 77** | 9 / 37 | 3, như v4_fixed |
+| HT2 fix4 | 78 / 68 | **78 / 68** | 17 / 30 | 4: A1 WARN (ToanPhongCuoc slide 116 mm/s), B1 WARN (Run 206 mm), B2 WARN (2 pop tay f2 đầu clip, 7,9/7,3 m/s — clip bắt đầu giữa chừng, thật), H2 FAIL (twist 177° Idle tay R — offset tĩnh, xem giới hạn) |
+| LHS 4 clip | 73 / 72 | **74 / 73** | 21 / 40 | 3: A1 WARN (DocCoCuuKiem slide 151 mm/s), B1 WARN (Idle toe range 71 mm; Walk toe min −5 mm), H1 WARN (trục swing 64,6° DocCoCuuKiem tay L) |
+
+**0 luật cũ đổi status** trên cả 5 file (đối chiếu từng rule id với JSON baseline đợt 1a `~/workspace/.shot-merge-wave1a/*_new.json` bằng `compare_1b.py`; 0 đổi, 0 mất). Điểm legacy TĂNG nhẹ (boss1 89→90, lhs 73→74) vì luật MỚI PASS rơi vào nhóm legacy làm tăng trung bình nhóm — cùng cơ chế đợt 1a ghi ở H.10.7 nhưng ngược chiều (đợt 1a luật mới nổ làm legacy giảm). Điểm mới: boss1 77 giữ nguyên, fix4 68 giữ nguyên, lhs 72→73 (D5 FAIL→PASS sau sửa C10). Lưu ý: JSON boss1 (v4/sharp/sharp2) chạy với code trước 2 sửa cuối C10/C11 — 2 sửa đó chứng minh được không làm tệ đi các file boss1 (không có xương ngón tay nên D5 không đổi; H2 bỏ frame biên chỉ làm max giảm), nên số liệu boss1 giữ nguyên giá trị.
+
+**Giới hạn còn lại (ghi rõ, không giấu):**
+- Luật VRM-H/UVRM chưa từng chạy trên file `.vrm` thật (không có file mẫu VRM) — đường T-pose/facing chỉ mới kiểm INFO-skip trên file không phải VRM; cần 1 file VRM thật để kiểm đường FAIL/WARN.
+- K8/K9/K10 (SSIM/landmark/blink-diff), A3 (footstep-sync), R1 (retarget), E1 (subdiv) là INFO-only vì thiếu dữ liệu nguồn (ảnh gốc, clip nguồn, mesh sau subdivision) — không đo được từ GLB đơn.
+- A2 signed distance dùng đỉnh gần nhất + pháp tuyến đỉnh đó (xấp xỉ bề mặt thật vài mm) và giả định mesh node không có transform riêng (đúng với file Mixamo/UniRig).
+- H2 FAIL 177° ở fix4 là **offset tĩnh, không phải xoắn khi chuyển động**: Idle/Run/Walk tay L −177° / tay R +177° hằng số mọi frame; chỉ ToanPhongCuoc (upload FBX) dao động quanh ~0°. Tức clip procedural pose tay lệch ~180° so với bind trong khi clip upload khớp bind — nhiều khả năng quy ước roll tay của bộ sinh procedural khác bind; trên bàn tay mitten gần như không thấy bằng mắt. Cần kiểm bằng mắt xem lòng bàn tay Idle có úp ngược không trước khi kết luận tay sai thật.
+- B1 FAIL ở boss1 Run (toe chỉ lên 39 mm) là đúng theo band merge list (250–320 mm) nhưng cần nhớ boss1 Run là run-tại-chỗ, không có flight phase thật — FAIL này nói "clip Run không giống chạy thật" chứ không hẳn là lỗi bake.
+
+##### H.11.8 — Crash ext4 không xác định khi chạy nhiều file chung 1 process (bug có sẵn, không phải do ext5)
+
+Hiện tượng: chạy 4 file qua CLI `python3 rigclaude_test.py f1 f2 f3 f4 --json ... --images 0` → ext4 CRASH ở file thứ 3 (fix4, `X.ext4` INFO 'lỗi khi chạy', detail `'26'`) và file thứ 4 (lhs, detail `'34'`); ext4 mất hẳn (~93 items biến mất; fix4 còn 557 items thay vì 650). Chạy lại lần 2 tái hiện y hệt. Nhưng chạy qua `T.run()` trực tiếp (2–3 file), qua `T.main()` bọc traceback (3 file), và **lần chạy instrumented 4-file qua `T.main()` (cùng argv, `/tmp/instr.log` + `/tmp/instr.json`) đều KHÔNG crash** — cả 4 file đủ items (836/838/650/649), AS 14 / AI 12 / VR 56 / TM 14 đầy đủ, `X.ext4` trống. Log `_motion_samples` cho thấy `id()` CÓ tái sử dụng (sharp2/fix4/lhs chung 1 id) nhưng cache clear đúng mỗi file (lần gọi đầu mỗi file đều miss, số khớp đúng 22/22/33/41) — **giả thuyết stale `_motion_samples` BỊ BÁC BỎ đối với đường `T.main()`**. CLI (`__main__` → `main()`) và `T.main()` là CÙNG code path (`run()` clear `_MOTION_CACHE` ở dòng 5962), nên crash là **không xác định** (phụ thuộc cấp phát bộ nhớ/GC — có thể là 1 cache khác trong ext4 key theo `id()` mà không được clear mỗi file) chứ không phải lỗi ext5 (ext5 chạy SAU ext4 trong `run()`). Workaround đứng vững: chạy mỗi file 1 process riêng. Follow-up đề xuất: chạy lại lệnh CLI 4-file với wrapper log như instrumented (cần chèn qua `sitecustomize` hoặc cờ tạm) để bắt traceback thật khi crash tái hiện; rà soát ext4 xem có module-level cache nào key theo `id()` mà không clear mỗi file không.
+
+#### H.12 — Đợt 2: 35 luật BAS (`scripts/rigclaude_test_ext6.py`, 2026-12-03, chưa đẩy)
+
+Gộp phần cuối đợt 1 (đợt 1a xong ở H.10, đợt 1b xong ở H.11): 38 luật BAS từ
+EL4CTEO/blender-skills v1.4.0 (MIT, commit `e21818b3`) + 1 lệnh fix mới `rootextract`
+(57 → 58 lệnh). Không import/copy code nguồn — tự viết lại logic bằng Python/numpy
+trên dữ liệu GLB. Tổng **623 + 35 = 658 luật / 42 nhóm** (không thêm nhóm mới — 5 luật
+morph tĩnh dùng nhóm `KF` có sẵn, KF14–KF18; nhóm `K` đã tồn tại nên KHÔNG tạo nhóm `K` mới).
+
+##### H.12.1 — 35 luật mới (`GEN_BAS_*` + `GEN_KF_morph_*`)
+
+| BAS | Luật mới | Nhóm | Đo bằng gì | Ngưỡng (sau hiệu chỉnh — xem H.12.3) |
+|-----|----------|------|------------|--------------------------------------|
+| 01 | `GEN_BAS_floating_near` | G | Island nhỏ gần thân nhưng không chạm (khoảng cách bề mặt island–thân, island ≤ 5% H) | WARN nếu khoảng cách ≤ 2 mm (giữ đề xuất) |
+| 02 | `GEN_BAS_inside_out` | G | Island kín có signed volume âm | FAIL nếu volume < −1e-9 (ưu tiên số 1 merge list) |
+| 04 | `GEN_BAS_wire_edges` | G | Cạnh stray 0 mặt (primitive LINE/LINE_LOOP/LINE_STRIP) | WARN nếu > 0 cạnh |
+| 05 | `GEN_BAS_loose_verts` | G | Đỉnh không được index nào trỏ tới (mọi mesh) | WARN nếu > 0 đỉnh |
+| 06 | `GEN_BAS_ground_z` | G | Asset tĩnh không chạm đất: |minY lúc nghỉ| (Y-up GLB = Z Blender) | WARN nếu > 2 mm (giữ đề xuất) |
+| 07 | `GEN_BAS_back_to_back` | G | Cặp tam giác cùng tâm, pháp tuyến ngược (dot ≈ −1) | WARN nếu ≥ 1 cặp |
+| 08 | `GEN_BAS_enclosed_part` | G | Island nằm kín trong island khác (ray từ đỉnh island, chỉ đếm hit island KHÁC) | INFO nếu có (không FAIL — mảnh trong thường là chi tiết thật) |
+| 09 | `GEN_BAS_inner_open_verts` | G | Đỉnh biên trong (boundary loop) KHÔNG ở biên ngoài mesh | WARN nếu loop có đường chéo bbox < 5% H (cổng mới, xem H.12.3) |
+| 10 | `GEN_BAS_negative_scale` | S | Node có det(ma trận world) < 0 | FAIL nếu det < 0 (ưu tiên số 1 merge list) |
+| 13 | `GEN_BAS_uv1_overlap` | U1 | UV1 (TEXCOORD_1) chồng nhau giữa các mặt | WARN nếu tỉ lệ chồng > 5% (INFO-skip khi không có UV1) |
+| 14 | `GEN_BAS_texel_spread` | G | Chênh mật độ texel giữa các UV island (max/min) | WARN > 2,5× / FAIL > 4,0× (giữ đề xuất) |
+| 15 | `GEN_BAS_texel_consistency` | G | Chênh mật độ texel giữa các mesh | WARN nếu mesh lệch > 50% so với trung vị |
+| 16 | `GEN_BAS_image_colorspace` | S | 1 ảnh vừa làm màu (baseColor) vừa làm data (normal/roughness/metallic) | FAIL nếu trùng (ưu tiên số 1 merge list) |
+| 17 | `GEN_BAS_image_missing_uri` | S | Ảnh trỏ URI ngoài/thiếu file (image.uri không embed, không có bufferView) | WARN nếu có |
+| 18 | `GEN_BAS_material_empty_slot` | S | Material có slot texture trống (texture index trỏ tới texture không có image) | WARN nếu có |
+| 19 | `GEN_BAS_material_unused_slot` | S | Material khai báo texture nhưng mesh không dùng (không có TEXCOORD tương ứng) | WARN nếu có |
+| 20 | `GEN_BAS_unused_objects` | S | Node/material/texture không được scene/mesh/animation trỏ tới | INFO nếu có |
+| 21 | `GEN_BAS_default_name` | S | Tên mặc định Blender (`Armature`, `Cube`, `Material`, `Node`, …) | WARN nếu có |
+| 22 | `GEN_BAS_name_dup_suffix` | S | Tên có hậu tố `.NNN` (trùng tên khi import) | WARN nếu có |
+| 23 | `GEN_BAS_origin_far` | S | Gốc node cách tâm mesh > 50% H (origin lệch xa) | WARN nếu có |
+| 24 | `GEN_BAS_shared_mesh` | S | 2+ node dùng chung 1 mesh (instance) | INFO nếu có (không WARN — instance là hợp lệ) |
+| 25 | `GEN_BAS_zero_length_bone` | R | Xương dài < 1e-5 m (rest pose) | FAIL nếu có (ưu tiên số 1 merge list) |
+| 26 | `GEN_BAS_profile_r15_missing` | R | Thiếu xương bắt buộc Roblox R15 (chỉ khi `--profile roblox`) | FAIL nếu thiếu; không dùng profile roblox → INFO |
+| 27 | `GEN_BAS_profile_unreal_missing` | R | Thiếu xương bắt buộc Unreal | INFO-only — CLI chỉ có profile game/render/print/roblox, không có profile `unreal` nên luật không bao giờ nổ; ghi rõ giới hạn này trong detail |
+| 28 | `GEN_BAS_retarget_map` | R | Phủ 10 bộ phận lõi (đầu/thân/tay/chân L/R…) sau chuẩn hoá tên (`mixamorig:`, `DEF-`, `ORG-`, `CC_BASE_`, `Bip01`, `B_`, `bn_`, hậu tố `.NNN`) | WARN nếu thiếu bộ phận |
+| 29 | `GEN_KF_morph_zero` | KF | Morph target toàn 0 (không biến dạng) | WARN nếu có (KF14) |
+| 30 | `GEN_KF_arkit_missing` | KF | Thiếu morph ARKit 52 blendshape | INFO nếu thiếu (KF15) |
+| 31 | `GEN_KF_viseme_missing` | KF | Thiếu viseme cơ bản (a/e/i/o/u…) | INFO nếu thiếu (KF16) |
+| 32 | `GEN_KF_morph_mirror` | KF | Morph L/R không đối xứng (tên `_L`/`_R` lệch giá trị) | WARN nếu có (KF17) |
+| 33 | `GEN_KF_morph_garment_match` | KF | Morph áo không khớp morph thân (tên morph garment không có trên body) | WARN nếu có (KF18) |
+| 34 | `GEN_BAS_garment_poke` | Y | Đỉnh áo xuyên ra ngoài thân (đo theo bề mặt skin, > 0,5% đỉnh áo) | WARN nếu > 0,5% — **chưa hiệu chỉnh được** (xem H.12.3) |
+| 35 | `GEN_BAS_static_clip` | A | Clip animation không đổi giá trị nào (toàn key trùng) | WARN nếu có |
+| 36 | `GEN_BAS_anim_foreign_target` | S | Channel animation trỏ tới node không phải joint / không tồn tại | WARN nếu có |
+| 37 | `GEN_BAS_lod_chain` | C | Chuỗi LOD không liên tục (LOD1/LOD2 thiếu hoặc tỉ lệ tris không giảm dần) | WARN nếu có |
+| 38 | `GEN_BAS_budget_platform` | P | Vượt ngân sách nền tảng (mobile 15k tris/2 mat/1024px/50 bones; web 30k/2/2048/100; vr 50k/4/2048/100; console 100k/8/4096/150; pc 200k/16/4096/200) | WARN nếu vượt ngân sách web trở xuống; **phần VRAM của BAS-38 gộp chung vào 2 luật `GEN_GT_*` đã có (xem H.12.2), không tạo luật VRAM mới, không đếm 2 lần** |
+
+3 luật trùng đã bỏ (đo thật bằng nhau trên 5 file mẫu — xem H.12.5): BAS-03 `GEN_G_inconsistent_normals` = `E.winding` (fix4: 10 = 10, lhs: 4 = 4, v4: 0 = 0); BAS-11 `GEN_U1_uv_oob` = `E.uv_out` (cùng số đỉnh UV ngoài [0,1]); BAS-12 `GEN_U1_uv_zero_area_pct` = `E.uv_zero` (v4: 17 tris cả hai — khung % của BAS-12 cho PASS trong khi `E.uv_zero` cho WARN, mâu thuẫn nên giữ luật cũ).
+
+##### H.12.2 — VRAM của BAS-38 gộp chung vào 2 luật `GEN_GT_*` đã có
+
+`check_gltf_transform` trong `rigclaude_test_ext5.py`: thêm `bas_vram += w*h*3*4/3` cho mỗi texture (công thức BAS `mesh_stats.py`: `w*h*bpp*4/3`, bpp=3 RGB8) và thêm vào detail của `GEN_GT_vram_texture` dòng `— BAS-38 gộp chung (mesh_stats.py w*h*bpp*4/3, bpp=3): ~X MB`. Status/value của 2 luật KHÔNG đổi (fix4: value `tổng ~2.7 MB`, detail thêm `~2.0 MB` theo công thức BAS). Không tạo luật VRAM mới, không đếm 2 lần.
+
+##### H.12.3 — Hiệu chỉnh ngưỡng đề xuất bằng file thật (5 ngưỡng BAS + 1 cổng mới)
+
+| Ngưỡng | Đề xuất | Sau hiệu chỉnh | Bằng chứng trên 5 file mẫu |
+|--------|---------|---------------|---------------------------|
+| BAS-01 floating-near 2 mm | 2 mm | **GIỮ 2 mm** | Island nhỏ gần nhất trên boss1 cách thân 2,75 mm → PASS cả 5 file |
+| BAS-06 ground | \|minY\| > 2 mm | **GIỮ 2 mm** | lhs minY −2,8 mm → WARN (chân chìm 2,8 mm dưới đất — đúng); 4 file còn lại 0,0 mm → PASS |
+| BAS-12 zero-area % | % diện tích 0 | **BỎ LUẬT** (trùng `E.uv_zero`, xem H.12.1) | Khung % cho PASS trong khi `E.uv_zero` cho WARN trên cùng 17 tris — mâu thuẫn |
+| BAS-14 texel spread | WARN > 2,5× / FAIL > 4× | **GIỮ** | v4 spread 3,06× → WARN (tay mật độ texel ~3× thấp hơn thân); sharp/sharp2 27,66× → FAIL (island tạp dề 3,992 vs thân 0,442 — khớp `E.texel` FAIL 9,13 đã có trên sharp) |
+| BAS-34 garment poke | > 0,5% đỉnh áo | **GIỮ đề xuất, CHƯA hiệu chỉnh được** | Cả 5 file mẫu chỉ có 1 skinned mesh → luật luôn INFO-skip; cần file có áo + thân tách riêng để hiệu chỉnh thật |
+| BAS-09 cổng mới (không phải ngưỡng đề xuất) | Đếm mọi đỉnh biên trong | **Thêm cổng: loop có đường chéo bbox < 5% chiều cao** (`BAS09_LOOP_MAX_FRAC = 0.05`) | boss1 có 52 đỉnh biên trong theo test thô của kit_check, nhưng chúng tạo thành 3 loop LỚN (17–25% H: gấu áo choàng/cổ tay áo) — đếm thô sẽ ERROR file tốt. Có cổng: 0 lỗ nhỏ → PASS cả 5 file |
+
+Không hạ ngưỡng luật cũ nào để "pass". BAS-06 khác `GEN_VH_h19_feet_ground` (chỉ VRM, 5 mm, INFO trên file không phải VRM) nên không trùng.
+
+##### H.12.4 — Lệnh mới `rootextract` (58 lệnh)
+
+`python3 scripts/rigclaude.py rootextract in.glb out.glb [--json report.json]` — tách root motion ra root bone (lệnh `rootmotion` hiện chỉ đo, chưa sửa). Theo mẫu `bake_action.py --root-motion xy` của EL4CTEO/blender-skills (viết lại): chuyển động XZ của Hips sang root bone; Hips giữ Y + xoay; clip thành in-place, root mang chuyển động.
+
+- **Đường A** (đã có root bone trên Hips, vd boss1 node `Root` 21): chuyển XZ vào kênh translation của root (thay kênh cũ); root cũ có chuyển động sẵn thì resample lên thời gian của Hips rồi cộng dồn.
+- **Đường B** (không có root, vd Mixamo Hips là joint 0): tạo node mới `Root` (hoặc `RootMotion` nếu tên đã dùng) tại hình chiếu mặt đất của Hips lúc nghỉ `(Tx, 0, Tz)`, reparent Hips xuống dưới, Hips local rest thành `(0, Ty, 0)`, thêm joint vào skin + mở rộng `inverseBindMatrices` (hàng mới = `inv(bind_world)` flatten column-major), cập nhật `skin.skeleton` nếu trước đó là Hips. Root đặt ở hình chiếu mặt đất (KHÔNG đặt ở vị trí nghỉ của Hips) để xương Root→Hips có độ dài khác 0.
+
+3 bug thật tìm ra khi kiểm lệnh (đều đã sửa trong `rigclaude.py`):
+1. **Accessor output dùng chung giữa các clip** — boss1 các clip chia sẻ accessor output (vd accessor 11 cho Hips translation ở 4 clip); sửa naive làm hỏng clip sau. Sửa: snapshot toàn bộ mảng input/output của sampler trước khi sửa; `_set_sampler_output` tạo accessor mới qua `new_acc` khi output accessor dùng bởi > 1 sampler.
+2. **Kênh root cũ khác thời gian** — bản đầu bỏ qua cập nhật root nhưng đã zero XZ của Hips (hips world lệch đúng 20 mm = Hips rest Z). Sửa: xử lý root TRƯỚC (xóa kênh root cũ, thay bằng kênh mới trên thời gian Hips); chỉ sửa Hips sau khi root xong.
+3. **Đường B đếm đôi** — bản đầu đặt Root ở vị trí nghỉ của Hips rồi cộng thêm `root_rest` vào kênh root (world Z nhân đôi tới −1,4755 m, hips world lệch 737,7 mm) và tạo xương Root→Hips dài 0 (bị `R.zero_len`, `GEN_R1_bone_len_zero`, `GEN_BAS_zero_length_bone` bắt). Sửa: root ở hình chiếu mặt đất + `root_base = (0,0,0)` cho đường B; đồng thời kiểm re-parse so với `n_joints_before` (chụp trước khi sửa — `rig.joints` và `sk['joints']` là cùng list object nên so với `len(rig.joints)` sau khi sửa là sai).
+
+Kết quả kiểm lệnh thật (script `verify_rootextract.py`, `verify_rootextract_fix4.py` trong `~/workspace/.shot-merge-wave2/`):
+- boss1 v4 (đường A): vị trí world của hips trước/sau giống hệt tới 0,0000 mm trên cả 14 clip (nhiễu float32 tối đa 2,25e-07 mm); kênh Root giờ mang XZ (Walk root X −0..0,006, Z 0,02..0,0206); 22 joints, 14 clip, parse lại OK.
+- fix4 (đường B): hips world diff 0,0 mm cả 4 clip; joints 33→34, node `Root` 36 mới tại `[0,0066, 0, −0,7377]`; Hips local XZ = 0, Root mang XZ; full suite trên file rootextract cho **79/68, F17/W33 — giống hệt file fix4 gốc đợt 2 (code 32 luật), 0 luật đổi status**.
+- Lưu ý: `cmd_rootmotion` đo chuyển động Hips WORLD nên trước/sau rootextract giống hệt nhau theo thiết kế — việc chuyển được chứng minh bằng kiểm mức kênh (Hips local XZ = 0, Root XZ = XZ cũ của Hips), không phải bằng rootmotion.
+
+##### H.12.5 — Kiểm chứng đợt 2 (full suite, `--json --images 0`, mỗi file 1 process riêng, bằng chứng `~/workspace/.shot-merge-wave2/`)
+
+> ⚠️ Vẫn chạy mỗi file 1 process riêng (crash ext4 không xác định khi chạy nhiều file chung 1 process, xem H.11.8). Cả 5 file EXIT 0, không crash.
+
+| File | Trước đợt 2 (legacy/mới) | Sau đợt 2 (legacy/mới) | FAIL / WARN sau | Luật mới nổ (đã xác minh từng cái — true positive) |
+|------|-------------------------:|-----------------------:|----------------:|---------------------------------------------------|
+| boss1 v4_fixed | 90 / 77 | **90 / 77** | 9 / 40 | 3 WARN: texel_spread 3,06× (tay texel thấp hơn thân ~3×); name_dup_suffix (material `tripo_mat_….003`); budget_platform (50.120 tris > web 30k) |
+| boss1 sharp | 90 / 77 | **89 / 77** | 10 / 39 | 3: texel_spread **FAIL 27,66×** (island tạp dề 3,992 vs thân 0,442 — khớp `E.texel` FAIL 9,13 đã có); name_dup_suffix; budget_platform |
+| boss1 sharp2 | 90 / 77 | **89 / 77** | 10 / 39 | 3, như sharp (3 material thay vì 2) |
+| HT2 fix4 | 78 / 68 | **80 / 69** | 17 / 33 | 3 WARN: back_to_back 2 cặp (tris 7439×7441, 14214×14215, ~0,01–0,09 mm²); default_name (`Armature`, `Armature.001`, `Material`); name_dup_suffix (`Armature.001`) |
+| LHS 4 clip | 74 / 73 | **75 / 73** | 21 / 45 | 5 WARN: ground_z minY −2,8 mm (chân chìm 2,8 mm); texel_consistency (kiếm 3,037 vs thân 0,286, ~10× — đúng, prop khác thân); default_name (`Armature`, `Armature.001`, `Cube`, `Material`); name_dup_suffix; budget_platform (4 mat > web 2) |
+
+**0 luật cũ đổi status** trên cả 5 file (đối chiếu từng rule id với JSON baseline đợt 1b `~/workspace/.shot-merge-wave1b/*_1b.json` bằng `compare_2.py`; 0 đổi, 0 mất). Tổng 17 lần luật mới nổ, tất cả true positive (kể cả texel_consistency WARN trên LHS — kiếm là prop, mật độ texel khác thân là thật; ghi là borderline trong báo cáo đợt 2).
+
+Điểm legacy đổi (boss1 sharp/sharp2 90→89, fix4 78→80, lhs 74→75) KHÔNG phải do luật cũ đổi — mà do luật MỚI rơi vào nhóm legacy (S/G/R/A/P) làm thay đổi trung bình nhóm: FAIL mới (texel_spread FAIL nhóm G) kéo sharp xuống 89; PASS mới kéo fix4/lhs lên. Cùng cơ chế đợt 1b ghi ở H.11.7. Điểm mới: fix4 68→69 (PASS mới ở nhóm mới), còn lại giữ nguyên.
+
+Đếm luật (script `count_ast.py` trong `~/workspace/.shot-merge-wave2/`): AST string-literal cho ext6 = **35** đúng số luật mới; đối chiếu JSON: union id 1b = 673 → đợt 2 = **708 (+35 đúng, 0 id cũ mất)**; `diagnosis_rules` trong JSON fix4 = **658**. Lưu ý thành thật về đếm AST: heuristic string-literal đếm thừa ở `rigclaude_test.py` (411 vs 362 — literal per-side/per-clip vd `L.knee_hyper_L`/`_R` đếm riêng) và thừa 2 ở ext5 (73 vs 71) nên tổng tuyệt đối báo theo baseline 1b (623) + delta đã xác minh (+35) = **658**, không ép số. `diagnosis_coverage` 149/149.
+
+**Giới hạn còn lại (ghi rõ, không giấu):**
+- BAS-27 INFO-only vĩnh viễn cho tới khi CLI có profile `unreal` (hiện chỉ có game/render/print/roblox).
+- BAS-34 chưa hiệu chỉnh được (cần file có áo + thân tách riêng; cả 5 file mẫu chỉ có 1 skinned mesh).
+- BAS-08 chỉ INFO (mảnh trong thường là chi tiết thật, không FAIL).
+- BAS-15 WARN trên LHS là prop-vs-body (kiếm vs thân) — đúng số đo nhưng không hẳn là lỗi cần sửa.
+- `rootextract` chỉ tách XZ (theo `bake_action.py --root-motion xy`); chuyển động Y của root (nhảy) vẫn ở Hips theo thiết kế.
+
+#### H.13 — Giới hạn đã biết của bộ đo (không phải luật mới — chỉ ghi vào docs, KHÔNG sửa code đo, KHÔNG đổi ngưỡng trong vòng này)
+
+Đội kiểm thử độc lập đã chứng minh 3 artifact bằng đo thật trên file `tripo_rigged_5clips.glb` (rig Mixamo 65 xương, cao 0,998 m). Bằng chứng đầy đủ: `~/workspace/tripo-mcp-work/TEST-REPORT.md` (§5, §5.1, §5.5; script đo riêng `~/workspace/.shot-tripo-test/itest_*.py`, `fbx_*.py`). Các FAIL dưới đây là **sai số của thước đo, không phải lỗi của file** — khi gặp lại trên file khác, đối chiếu với 3 mục này trước khi kết luận file lỗi. Vòng gộp 2 đợt (1a/1b/2) KHÔNG chạm code của 3 nhóm rule này (kiểm lại: hardcode trục X ở `R.symmetry`/`GEN_R2_weight_sym`/`GEN_R1_weight_cross` và pattern tên clip ở `M.hand_travel_min` vẫn còn nguyên trong code; các hiệu chỉnh đợt 1b C1–C11 không liệt kê chúng).
+
+##### H.13.1 — Trục mirror sai: rule hardcode trục X, trục ngang của file là Z
+
+- Rule liên quan: `R.symmetry` (`scripts/rigclaude_test.py`, mirror `* [-1, 1, 1]`), `GEN_R2_weight_sym` (`scripts/rigclaude_test_ext2.py`, pairing theo `P[:, 0]`), `GEN_R1_weight_cross` (`scripts/rigclaude_test_ext.py`, `sm.P[:, 0]`).
+- Trên GLB này, trục ngang là **Z** (centroid đỉnh: LeftHand z = −0,319, RightHand z = +0,321; LeftArm z = −0,164, RightArm z = +0,166), không phải X.
+- Đo đúng trục Z: cosine weight **0,981 (mean) / 0,999 (median)** trên **17.126 cặp** (rule báo 0,29); cross-weight **0,5%** (rule báo 10%); đối xứng khớp thật lệch max **19,3 mm** = 1,9% chiều cao (**đạt ngưỡng PASS 2%**) trong khi rule báo 59% (`R.symmetry` 59,07% FAIL).
+- Hướng sửa (vòng sau, không làm trong vòng này): đo trục mirror theo đúng trục ngang của từng file (hoặc đo cả 2 trục rồi lấy trục đúng), không hardcode trục X.
+
+##### H.13.2 — Hinge sai hiệu chuẩn ở tư thế nghỉ (lấy 0° tuyệt đối làm chuẩn)
+
+- Ở tư thế nghỉ, khuỷu gập trước **39,2°/37,3°** (góc 3D, thấy rõ bằng mắt) nhưng rule đọc θ = **−27°/−29°** → các FAIL sau đều là artifact: `H.elbow 170°`, `H.knee 126°`, `L.knee_hyper_L 127°`, `A.offaxis 60°`, `GEN_R2_elbow_rest −27°`, `M.elbow_range_walk 0,4°` (góc khuỷu Walk thật đổi **23,1°** trong 3D).
+- Nguyên nhân: trục "forward" của phương pháp hinge (`Ru0ᵀ·[0,0,±1]`) không phải hướng trước giải phẫu của xương Mixamo/Blender này — mặt phẳng hinge lệch ~27–29° ngay từ rest, lệch khác nhau 2 bên.
+- Hướng sửa (vòng sau, không làm trong vòng này): góc hinge cần hiệu chuẩn theo tư thế nghỉ thực tế của rig (rest angle), không lấy 0° tuyệt đối làm chuẩn; phương pháp đo đúng là tham chiếu thân + mặt phẳng nghỉ (đã dùng ở vòng sửa Không Kiến).
+
+##### H.13.3 — `M.hand_travel_min` 0,000 m là artifact (không khớp tên clip)
+
+- Rule chỉ xét clip tên khớp `block|hit|quyen|phap|kinh` (`scripts/rigclaude_test.py`, `re.search(r'block|hit|quyen|phap|kinh', n, re.I)`, `min(..., default=0.0)`) — không clip nào trong 5 clip khớp (kể cả `Attack`) nên mặc định 0.
+- Tay Attack thật đi **0,359 m (L) / 0,959 m (R)**, vượt xa ngưỡng 0,15 m — tay có ra đòn, rule báo sai.
+- Hướng sửa (vòng sau, không làm trong vòng này): mở rộng khớp tên (ít nhất gồm `Attack`) hoặc đo mọi clip thay vì mặc định 0 khi không khớp tên.
