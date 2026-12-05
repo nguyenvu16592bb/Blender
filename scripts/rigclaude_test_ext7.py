@@ -168,10 +168,11 @@ GIOI HAN DA BIET (ghi ro, khong giau):
   van chay 39 nhom/456 luat trong khi tieu de ghi 718/43; chi cap nhat so
   hien thi + ghi chu, khong len sua loader trong vong nay.
 - PHYS-45 chua co file VRM that; PHYS-44/45 chi chay duong INFO.
-- Khong cham 4 false positive dang mo (GEN_3A_forearm_twist,
-  GEN_3A_bake_check, GEN_AS_com_height_guard, GEN_AS_root_on_rails) va bug
-  toa do GEN_3A_forearm_twist — luat PHYS do doc lap, khong dung he toa do
-  / nguong cua chung (xem SS3.2 merge list).
+- 4 false positive dang mo (GEN_3A_forearm_twist, GEN_3A_bake_check,
+  GEN_AS_com_height_guard, GEN_AS_root_on_rails) DA SUA 2026-12-05 (ext8):
+  4 rule cu chi phat INFO "khong cham (false positive da biet)", giu ID
+  trong danh sach dem; luat PHYS van do doc lap, khong dung he toa do /
+  nguong cua chung (xem SS3.2 merge list).
 - File don vi la (H ngoai [0,5; 3,0] m, vd RobotExpressive H = 0,009 m,
   Fox H = 79 m): check_physics them 1 dong INFO canh bao, khong ngat
   (luat goc van chay duoc); PHYS-43/47 tu ha cap INFO khi H ngoai khoang.

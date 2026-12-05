@@ -113,7 +113,7 @@ GROUP_WEIGHTS = {'S': 0.09, 'G': 0.09, 'R': 0.09, 'A': 0.10, 'P': 0.04, 'T': 0.0
                  'N': 0.04, 'O': 0.04, 'J': 0.03, 'B': 0.03,
                  'S1': 0.01, 'G1': 0.01, 'U1': 0.01, 'R1': 0.01, 'A1': 0.01, 'C1': 0.01, 'P1': 0.01,
                  'S2': 0.01, 'G2': 0.01, 'U2': 0.01, 'R2': 0.01, 'A2': 0.01, 'P2': 0.01, 'C2': 0.01,
-                 'VR': 0.01, 'KF': 0.01, 'VH': 0.01, 'PH': 0.01}
+                 'VR': 0.01, 'KF': 0.01, 'VH': 0.01, 'PH': 0.01, 'IK': 0.01}
 F_WEIGHT = 0.08
 LEGACY_GROUPS = 'SGRAP'
 # ALL_GROUPS là tuple (không phải chuỗi) vì nhóm mở rộng dùng mã 2 ký tự (S1, G2...);
@@ -121,7 +121,7 @@ LEGACY_GROUPS = 'SGRAP'
 ALL_GROUPS = ('S', 'G', 'R', 'A', 'P', 'T', 'H', 'F', 'X', 'L', 'W', 'D', 'M', 'V', 'C', 'U', 'Q', 'K',
               'Y', 'Z', 'E', 'N', 'O', 'J', 'B',
               'S1', 'G1', 'U1', 'R1', 'A1', 'C1', 'P1',
-              'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2', 'VR', 'KF', 'VH', 'PH')
+              'S2', 'G2', 'U2', 'R2', 'A2', 'P2', 'C2', 'VR', 'KF', 'VH', 'PH', 'IK')
 
 # Ngưỡng nhóm T (vết rách/khe hở) — đo bằng raycast 20 tia/vùng, xem check_tears().
 # T.seam_armpit: số tia xuyên khe nách (tư thế nghỉ, mỗi bên 20 tia). Vòng v2 đo: file gốc
@@ -208,7 +208,7 @@ class Report:
         return dict(file=os.path.basename(self.path), score=s, score_legacy=s, score_new=sn,
                     fails=f, warns=w, group_scores=self.group_scores(),
                     type=self.ctype, weights=GROUP_WEIGHTS, fbx_applies=self.fbx_applies,
-                    diagnosis_rules=len(DIAG_RULES) + len(BOSS_RULES) + len(DIAG_RULES_EXT) + len(DIAG_RULES_EXT2) + len(DIAG_RULES_EXT3) + len(DIAG_RULES_EXT4) + len(DIAG_RULES_EXT5) + len(DIAG_RULES_EXT6) + len(DIAG_RULES_EXT7),
+                    diagnosis_rules=len(DIAG_RULES) + len(BOSS_RULES) + len(DIAG_RULES_EXT) + len(DIAG_RULES_EXT2) + len(DIAG_RULES_EXT3) + len(DIAG_RULES_EXT4) + len(DIAG_RULES_EXT5) + len(DIAG_RULES_EXT6) + len(DIAG_RULES_EXT7) + len(DIAG_RULES_EXT8),
                     diagnosis_coverage=f'{diag}/{len(bad)}' if bad else '0/0',
                     meta=self.meta, items=self.items, clips=self.clips)
 
@@ -286,6 +286,21 @@ except Exception:
     DIAG_RULES_EXT7 = []
     _check_ext7 = None
     _EXT7_OK = False
+
+# --- Bo test mo rong ext8 (dot 4, 2026-12-05): GEN_IK_01..12, nhom moi 'IK'
+# (control rig thich ung tu V9 Bvh: pole-angle hieu chuan / snap IK<->FK /
+# bake IK->FK / foot-lock + FLOOR / constraint COPY+LIMIT_ROTATION /
+# driver nam tay DIP ~ 0,67 x PIP) — 12 luat, chuyen the tu
+# ~/workspace/Bvh/v9-ikfk-control/src/11_tests.js runV9 (CHI DOC, khong copy
+# code; V10 dang chay khong duoc dung). Goc pole hieu chuan theo tung chuoi,
+# khong hardcode 90/100 do.
+try:
+    from rigclaude_test_ext8 import DIAG_RULES_EXT8, check_ext8 as _check_ext8
+    _EXT8_OK = True
+except Exception:
+    DIAG_RULES_EXT8 = []
+    _check_ext8 = None
+    _EXT8_OK = False
 
 
 # ----------------------------------------------------------------------------
@@ -1207,7 +1222,7 @@ def diagnose(cid, group, status, value, detail, clip, ctype, fname='boss.glb'):
             return dict(rule=b['rule'], cause=b['cause'], fix=b['fix'].format(f=fname),
                         priority=b['priority'], cond=b['cond'])
     best = None
-    for r in DIAG_RULES + DIAG_RULES_EXT + DIAG_RULES_EXT2 + DIAG_RULES_EXT3 + DIAG_RULES_EXT4 + DIAG_RULES_EXT5 + DIAG_RULES_EXT6 + DIAG_RULES_EXT7:
+    for r in DIAG_RULES + DIAG_RULES_EXT + DIAG_RULES_EXT2 + DIAG_RULES_EXT3 + DIAG_RULES_EXT4 + DIAG_RULES_EXT5 + DIAG_RULES_EXT6 + DIAG_RULES_EXT7 + DIAG_RULES_EXT8:
         if cid.startswith(r['prefix']) and (best is None or len(r['prefix']) > len(best['prefix'])):
             best = r
     if not best: return None
@@ -5960,8 +5975,15 @@ def check_anim_ext(glb, sm, rig, R, roles, seg, dom, ctype='biped'):
                 TH_B['dup_warn'], TH_B['dup_fail'], '{:.0f} mm', clip=dup_pair, higher_bad=False,
                 detail=f'{dup_pair} — tư thế đầu + cuối lệch < 20 mm và thời lượng gần bằng nhau: 1 clip thừa')
     else:
+        # FIX 2026-12-05 (crash min_gap=None, AUDIT-STUDIO64 §2.6): file có < 2 clip
+        # thì vòng lặp cặp clip không chạy lần nào -> min_gap vẫn None. Dòng value
+        # đã có guard nhưng detail string cũ dùng {min_gap:.0f} không guard nên
+        # ném TypeError và giết toàn bộ run(). Giữ nguyên thông điệp khi có dữ
+        # liệu; khi không có cặp clip nào thì ghi rõ "chưa đủ 2 clip để so".
+        _dup_detail = ('Không có cặp clip trùng — file chưa đủ 2 clip để so cặp' if min_gap is None
+                       else f'Không có cặp clip trùng (cặp gần nhất: {min_pair} — lệch tư thế đầu {min_gap:.0f} mm hoặc khác thời lượng)')
         R.add('B.clip_dup', G, 'Clip trùng nhau', 'PASS', f'{min_gap:.0f} mm' if min_gap is not None else 'không có',
-              f'Không có cặp clip trùng (cặp gần nhất: {min_pair} — lệch tư thế đầu {min_gap:.0f} mm hoặc khác thời lượng)')
+              _dup_detail)
     human_spd = 0.0
     for name, d in ms.items():
         if isinstance(name, str) and name.startswith('__'):
@@ -6000,7 +6022,22 @@ def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None, prof
                                   flip_warn=th['flip_area_warn'], flip_fail=th['flip_area_fail'],
                                   pen_warn=th['pen_warn'], pen_fail=th['pen_fail'],
                                   hyper_warn=th['hyper_warn'], hyper_fail=th['hyper_fail']))
-    check_structure(glb, R)
+    # FIX 2026-12-05 (AUDIT-STUDIO64 §2.6): 23 hàm check_* gốc trước đây gọi TRẦN
+    # trong run() — 1 check crash (vd min_gap=None ở check_anim_ext) giết toàn
+    # bộ lần chạy, mất cả báo cáo. Nay bọc từng check bằng _safe(): lỗi 1 check
+    # chỉ ghi 1 dòng INFO 'X.core.<tên hàm>' (ghi rõ check nào lỗi + thông báo)
+    # rồi chạy tiếp các check còn lại. Chỉ ext1–ext7 đã được bọc từ trước.
+    # check_rig / check_animations có giá trị trả dùng ở dưới nên fallback về
+    # ({}, {}) / [] khi lỗi — các check sau nhận seg/dom rỗng và tự ghi INFO
+    # thay vì crash dây chuyền.
+    def _safe(fn, *a, **k):
+        try:
+            return fn(*a, **k)
+        except Exception as e:
+            R.add('X.core.' + fn.__name__, 'X', 'Check gốc ' + fn.__name__,
+                  'INFO', 'lỗi khi chạy', str(e)[:200])
+            return None
+    _safe(check_structure, glb, R)
     if not glb.g.get('skins'):
         R.add('R.skin', 'R', 'Có skin (đã rig)', 'FAIL', 'không'); return R
     if rc.dequantize_view(glb):
@@ -6011,28 +6048,29 @@ def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None, prof
     R.meta.update(verts=len(sm.P), tris=len(sm.F), joints=len(rig.joints), height=round(sm.height, 4),
                   animations=len(glb.g.get('animations', [])), roles={k: rig.names[v] for k, v in roles.items()},
                   profile=profile or 'default')
-    check_geometry(glb, sm, rig, R, roles)
-    seg, dom = check_rig(glb, sm, rig, R, roles)
-    worst = check_animations(glb, sm, rig, R, roles, seg, dom, fps_mesh=fps, TH=th, ROM=rom)
-    check_perf(glb, sm, rig, R)
-    check_tears(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_limbs(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_legs(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_gait(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_deform(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_arms(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_motion(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_transitions(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_position(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_secondary(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_retarget(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_arm_pen(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_leg_asym(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_mesh(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_motion_dyn(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_posture(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_load(glb, sm, rig, R, roles, seg, dom, ctype)
-    check_anim_ext(glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_geometry, glb, sm, rig, R, roles)
+    _segdom = _safe(check_rig, glb, sm, rig, R, roles)
+    seg, dom = _segdom if _segdom is not None else ({}, {})
+    worst = _safe(check_animations, glb, sm, rig, R, roles, seg, dom, fps_mesh=fps, TH=th, ROM=rom) or []
+    _safe(check_perf, glb, sm, rig, R)
+    _safe(check_tears, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_limbs, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_legs, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_gait, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_deform, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_arms, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_motion, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_transitions, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_position, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_secondary, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_retarget, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_arm_pen, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_leg_asym, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_mesh, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_motion_dyn, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_posture, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_load, glb, sm, rig, R, roles, seg, dom, ctype)
+    _safe(check_anim_ext, glb, sm, rig, R, roles, seg, dom, ctype)
     # --- Bộ test mở rộng ext/ext2/ext3 (cùng thư mục) — ĐIỂM TỔNG TÍNH CHUNG:
     # score_new lấy trung bình có trọng số trên TẤT CẢ nhóm có mặt (gốc + ext/ext2;
     # ext3 dùng chung nhóm gốc S/R/A/P/C). Thiếu file thì ghi INFO, không hỏng lần chạy.
@@ -6095,6 +6133,14 @@ def run(path, fps=15, images=3, verbose=True, ctype='biped', fbx_path=None, prof
     else:
         R.add('X.ext7', 'X', 'Bộ test mở rộng ext7 (đợt 3)', 'INFO', 'không có file',
               'Thiếu scripts/rigclaude_test_ext7.py — 60 luật đợt 3 (PHYS-01..60, vật lý chuyển động) không chạy')
+    if _EXT8_OK and _check_ext8 is not None:
+        try:
+            _check_ext8(glb, sm, rig, R, roles, seg, dom)
+        except Exception as e:
+            R.add('X.ext8', 'X', 'Bộ test mở rộng ext8 (đợt 4)', 'INFO', 'lỗi khi chạy', str(e)[:200])
+    else:
+        R.add('X.ext8', 'X', 'Bộ test mở rộng ext8 (đợt 4)', 'INFO', 'không có file',
+              'Thiếu scripts/rigclaude_test_ext8.py — 12 luật đợt 4 (GEN_IK_*, control rig IK/FK từ V9 Bvh) không chạy')
     if fbx_path:
         check_fbx(fbx_path, R)
     else:
@@ -6134,7 +6180,8 @@ GROUP_TITLES = {'S': 'Cấu trúc glTF', 'G': 'Hình học', 'R': 'Rig/skin', 'A
                 'VR': 'VRM (VRMC_vrm/springBone/MToon/constraint, ext4)',
                 'KF': 'Face / lip-sync / identity (3d-animator, ext5)',
                 'VH': 'VRM humanoid / UniVRM (ext5)',
-                'PH': 'Vật lý chuyển động (ZMP/Capture Point/năng lượng/khớp/thứ cấp/gait, ext7)'}
+                'PH': 'Vật lý chuyển động (ZMP/Capture Point/năng lượng/khớp/thứ cấp/gait, ext7)',
+                'IK': 'Control rig IK/FK (pole/snap/bake/foot-lock/FLOOR/constraint/driver ngón, ext8)'}
 
 
 def print_report(R):

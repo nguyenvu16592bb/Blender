@@ -1,0 +1,450 @@
+        const BONE_REFERENCE = [
+ [
+  "hips",
+  "Hông (gốc rig)",
+  "characterRoot",
+  "(0.00, 0.92, 0.00)",
+  "Xoay Y ±35°, khong xoay Z qua 20°"
+ ],
+ [
+  "spine",
+  "Cột sống",
+  "hips",
+  "(0.00, 1.04, 0.00)",
+  "Gap truoc/sau ±30°, xoay Y ±25°"
+ ],
+ [
+  "spine1",
+  "Cột sống 1",
+  "spine",
+  "(0.00, 1.16, 0.00)",
+  "Gap truoc/sau ±15°, xoay Y ±12° (chia deu doan cong)"
+ ],
+ [
+  "spine2",
+  "Cột sống 2 (ngực)",
+  "spine1",
+  "(0.00, 1.28, 0.00)",
+  "Gap truoc/sau ±15°, xoay Y ±12° (chia deu doan cong)"
+ ],
+ [
+  "neck",
+  "Cổ",
+  "spine2",
+  "(0.00, 1.36, 0.00)",
+  "Gap/ngua ±30°, xoay Y ±40°"
+ ],
+ [
+  "head",
+  "Đầu",
+  "neck",
+  "(0.00, 1.44, 0.00)",
+  "Quay ±40°, gat ±25°, nghiem ±20°"
+ ],
+ [
+  "leftShoulder",
+  "Vai trái",
+  "spine2",
+  "(0.06, 1.34, 0.00)",
+  "Nang/ha ±20°, day truoc/sau ±15°"
+ ],
+ [
+  "leftArm",
+  "Tay trên trái",
+  "leftShoulder",
+  "(0.28, 1.34, 0.00)",
+  "Nang ngang toi 150°, xoay truoc toi 120°"
+ ],
+ [
+  "leftForeArm",
+  "Cẳng tay trái",
+  "leftArm",
+  "(0.28, 1.08, 0.00)",
+  "Gap khuyu 0-145°, KHONG van (twist ~0°)"
+ ],
+ [
+  "leftHand",
+  "Bàn tay trái",
+  "leftForeArm",
+  "(0.28, 0.83, 0.00)",
+  "Gap co tay ±70° (gap 80°/ngua 70°), khong xoay van"
+ ],
+ [
+  "leftHandThumb1",
+  "Ngón cái trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.82, 0.02)",
+  "CMC doi ngon 0-40° (Kapandji), MCP cai 0-60°"
+ ],
+ [
+  "leftHandThumb2",
+  "Ngón cái trái — đốt 2",
+  "leftHandThumb1",
+  "(0.27, 0.80, 0.04)",
+  "MCP cai 0-60°"
+ ],
+ [
+  "leftHandThumb3",
+  "Ngón cái trái — đốt 3",
+  "leftHandThumb2",
+  "(0.26, 0.80, 0.05)",
+  "IP cai 0-88°"
+ ],
+ [
+  "leftHandThumb4",
+  "Ngón cái trái — đốt 4",
+  "leftHandThumb3",
+  "(0.25, 0.79, 0.06)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftHandIndex1",
+  "Ngón trỏ trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.78, 0.01)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "leftHandIndex2",
+  "Ngón trỏ trái — đốt 2",
+  "leftHandIndex1",
+  "(0.27, 0.75, 0.01)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "leftHandIndex3",
+  "Ngón trỏ trái — đốt 3",
+  "leftHandIndex2",
+  "(0.26, 0.74, 0.01)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "leftHandIndex4",
+  "Ngón trỏ trái — đốt 4",
+  "leftHandIndex3",
+  "(0.26, 0.73, 0.01)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftHandMiddle1",
+  "Ngón giữa trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.78, 0.00)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "leftHandMiddle2",
+  "Ngón giữa trái — đốt 2",
+  "leftHandMiddle1",
+  "(0.27, 0.75, 0.00)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "leftHandMiddle3",
+  "Ngón giữa trái — đốt 3",
+  "leftHandMiddle2",
+  "(0.26, 0.74, 0.00)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "leftHandMiddle4",
+  "Ngón giữa trái — đốt 4",
+  "leftHandMiddle3",
+  "(0.25, 0.72, 0.00)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftHandRing1",
+  "Ngón áp út trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.78, -0.00)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "leftHandRing2",
+  "Ngón áp út trái — đốt 2",
+  "leftHandRing1",
+  "(0.27, 0.75, -0.00)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "leftHandRing3",
+  "Ngón áp út trái — đốt 3",
+  "leftHandRing2",
+  "(0.26, 0.74, -0.00)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "leftHandRing4",
+  "Ngón áp út trái — đốt 4",
+  "leftHandRing3",
+  "(0.26, 0.73, -0.00)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftHandPinky1",
+  "Ngón út trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.78, -0.01)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "leftHandPinky2",
+  "Ngón út trái — đốt 2",
+  "leftHandPinky1",
+  "(0.27, 0.76, -0.01)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "leftHandPinky3",
+  "Ngón út trái — đốt 3",
+  "leftHandPinky2",
+  "(0.27, 0.75, -0.01)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "leftHandPinky4",
+  "Ngón út trái — đốt 4",
+  "leftHandPinky3",
+  "(0.26, 0.74, -0.01)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightShoulder",
+  "Vai phải",
+  "spine2",
+  "(-0.06, 1.34, 0.00)",
+  "Nang/ha ±20°, day truoc/sau ±15°"
+ ],
+ [
+  "rightArm",
+  "Tay trên phải",
+  "rightShoulder",
+  "(-0.28, 1.34, 0.00)",
+  "Nang ngang toi 150°, xoay truoc toi 120°"
+ ],
+ [
+  "rightForeArm",
+  "Cẳng tay phải",
+  "rightArm",
+  "(-0.28, 1.08, 0.00)",
+  "Gap khuyu 0-145°, KHONG van (twist ~0°)"
+ ],
+ [
+  "rightHand",
+  "Bàn tay phải",
+  "rightForeArm",
+  "(-0.28, 0.83, 0.00)",
+  "Gap co tay ±70° (gap 80°/ngua 70°), khong xoay van"
+ ],
+ [
+  "rightHandThumb1",
+  "Ngón cái phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.82, 0.02)",
+  "CMC doi ngon 0-40° (Kapandji), MCP cai 0-60°"
+ ],
+ [
+  "rightHandThumb2",
+  "Ngón cái phải — đốt 2",
+  "rightHandThumb1",
+  "(-0.27, 0.80, 0.04)",
+  "MCP cai 0-60°"
+ ],
+ [
+  "rightHandThumb3",
+  "Ngón cái phải — đốt 3",
+  "rightHandThumb2",
+  "(-0.26, 0.80, 0.05)",
+  "IP cai 0-88°"
+ ],
+ [
+  "rightHandThumb4",
+  "Ngón cái phải — đốt 4",
+  "rightHandThumb3",
+  "(-0.25, 0.79, 0.06)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightHandIndex1",
+  "Ngón trỏ phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.78, 0.01)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "rightHandIndex2",
+  "Ngón trỏ phải — đốt 2",
+  "rightHandIndex1",
+  "(-0.27, 0.75, 0.01)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "rightHandIndex3",
+  "Ngón trỏ phải — đốt 3",
+  "rightHandIndex2",
+  "(-0.26, 0.74, 0.01)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "rightHandIndex4",
+  "Ngón trỏ phải — đốt 4",
+  "rightHandIndex3",
+  "(-0.26, 0.73, 0.01)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightHandMiddle1",
+  "Ngón giữa phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.78, 0.00)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "rightHandMiddle2",
+  "Ngón giữa phải — đốt 2",
+  "rightHandMiddle1",
+  "(-0.27, 0.75, 0.00)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "rightHandMiddle3",
+  "Ngón giữa phải — đốt 3",
+  "rightHandMiddle2",
+  "(-0.26, 0.74, 0.00)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "rightHandMiddle4",
+  "Ngón giữa phải — đốt 4",
+  "rightHandMiddle3",
+  "(-0.25, 0.72, 0.00)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightHandRing1",
+  "Ngón áp út phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.78, -0.00)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "rightHandRing2",
+  "Ngón áp út phải — đốt 2",
+  "rightHandRing1",
+  "(-0.27, 0.75, -0.00)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "rightHandRing3",
+  "Ngón áp út phải — đốt 3",
+  "rightHandRing2",
+  "(-0.26, 0.74, -0.00)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "rightHandRing4",
+  "Ngón áp út phải — đốt 4",
+  "rightHandRing3",
+  "(-0.26, 0.73, -0.00)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightHandPinky1",
+  "Ngón út phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.78, -0.01)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "rightHandPinky2",
+  "Ngón út phải — đốt 2",
+  "rightHandPinky1",
+  "(-0.27, 0.76, -0.01)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "rightHandPinky3",
+  "Ngón út phải — đốt 3",
+  "rightHandPinky2",
+  "(-0.27, 0.75, -0.01)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "rightHandPinky4",
+  "Ngón út phải — đốt 4",
+  "rightHandPinky3",
+  "(-0.26, 0.74, -0.01)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftUpLeg",
+  "Đùi trái",
+  "hips",
+  "(0.11, 0.86, 0.00)",
+  "Da truoc toi 120°, da ngang toi 45°"
+ ],
+ [
+  "leftLeg",
+  "Ống chân trái",
+  "leftUpLeg",
+  "(0.11, 0.50, 0.00)",
+  "Gap goi 0-140°, KHONG van"
+ ],
+ [
+  "leftFoot",
+  "Bàn chân trái",
+  "leftLeg",
+  "(0.11, 0.10, 0.00)",
+  "Gap co chan ±50°, ngon chan ±60°"
+ ],
+ [
+  "leftToeBase",
+  "Khớp ngón chân trái",
+  "leftFoot",
+  "(0.11, 0.02, 0.10)",
+  "Gap ngon chan 0-60°"
+ ],
+ [
+  "leftToe_End",
+  "Đầu ngón chân trái",
+  "leftToeBase",
+  "(0.11, 0.02, 0.17)",
+  "Dau ngon chan (tip) — khong xoay rieng"
+ ],
+ [
+  "rightUpLeg",
+  "Đùi phải",
+  "hips",
+  "(-0.11, 0.86, 0.00)",
+  "Da truoc toi 120°, da ngang toi 45°"
+ ],
+ [
+  "rightLeg",
+  "Ống chân phải",
+  "rightUpLeg",
+  "(-0.11, 0.50, 0.00)",
+  "Gap goi 0-140°, KHONG van"
+ ],
+ [
+  "rightFoot",
+  "Bàn chân phải",
+  "rightLeg",
+  "(-0.11, 0.10, 0.00)",
+  "Gap co chan ±50°, ngon chan ±60°"
+ ],
+ [
+  "rightToeBase",
+  "Khớp ngón chân phải",
+  "rightFoot",
+  "(-0.11, 0.02, 0.10)",
+  "Gap ngon chan 0-60°"
+ ],
+ [
+  "rightToe_End",
+  "Đầu ngón chân phải",
+  "rightToeBase",
+  "(-0.11, 0.02, 0.17)",
+  "Dau ngon chan (tip) — khong xoay rieng"
+ ]
+        ];

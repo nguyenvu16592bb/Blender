@@ -560,10 +560,19 @@ def check_animationsight(glb, sm, rig, R, roles):
            if feet else 'không có khớp bàn chân để tính đế đỡ'))
     dev, dclip, ratio = worst_comh
     _dr, dclip2, ratio2 = worst_ratio
+    # FIX 2026-12-05 — FALSE POSITIVE, KHÔNG CHẤM NỮA (giữ rule trong danh sách
+    # đếm: vẫn phát 1 mục INFO với đúng ID này, không xóa khỏi DIAG_RULES_EXT4).
+    # Lý do: COM mean là đại lượng THEO TƯ THẾ — clip tấn/cúi/quỳ (vd bài quyền
+    # Thiếu Lâm) hạ COM thật xuống dưới 0,45×H một cách hợp lệ, còn clip nhảy
+    # nâng COM lên; lấy mean của clip tệ nhất rồi WARN cả file là báo sai.
+    # Thêm nữa COM Dempster trên tỉ lệ chibi lệch khỏi người thật. Thay thế:
+    # PHYS-06 (ext7) đo RANGE COM theo chu kỳ gait, không dùng ngưỡng mean.
+    # Số đo cũ vẫn ghi trong detail để đối chiếu, không dùng để chấm.
     R.add('GEN_AS_com_height_guard', 'O', 'Guard COM height theo chieu cao',
-          'WARN' if dev > 0 else 'PASS', f'{ratio if dev > 0 else ratio2:.2f}×H',
-          (f'clip {dclip}: COM mean {ratio:.2f}×H, ngoai [0,45; 0,65]×H — clip co the sai scale'
-           if dev > 0 else f'COM mean xa tam nhat {ratio2:.2f}×H o clip {dclip2} (khoang [0,45; 0,65]×H)'))
+          'INFO', 'không chấm (false positive đã biết)',
+          (f'COM mean {ratio:.2f}×H o clip {dclip} (khoang cu [0,45; 0,65]×H) — '
+           f'chi ghi de doi chieu, KHONG cham: COM mean phu thuoc tu the (tan/cui/quy '
+           f'la hop le). Xem PHYS-06 (ext7) do range COM theo chu ky thay the.'))
     # --- M2/M3: contact + foot slide ---
     if not feet:
         R.add('GEN_AS_foot_slide_abs', 'A', 'Truot chan tuyet doi khi planted',
@@ -733,15 +742,26 @@ def _check_ballistics(glb, rig, roles, ms, R, wts, matched):
                     bad.append((0.75 - r, name, a, 'floaty', r, apex, dur))
                 elif r > 1.3:
                     bad.append((r - 1.3, name, a, 'heavy', r, apex, dur))
+        # FIX 2026-12-05 — FALSE POSITIVE, KHÔNG CHẤM NỮA (giữ rule trong danh
+        # sách đếm: vẫn phát 1 mục INFO với đúng ID này). Lý do: "air" suy từ
+        # sàn p10 — clip chỉ có tư thế bay/giữ (nhảy giữ, wire-fu, ngồi/không
+        # chạm đất) làm sàn suy luận sai nên cả 2 chân bị tính là "bay" trong
+        # khi COM phẳng là đúng tư thế giữ, không phải root bị kéo trên ray;
+        # fit parabola trên đoạn bay ngắn cũng không ổn định. Thay thế: PHYS-23
+        # (vận tốc ngang COM lúc bay phải không đổi) + PHYS-25 (v_takeoff so
+        # với độ cao đỉnh, v² = 2·g·h) đo trực tiếp, không dùng logic rails.
+        # Số đo cũ vẫn ghi trong detail để đối chiếu, không dùng để chấm.
         if rails:
             c, f0, r, vr, ed = rails[0]
             R.add('GEN_AS_root_on_rails', 'B', 'Bay ma COM khong roi (root-on-rails)',
-                  'WARN', f'{len(rails)} doan',
+                  'INFO', f'{len(rails)} doan (không chấm — false positive đã biết)',
                   f'te nhat clip {c} frame {f0}: r={r:.2f}, bien do doc {vr * 1000:.0f} mm '
-                  f'(ky vong roi {ed * 1000:.0f} mm) — root bi keo tren ray')
+                  f'(ky vong roi {ed * 1000:.0f} mm) — chi ghi de doi chieu, KHONG cham: '
+                  f'san p10 / tu the giu tren khong deu co the gay bao sai. Xem PHYS-23/25 (ext7).')
         else:
             R.add('GEN_AS_root_on_rails', 'B', 'Bay ma COM khong roi (root-on-rails)',
-                  'PASS', '0 doan', 'khong co doan bay nao COM phang/bay nguoc')
+                  'INFO', '0 doan (không chấm — false positive đã biết)',
+                  'khong co doan bay nao COM phang/bay nguoc — rule nay khong cham nua, xem PHYS-23/25 (ext7).')
         if bad:
             bad.sort(reverse=True)
             dev, c, f0, kind, r, apex, dur = bad[0]

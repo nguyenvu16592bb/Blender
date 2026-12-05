@@ -1430,10 +1430,20 @@ def check_3a_anim(glb, sm, rig, R, roles):
                 elif mx < 0.22 or mx > 0.36:
                     b1_bad.append(f'{clip} run toe flight max {mx * 1000:.0f} mm (chuan 250-320 mm)')
                     b1_sev = 'WARN' if b1_sev == 'PASS' else b1_sev
-        R.add('GEN_3A_bake_check', 'B', 'Bake check (toe heights)', b1_sev,
-              f'{len(b1_bad)} clip lech' if b1_bad else 'toe heights trong chuan (so với rest)',
-              ('; '.join(b1_bad[:3]) + ' — bake-exact 0.00° so với nguồn không đo được (không có clip nguồn trong GLB)'
-               if b1_bad else 'walk toe min -2..+15 mm so với rest, idle range ~10 mm, run flight 250-320 mm so với rest'))
+        # FIX 2026-12-05 — FALSE POSITIVE, KHÔNG CHẤM NỮA (giữ rule trong danh
+        # sách đếm: vẫn phát 1 mục INFO với đúng ID này, không xóa khỏi
+        # DIAG_RULES_EXT5). Lý do: GLB KHÔNG có clip nguồn nên không thể đo
+        # "bake-exact" thật — rule này chỉ đối chiếu toe heights với 3 khoảng
+        # tư thế cố định (walk −2..+15 mm, idle range ~10 mm, run flight
+        # 250–320 mm); mọi clip hợp lệ ngoài 3 mẫu đó (nhảy, đá, cúi, cầu
+        # thang, tấn thấp) đều bị FAIL oan. Toe height lệch là tư thế, không
+        # phải sai số bake. Số đo cũ vẫn ghi trong detail để đối chiếu.
+        R.add('GEN_3A_bake_check', 'B', 'Bake check (toe heights)',
+              'INFO', 'không chấm (false positive đã biết)',
+              ((f'{len(b1_bad)} clip lech toe-height: ' + '; '.join(b1_bad[:3]) +
+                ' — chi ghi de doi chieu, KHONG cham: khong co clip nguon trong GLB '
+                'nen khong do duoc bake-exact; toe height lech la tu the hop le.')
+               if b1_bad else 'toe heights trong chuan (so với rest) — chi ghi de doi chieu, rule nay khong cham nua.'))
         # ---- B2 effector-pop ----
         # Gom cac frame lien tiep bi flag thanh 1 event: event dai 1 frame
         # moi la pop; chuoi >= 2 frame nhanh la chuyen dong nhanh that (vd buoc
@@ -1664,13 +1674,22 @@ def check_3a_anim(glb, sm, rig, R, roles):
                                 worst_tw, ex_tw = rel, f'{an.get("name")} tay {s}: {rel:.0f}°'
         except Exception:
             pass
+        # FIX 2026-12-05 — FALSE POSITIVE, KHÔNG CHẤM NỮA (giữ rule trong danh
+        # sách đếm: vẫn phát 1 mục INFO với đúng ID này, không xóa khỏi
+        # DIAG_RULES_EXT5). Lý do (bug tọa độ, đã ghi trong ext7 dòng 171–173):
+        # twist đo bằng quaternion world của forearm/hand so với rest, CHIẾU
+        # lên trục cẳng tay — nên nó lẫn cả xoay của TOÀN CHUỖI TAY (vai/cánh
+        # tay nâng + xoay làm quaternion tương đối quay theo), không phải xoắn
+        # trục riêng của cẳng tay; mốc "mid-prone lúc nghỉ" cũng không đảm bảo
+        # trên mọi rig (rest pose khác nhau). Kết quả: clip vung tay/đấm cao
+        # bị đo >100° dù cẳng tay không xoắn thật. Thay thế: PHYS-33/34 (ext7)
+        # đo tốc độ/gia tốc góc bằng góc geodesic R(f+1)·R(f)ᵀ, không dùng hệ
+        # tọa độ Euler/twist này. Số đo cũ vẫn ghi trong detail để đối chiếu.
         R.add('GEN_3A_forearm_twist', 'H', 'Forearm twist (-75..+100°)',
-              'FAIL' if (worst_tw < -120 or worst_tw > 150) else
-              'WARN' if (worst_tw < -75 or worst_tw > 100) else 'PASS',
-              f'twist max {worst_tw:.0f}°',
-              (ex_tw + ' — ngoài vùng tự nhiên −75°…+100° so với mid-prone lúc nghỉ'
-               if (worst_tw < -75 or worst_tw > 100) else
-               f'xoắn cẳng tay trong vùng tự nhiên (max {worst_tw:.0f}° so với nghỉ)'))
+              'INFO', 'không chấm (false positive đã biết — bug tọa độ)',
+              (f'twist max do duoc {worst_tw:.0f}° ({ex_tw}) — chi ghi de doi chieu, KHONG cham: '
+               f'so do lan ca xoay chuoi tay, khong phai xoan truc cang tay that. '
+               f'Xem PHYS-33/34 (ext7, goc geodesic).'))
     # ---- A3 footstep-sync / A4 weapon / R1 retarget / W1/W2/W3 / O1 / L1 / E1 ----
     _check_3a_misc(glb, sm, rig, R, roles, ms)
 

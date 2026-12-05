@@ -293,7 +293,8 @@
                     <div class="px-3 py-1 text-[10px] uppercase text-purple-400 font-bold">Auto-Rig Pro AI Pipeline</div>
                     <button onclick="switchWorkspace('autorig')" class="w-full text-left px-3 py-1.5 hover:bg-blender-blue"><i class="fa-solid fa-sliders w-4 text-purple-400"></i> Open Auto-Rig Pro AI Studio</button>
                     <button onclick="arpDetectSmartLandmarks()" class="w-full text-left px-3 py-1.5 hover:bg-blender-blue"><i class="fa-solid fa-crosshairs w-4 text-amber-400"></i> 1. AI Smart Landmark Detection</button>
-                    <button onclick="arpGenerateSkeletonAndBind()" class="w-full text-left px-3 py-1.5 hover:bg-blender-blue"><i class="fa-solid fa-bone w-4 text-emerald-400"></i> 2. Generate 22-Bone Rig & Auto-Skin</button>
+                    <button onclick="arpGenerateSkeletonAndBind()" class="w-full text-left px-3 py-1.5 hover:bg-blender-blue"><i class="fa-solid fa-bone w-4 text-emerald-400"></i> 2. Generate 15-Bone Rig & Auto-Skin</button>
+                    <div class="px-3 py-1 text-[10px] text-blender-muted">Rig hero 64 xuong (procedural) — ARP web 15 xuong (skin that cho mesh import).</div>
                     <button onclick="toggleWeightPaintVisualizer()" class="w-full text-left px-3 py-1.5 hover:bg-blender-blue"><i class="fa-solid fa-brush w-4 text-pink-400"></i> 3. Toggle Weight Paint Heatmap</button>
                 </div>
             </div>
@@ -314,9 +315,9 @@
                 <span>Docs</span>
             </button>
 
-            <a href="RigPython.html" title="RigClaude — chạy test rig/animation GLB ngay trong trình duyệt (Pyodide) hoặc gửi file cho Muse chạy hộ" class="px-2 py-0.5 rounded hover:bg-blender-hover text-amber-300 font-medium flex items-center space-x-1">
+            <a href="RigPython.html" title="RigClaude ext8 (2026-12-05) — chạy test rig/animation GLB ngay trong trình duyệt (Pyodide): 44 nhóm / 730 luật (700 mục list + 18 ext3 + 12 ext8 nhóm IK), hoặc gửi file cho Muse chạy hộ" class="px-2 py-0.5 rounded hover:bg-blender-hover text-amber-300 font-medium flex items-center space-x-1">
                 <i class="fa-solid fa-vial-circle-check text-[10px]"></i>
-                <span>RigClaude</span>
+                <span>RigClaude · 730 luật</span>
             </a>
             <a href="ph%C3%A2n%20t%C3%ADch.html" title="Phân tích GLB/FBX — đo thật 7 nhóm, chụp ảnh frame, quay video, sửa lỗi trong trình duyệt" class="px-2 py-0.5 rounded hover:bg-blender-hover text-amber-300 font-medium flex items-center space-x-1">
                 <i class="fa-solid fa-magnifying-glass-chart text-[10px]"></i>
@@ -525,7 +526,7 @@
                         <span class="text-blender-orange">|</span>
                         <span id="osd-active-bone" class="text-cyan-300">Active: Bone_Hips (Root)</span>
                     </div>
-                    <div id="osd-stats">Model: Wuxia Hero | Bones: 22 | IK Chains: 4 | Skinning: Active</div>
+                    <div id="osd-stats">Model: Wuxia Hero | Bones: 64 | IK Chains: 4 | Skinning: Rigid</div>
                     <div class="text-[9px] text-emerald-400 mt-0.5" id="osd-hint">Drag & drop .GLB/.FBX anytime, or use Auto-Rig Pro AI to rig static meshes!</div>
                 </div>
 
@@ -617,7 +618,7 @@
                         <i class="fa-solid fa-sitemap text-blender-orange text-[10px]"></i>
                         <span>Outliner (Scene Collection)</span>
                     </div>
-                    <span id="outliner-bone-count" class="text-[10px] text-blender-muted font-mono">22 Bones</span>
+                    <span id="outliner-bone-count" class="text-[10px] text-blender-muted font-mono">64 Bones</span>
                 </div>
                 <div id="outliner-tree" class="flex-1 overflow-y-auto p-1 space-y-0.5 text-[11px]">
                     <!-- Dynamically populated hierarchy -->
@@ -640,6 +641,7 @@
                     <button onclick="switchPropTab('ik')" id="ptab-ik" class="prop-tab w-6 h-6 rounded text-blender-muted hover:text-white hover:bg-blender-hover flex items-center justify-center" title="Two-Bone IK & Retargeting">
                         <i class="fa-solid fa-link text-[11px]"></i>
                     </button>
+                    <button onclick="switchPropTab('controlrig')" id="ptab-controlrig" class="prop-tab w-6 h-6 rounded text-violet-300 hover:text-white hover:bg-blender-hover flex items-center justify-center" title="Control Rig studio64 — IK/pole, blend, snap/bake, foot-lock, tay, retarget v2"><i class="fa-solid fa-gamepad text-[10px]"></i></button>
                     <button onclick="switchPropTab('material')" id="ptab-material" class="prop-tab w-6 h-6 rounded text-blender-muted hover:text-white hover:bg-blender-hover flex items-center justify-center" title="PBR Material & Shaders">
                         <i class="fa-solid fa-palette text-[11px]"></i>
                     </button>
@@ -720,7 +722,7 @@
                             <div class="flex items-center justify-between text-[10px]">
                                 <span class="text-blender-muted">Spine / Limb Type:</span>
                                 <select id="arp-rig-preset" class="py-0">
-                                    <option value="biped22">Humanoid Biped (22 Bones + IK)</option>
+                                    <option value="biped64">Humanoid Biped (64 Bones + IK)</option>
                                     <option value="chibi">Stylized Chibi / Wuxia</option>
                                 </select>
                             </div>
@@ -855,7 +857,7 @@
                             </div>
                             <div>
                                 <div class="flex justify-between text-[10px]"><span>Right Arm Raise</span><span id="val-arm-raise">0°</span></div>
-                                <input type="range" min="-120" max="90" value="0" oninput="quickRotateBone('rightUpperArm', 'x', this.value)" class="w-full">
+                                <input type="range" min="-120" max="90" value="0" oninput="quickRotateBone('rightArm', 'x', this.value)" class="w-full">
                             </div>
                         </div>
                     </div>
@@ -897,6 +899,99 @@
                                     <button onclick="selectIKTarget('rightHandIK')" class="py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Select R_Hand.IK</button>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- studio64 Control Rig (CPMUSE §5) — panel moi, sau prop-panel-ik -->
+                    <div id="prop-panel-controlrig" class="prop-panel v52-scroll hidden space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-blender-border pb-1">
+                            <span class="font-semibold text-violet-300">Control Rig · studio64</span>
+                            <span class="text-[9px] bg-violet-950 text-violet-300 px-1.5 rounded font-mono">retarget v2</span>
+                        </div>
+                        <div id="studio64-status" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted">Chưa init — mo trang de khoi tao control rig.</div>
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-white text-[11px]">1. Control rig</div>
+                            <label class="flex items-center gap-1 text-[10px] text-blender-muted"><input type="checkbox" id="studio64-use-ctrl" checked onchange="studio64ToggleCtrl(this.checked)"> Hien CTRL (Use_CTRL)</label>
+                            <label class="flex items-center gap-1 text-[10px] text-blender-muted"><input type="checkbox" id="studio64-show-deform" checked onchange="studio64ToggleDeform(this.checked)"> Hien xuong deform (octahedron)</label>
+                            <div class="flex gap-1">
+                                <button onclick="studio64SelectCtrl('hips')" class="flex-1 py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Chon CTRL hips</button>
+                                <button onclick="studio64SelectCtrl('armL_end')" class="flex-1 py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">CTRL tay trai</button>
+                            </div>
+                            <p class="text-[10px] text-blender-muted leading-relaxed">Keo CTRL bang TransformControls (phim C = mode ctrl theo mau V9). CTRL ngon tay: module tim ten LeftHand… khong khop key leftHand… cua rig64 nen chua tao — tu the tay van ap duoc o muc 5 (xuong ngon ao, weight 0).</p>
+                        </div>
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-white text-[11px]">2. IK + Pole (hieu chuan)</div>
+                            <div class="flex gap-1">
+                                <button onclick="studio64CalibratePole()" class="flex-1 py-1.5 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded text-[11px]">Hiệu chuẩn pole (quét 0–360°)</button>
+                                <button onclick="studio64CancelPole()" class="py-1.5 px-2 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px] font-semibold">Hủy</button>
+                            </div>
+                            <div id="studio64-pole-prog" class="text-[10px] font-mono text-cyan-300">Chua chay. ~1,6–2,8 s/chuoi tren Node; tren trang that co the ~6 s.</div>
+                            <div id="studio64-pole-result" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted whitespace-pre-wrap">Ket qua se hien: goc tot nhat / TB / max / 30° / 90° theo chuoi.</div>
+                        </div>
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-white text-[11px]">3. IK/FK Blend + Snap + Bake</div>
+                            <div class="grid grid-cols-2 gap-1 text-[10px]">
+                                <label class="flex items-center gap-1">armL <input id="studio64-blend-armL" type="range" min="0" max="1" step="0.05" value="0" oninput="studio64SetBlend('armL', this.value)" class="w-16"></label>
+                                <label class="flex items-center gap-1">armR <input id="studio64-blend-armR" type="range" min="0" max="1" step="0.05" value="0" oninput="studio64SetBlend('armR', this.value)" class="w-16"></label>
+                                <label class="flex items-center gap-1">legL <input id="studio64-blend-legL" type="range" min="0" max="1" step="0.05" value="0" oninput="studio64SetBlend('legL', this.value)" class="w-16"></label>
+                                <label class="flex items-center gap-1">legR <input id="studio64-blend-legR" type="range" min="0" max="1" step="0.05" value="0" oninput="studio64SetBlend('legR', this.value)" class="w-16"></label>
+                            </div>
+                            <p class="text-[10px] text-blender-muted leading-relaxed">Blend muc tieu luu vao studio64State.blend; IK live van dung IK Influence o panel IK. Snap/Bake dung goc pole da hieu chuan (muc 2).</p>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[10px]">Chuoi</span>
+                                <select id="studio64-chain-sel" class="bg-blender-input border border-blender-border rounded px-1 py-1 text-[11px] text-white"><option value="armL">armL</option><option value="armR">armR</option><option value="legL">legL</option><option value="legR">legR</option></select>
+                            </div>
+                            <div class="flex gap-1">
+                                <button onclick="studio64SnapIK()" class="flex-1 py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Snap IK→FK</button>
+                                <button onclick="studio64SnapFK()" class="flex-1 py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Snap FK→IK</button>
+                                <button onclick="studio64Bake()" class="flex-1 py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Bake 5f</button>
+                            </div>
+                            <div id="studio64-snap-result" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted whitespace-pre-wrap">Sai so snap/bake se hien bang mm (muc tieu ≤ 0,5 mm).</div>
+                        </div>
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-white text-[11px]">4. Foot-lock + Floor</div>
+                            <label class="flex items-center gap-1 text-[10px] text-blender-muted"><input type="checkbox" id="studio64-footlock-enabled" checked onchange="studio64ToggleFootLock(this.checked)"> Bat foot-lock khi phat clip import</label>
+                            <div class="flex gap-1">
+                                <button onclick="studio64PinFoot('legL')" class="flex-1 py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Ghim chan trai</button>
+                                <button onclick="studio64PinFoot('legR')" class="flex-1 py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Ghim chan phai</button>
+                                <button onclick="studio64MeasureFoot()" class="flex-1 py-1 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Do lun/truot</button>
+                            </div>
+                            <div id="studio64-foot-result" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted whitespace-pre-wrap">Chua ghim. Muc tieu: lun 0,0 mm, truot 0,0 mm khi ha hong 80/150 mm.</div>
+                        </div>
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-white text-[11px]">5. Tay (10 tu the) + Driver</div>
+                            <div class="flex gap-1 items-center">
+                                <select id="studio64-hand-form-L" class="flex-1 bg-blender-input border border-blender-border rounded px-1 py-1 text-[11px] text-white"><option value="fist">Nam dam</option><option value="palm_strike">Chuong mo</option><option value="buddha_palm">Phat chuong</option><option value="sword_finger">Kiem chi</option><option value="tiger_claw">Ho trao</option><option value="eagle_claw">Ung trao</option><option value="dragon_claw">Long trao</option><option value="crane_beak">Hac chuy</option><option value="rest_open">Tay xoe</option><option value="guard">Tay thu</option></select>
+                                <button onclick="studio64ApplyHandForm(document.getElementById('studio64-hand-form-L').value, 'L')" class="py-1 px-2 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Ap tay trai</button>
+                            </div>
+                            <div class="flex gap-1 items-center">
+                                <select id="studio64-hand-form-R" class="flex-1 bg-blender-input border border-blender-border rounded px-1 py-1 text-[11px] text-white"><option value="fist">Nam dam</option><option value="palm_strike">Chuong mo</option><option value="buddha_palm">Phat chuong</option><option value="sword_finger">Kiem chi</option><option value="tiger_claw">Ho trao</option><option value="eagle_claw">Ung trao</option><option value="dragon_claw">Long trao</option><option value="crane_beak">Hac chuy</option><option value="rest_open">Tay xoe</option><option value="guard">Tay thu</option></select>
+                                <button onclick="studio64ApplyHandForm(document.getElementById('studio64-hand-form-R').value, 'R')" class="py-1 px-2 bg-blender-input hover:bg-blender-blue rounded text-[10px]">Ap tay phai</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1 text-[10px]">
+                                <label class="flex items-center gap-1">Nam L <input id="studio64-fist-L" type="range" min="0" max="1" step="0.05" value="0" oninput="studio64FistDriver('L', parseFloat(this.value))" class="w-16"></label>
+                                <label class="flex items-center gap-1">Nam R <input id="studio64-fist-R" type="range" min="0" max="1" step="0.05" value="0" oninput="studio64FistDriver('R', parseFloat(this.value))" class="w-16"></label>
+                            </div>
+                            <div id="studio64-hand-result" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted whitespace-pre-wrap">Xuong ngon la xuong ao (weight 0): pose duoc, khong deform mesh. Truc gap ngon la Z cuc bo (rig64 handFormPose) — KHONG dung truc X mac dinh cua Studio64.applyHandForm.</div>
+                        </div>
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-white text-[11px]">6. Retarget v2 + Thuoc xuyen gated</div>
+                            <div class="flex gap-1 items-center">
+                                <span class="text-[10px]">Mode</span>
+                                <select id="studio64-retarget-mode" onchange="studio64SetRetargetMode(this.value)" class="bg-blender-input border border-blender-border rounded px-1 py-1 text-[11px] text-white"><option value="py">py (port bvh_to_fbx_mocap)</option><option value="local">local (delta-from-rest thuan)</option></select>
+                            </div>
+                            <p class="text-[10px] text-amber-400 leading-relaxed">KHÔNG dùng BVH bài 45s (lỗi chân) de retarget.</p>
+                            <label class="flex items-center gap-1 text-[10px] text-blender-muted"><input type="checkbox" id="studio64-constraints" checked onchange="studio64ToggleConstraints(this.checked)"> Bat COPY/LIMIT_ROTATION (Studio64.constraintsEnabled)</label>
+                            <button onclick="studio64Gated()" class="w-full py-1.5 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded text-[11px]">Đo xuyên (gated)</button>
+                            <div id="studio64-gated-result" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted whitespace-pre-wrap">Chi do duoc tren SkinnedMesh that (model import). Rig hero procedural khong co skin — se bao ro ly do.</div>
+                        </div>
+                        <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
+                            <div class="font-semibold text-white text-[11px]">7. Bai 45s / 72 clip</div>
+                            <div class="flex gap-1">
+                                <button onclick="studio64Play45s()" class="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded text-[11px]">Phát bài 45s (1350f)</button>
+                                <button onclick="studio64PlaySequence()" class="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded text-[11px]">Phát nối tiếp 72 clip</button>
+                            </div>
+                            <div id="studio64-seq-result" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted whitespace-pre-wrap">Chua co clip import. Nap TieuHongQuyen_45s.glb (1 clip 45,0 s / 1350f) hoac file 72 clip truoc. Blend dat 400 ms khi phat noi tiep.</div>
                         </div>
                     </div>
 
@@ -957,13 +1052,13 @@
                     </div>
 
 
-                    <!-- TAB V5-1: MOCAP VIDEO (MediaPipe Pose 33 diem -> rig 22 xuong) -->
+                    <!-- TAB V5-1: MOCAP VIDEO (MediaPipe Pose 33 diem -> rig 64 xuong) -->
                     <div id="prop-panel-mocap" class="prop-panel v52-scroll hidden space-y-2.5">
                         <div class="flex items-center justify-between border-b border-blender-border pb-1">
                             <span class="font-semibold text-emerald-400">Mocap Video</span>
                             <span class="text-[9px] bg-emerald-950 text-emerald-300 px-1.5 rounded font-mono">MediaPipe Pose</span>
                         </div>
-                        <p class="text-[10px] text-blender-muted leading-relaxed">Upload video .mp4/.webm/.mov (nguoi that, toan than, du sang). Studio trich pose 3D tung frame bang MediaPipe PoseLandmarker, map 33 landmark ve rig 22 xuong hien co, tao clip <b class="text-emerald-300">VideoMocap</b>. Khong co video mau gia — chua trich thi chua co so lieu.</p>
+                        <p class="text-[10px] text-blender-muted leading-relaxed">Upload video .mp4/.webm/.mov (nguoi that, toan than, du sang). Studio trich pose 3D tung frame bang MediaPipe PoseLandmarker, map 33 landmark ve rig 64 xuong hien co, tao clip <b class="text-emerald-300">VideoMocap</b>. Khong co video mau gia — chua trich thi chua co so lieu.</p>
                         <label class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded text-[11px] shadow flex items-center justify-center space-x-1.5 cursor-pointer">
                             <i class="fa-solid fa-upload"></i><span>Chon video mocap (.mp4/.webm/.mov)</span>
                             <input type="file" id="mocap-video-input" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" onchange="onMocapVideoSelected(this)">
@@ -994,7 +1089,7 @@
                         <div class="bg-blender-card p-2 rounded border border-blender-border space-y-1.5">
                             <div class="font-semibold text-[11px] text-emerald-300">Mocap target (v5.2) — ap dung cho nhan vat + object + skeleton IK</div>
                             <select id="v52-mocap-target" onchange="v52SetMocapTarget(this.value)" class="w-full bg-blender-input border border-blender-border rounded px-2 py-1 text-[11px] text-white">
-                                <option value="human">Human — 22 xuong (mac dinh)</option>
+                                <option value="human">Human — 64 xuong (mac dinh)</option>
                                 <option value="wolf">Soi 4 chan — 26 xuong (archetype quadruped)</option>
                                 <option value="dragon">Rong — 26 xuong (archetype creature)</option>
                                 <option value="drone">Drone — 14 xuong (archetype object)</option>
@@ -1031,7 +1126,7 @@
                         </div>
                         <div id="mocap-stats" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted">Chua co so lieu. Upload video roi bam "Trich pose tung frame".<br>Se do that: so frame, presence TB, goc khuyu/goi min-max, travel co tay/ban chan (m).</div>
                         <div class="text-[10px] space-y-1">
-                            <div class="font-semibold text-white">Map 33 landmark MediaPipe -&gt; 22 xuong rig (xem code: MEDIAPIPE_TO_RIG_MAP)</div>
+                            <div class="font-semibold text-white">Map 33 landmark MediaPipe -&gt; 64 xuong rig (xem code: MEDIAPIPE_TO_RIG_MAP)</div>
                             <div class="text-blender-muted">0 nose / 11-12 vai / 13-14 khuyu / 15-16 co tay / 23-24 hong / 25-26 goi / 27-28 co chan / 29-32 ban chan &amp; ngon chan. MediaPipe cho vi tri 3D (x,y,z) theo he toa do anh; studio doi ve he Three.js (Y len), scale theo chieu cao vai-hong de chuan 1.8 m.</div>
                         </div>
                     </div>
@@ -1045,6 +1140,21 @@
                         <p class="text-[10px] text-blender-muted leading-relaxed">16 script Python that — chay duoc bang <code>blender --background --python ten_file.py -- ...</code> tren Blender 5.1. Bam <b>Copy</b> de chep, <b>Download .py</b> de tai ve. Noi dung trong khung <i>giong het</i> file trong thu muc <code>scripts/</code> cua repo.</p>
                         <div class="space-y-2" id="py-scripts-list"></div>
                         <button onclick="v52DownloadAllPy()" class="w-full py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white font-semibold rounded text-[11px]">Tai tat ca 16 script (.py)</button>
+                        <div class="border-t border-blender-border pt-2 mt-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-[11px] text-white">RigClaude Test — ext8 (2026-12-05)</span>
+                                <span id="v5-rigtest-ver" class="text-[9px] bg-amber-950 text-amber-300 px-1.5 rounded font-mono">44 nhóm · 730 luật</span>
+                            </div>
+                            <p class="text-[10px] text-blender-muted leading-relaxed mt-1">730 luật = 700 mục list + 18 ext3 + 12 ext8 (nhóm IK: pole/snap/bake/foot-lock/FLOOR/constraint/driver ngón, thích ứng từ V9 Bvh — KHÔNG dùng V10). Bộ test chạy ở <b>RigPython.html</b> (Pyodide), không chạy trong trang này.</p>
+                            <div id="v5-rigtest-model" class="text-[10px] font-mono text-cyan-300 mt-1">Nhân vật đang kiểm: (chưa nạp model — import GLB/FBX hoặc chọn preset)</div>
+                            <div id="v5-rigtest-status" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted mt-1">Chưa kiểm file test. Bấm "Kiểm tra file test" để fetch HEAD RigPython.html + scripts/rigclaude_test_ext8.py.</div>
+                            <div class="flex gap-1 mt-2">
+                                <button onclick="v5OpenRigTest()" class="flex-1 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded text-[11px]">Mở RigPython — Chạy test</button>
+                                <button onclick="v5CheckRigTestFiles()" class="flex-1 py-1.5 bg-blender-input hover:bg-blender-hover border border-blender-border rounded text-[11px] font-semibold">Kiểm tra file test</button>
+                            </div>
+                            <label class="flex items-center gap-1 mt-2 text-[10px] text-blender-muted"><input type="checkbox" id="v5-rigtest-inline"> Nhúng RigPython ngay dưới đây (iframe, cần mở trang qua HTTP)</label>
+                            <div id="v5-rigtest-frame-wrap" class="hidden mt-2"><iframe id="v5-rigtest-frame" src="" class="w-full rounded border border-blender-border" style="height:520px"></iframe></div>
+                        </div>
                     </div>
 
                     <!-- TAB V5-3: MOTION LIBRARY (102 clip) -->
@@ -1345,7 +1455,7 @@
                             <option value="mixamo">Mixamo — 65 bones</option>
                             <option value="cmu">CMU Mocap — 31 joints</option>
                             <option value="unirig">UniRig — 34 bones</option>
-                            <option value="arp">Auto-Rig Pro / ARP — 22 bones</option>
+                            <option value="arp">Auto-Rig Pro / ARP — 15 bones (web)</option>
                         </select>
                         <div id="retarget-map-table" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed max-h-40 overflow-y-auto"></div>
                         <button onclick="retargetCurrentClip()" class="w-full py-1.5 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded text-[11px]">Retarget clip dang phat sang rig hien tai</button>
@@ -2831,7 +2941,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                         <h4>10. Ghi chu ve hieu nang tren dien thoai</h4>
                         <p>Studio chay WebGL + PixiJS cung luc nen dien thoai yeu co the nong may khi mo lau. Meo: tat overlay PixiJS khi chi can xem rig 3D, dung shading Solid thay vi Rendered, dong tab Mocap Video khi khong trich pose (MediaPipe chi tai khi bam nut trich). Neu trang bi dung hinh: tai lai trang, khong bam lien tuc nhieu nut cung luc.</p>
 
-                        <h4>11. Bang map nhanh MediaPipe (33 diem) -&gt; rig 22 xuong</h4>
+                        <h4>11. Bang map nhanh MediaPipe (33 diem) -&gt; rig 64 xuong</h4>
                         <p>Hong = trung binh 23/24 · Cot song = trung diem vai (11/12) - hong · Dau = 0 (mui).<br>
                         Vai trai 11 -&gt; khuyu trai 13 -&gt; co tay trai 15 -&gt; tay trai 17/19/21.<br>
                         Vai phai 12 -&gt; khuyu phai 14 -&gt; co tay phai 16 -&gt; tay phai 18/20/22.<br>
@@ -2925,7 +3035,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                             <div id="v5-selftest" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed text-blender-muted mt-1">Chua chay. Kiem: du 6 panel v5, du 102 clip, du 6+1 script Python, cac ham v5 co ton tai khong.</div>
                         </div>
                         <div class="border-t border-blender-border pt-2">
-                            <div class="font-semibold text-[11px] text-white mb-1">Tra cuu xuong rig (22 xuong + IK target)</div>
+                            <div class="font-semibold text-[11px] text-white mb-1">Tra cuu xuong rig (64 xuong + 8 IK/pole target)</div>
                             <input type="text" placeholder="Tim xuong: khuyu, goi, tay..." oninput="renderBoneReference(this.value)" class="w-full bg-blender-input border border-blender-border rounded px-2 py-1 text-[11px] text-white placeholder:text-blender-muted">
                             <div id="bone-ref-table" class="bg-blender-card border border-blender-border rounded p-2 text-[10px] font-mono leading-relaxed max-h-44 overflow-y-auto mt-1"></div>
                         </div>
@@ -3180,6 +3290,8 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
         </div>
     </div>
 
+    <!-- Rig 64 xuong (STUDIO64_RIG): nap truoc ENGINE CORE -->
+    <script src="rig64/studio64-rig.js"></script>
     <!-- ==================== 7. ENGINE CORE JAVASCRIPT ==================== -->
     <script>
         // ============================================================================
@@ -3232,6 +3344,19 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
         let activeImportedAction = null;
 
         const bones = {};           // Active armature bones map
+        // studio64: state control rig (xem studio64-control.js §2-§7).
+        // Luu rest pose + chain da prepare + CTRL + pole da hieu chuan.
+        let studio64State = null;   // { rest, chains, ctrlRig, poleCal, blend, footLock, retargetMode, imported }
+        let studio64ShowFingers = false; // outliner: an/hien 40 xuong ngon ao
+        // Chuoi IK/FK cua RIG 64. CPMUSE §2b viet cho web17 cu (key leftUpperArm,
+        // leftThigh...) — cac key do KHONG con ton tai; dinh nghia lai theo key
+        // rig64 (xem BAO-CAO xung dot C2). Rig import van dung CHAINS_MIXAMO65.
+        const STUDIO64_CHAINS_RIG64 = {
+            armL: { root: 'leftArm', mid: 'leftForeArm', end: 'leftHand', kind: 'arm' },
+            armR: { root: 'rightArm', mid: 'rightForeArm', end: 'rightHand', kind: 'arm' },
+            legL: { root: 'leftUpLeg', mid: 'leftLeg', end: 'leftFoot', kind: 'leg' },
+            legR: { root: 'rightUpLeg', mid: 'rightLeg', end: 'rightFoot', kind: 'leg' }
+        };
         const boneVisuals = [];     // Octahedral bone gizmos
         const ikTargets = {};       // 3D IK control handles
         const ikLines = {};         // Dashed IK guide lines
@@ -3259,6 +3384,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
             initThreeJS();
             initPixiJS();
             buildRiggedCharacter('hero');
+            studio64Init();
             initAutoRigLandmarks();
             setupEventListeners();
             setupDragAndDrop();
@@ -3473,150 +3599,34 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
             Object.values(ikLines).forEach(l => scene.remove(l));
             Object.keys(ikLines).forEach(k => delete ikLines[k]);
         }
-
         function buildRiggedCharacter(preset = 'hero') {
             clearActiveCharacters();
             state.activeModelType = 'procedural';
-            state.activeModelName = preset === 'mecha' ? 'Cyber_Paladin_Rig' : (preset === 'slime' ? 'Spirit_Guardian_Rig' : 'Wuxia_Hero_Rig');
-            document.getElementById('arp-target-mesh-name').innerText = state.activeModelName;
-
-            const palettes = {
-                hero: { primary: 0x3b82f6, accent: 0xf59e0b, dark: 0x1e293b, skin: 0xffedd5 },
-                mecha: { primary: 0xef4444, accent: 0x38bdf8, dark: 0x18181b, skin: 0x94a3b8 },
-                slime: { primary: 0x10b981, accent: 0xf472b6, dark: 0x064e3b, skin: 0xa7f3d0 }
-            };
-            const pal = palettes[preset] || palettes.hero;
-
-            charMaterials.primary = new THREE.MeshStandardMaterial({ color: pal.primary, metalness: 0.35, roughness: 0.35 });
-            charMaterials.accent = new THREE.MeshStandardMaterial({ color: pal.accent, emissive: pal.accent, emissiveIntensity: 0.4, metalness: 0.5, roughness: 0.25 });
-            charMaterials.dark = new THREE.MeshStandardMaterial({ color: pal.dark, metalness: 0.4, roughness: 0.6 });
-            charMaterials.skin = new THREE.MeshStandardMaterial({ color: pal.skin, metalness: 0.05, roughness: 0.5 });
-
-            characterRoot = new THREE.Group();
-            characterRoot.name = 'Armature_ARP_Biped';
-            scene.add(characterRoot);
-
-            function createBone(key, name, parent, pos, length = 0.28) {
-                const pivot = new THREE.Group();
-                pivot.name = name;
-                pivot.position.set(pos[0], pos[1], pos[2]);
-                pivot.userData = { boneKey: key, restPos: pivot.position.clone(), length };
-                parent.add(pivot);
-                bones[key] = pivot;
-
-                // Blender-style Octahedral Bone Gizmo
-                const octGeo = new THREE.OctahedronGeometry(0.04, 0);
-                octGeo.scale(0.8, length * 4.0, 0.8);
-                octGeo.translate(0, length * 0.45, 0);
-                const octMat = new THREE.MeshBasicMaterial({
-                    color: 0xf59e0b,
-                    wireframe: true,
-                    depthTest: false,
-                    transparent: true,
-                    opacity: 0.75
-                });
-                const octMesh = new THREE.Mesh(octGeo, octMat);
-                octMesh.renderOrder = 999;
-                octMesh.visible = state.overlays.bones;
-                pivot.add(octMesh);
-                boneVisuals.push(octMesh);
-
-                return pivot;
+            if (typeof STUDIO64_RIG === 'undefined') {
+                showToast('Rig 64 xuong chua nap (rig64/studio64-rig.js) — dung rig cu khong duoc ho tro');
+                return;
             }
-
-            function addLimbMesh(parent, geo, mat, pos = [0, 0, 0], rot = [0, 0, 0]) {
-                const mesh = new THREE.Mesh(geo, mat);
-                mesh.position.set(pos[0], pos[1], pos[2]);
-                mesh.rotation.set(rot[0], rot[1], rot[2]);
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
-                parent.add(mesh);
-                return mesh;
-            }
-
-            // 1. HIPS (ROOT)
-            const hips = createBone('hips', 'Bone_Hips (Root)', characterRoot, [0, 0.92, 0], 0.22);
-            addLimbMesh(hips, new THREE.BoxGeometry(0.36, 0.16, 0.24), charMaterials.dark);
-            addLimbMesh(hips, new THREE.BoxGeometry(0.12, 0.12, 0.26), charMaterials.accent);
-
-            // 2. SPINE & CHEST
-            const spine = createBone('spine', 'Bone_Spine', hips, [0, 0.12, 0], 0.34);
-            addLimbMesh(spine, new THREE.BoxGeometry(0.42, 0.36, 0.28), charMaterials.primary, [0, 0.18, 0]);
-            addLimbMesh(spine, new THREE.BoxGeometry(0.24, 0.18, 0.30), charMaterials.accent, [0, 0.22, 0.01]);
-
-            // Cape
-            const cape = createBone('cape', 'Bone_Cape', spine, [0, 0.32, -0.15], 0.55);
-            addLimbMesh(cape, new THREE.BoxGeometry(0.38, 0.58, 0.03), charMaterials.accent, [0, -0.28, -0.02], [0.12, 0, 0]);
-
-            // 3. HEAD
-            const head = createBone('head', 'Bone_Head', spine, [0, 0.40, 0], 0.35);
-            addLimbMesh(head, new THREE.BoxGeometry(0.38, 0.36, 0.36), charMaterials.skin, [0, 0.19, 0]);
-            addLimbMesh(head, new THREE.BoxGeometry(0.41, 0.18, 0.40), charMaterials.primary, [0, 0.30, -0.01]);
-            addLimbMesh(head, new THREE.BoxGeometry(0.08, 0.22, 0.28), charMaterials.accent, [0, 0.40, 0.03]);
-            addLimbMesh(head, new THREE.BoxGeometry(0.30, 0.08, 0.05), charMaterials.accent, [0, 0.18, 0.17]);
-
-            // 4. LEFT ARM
-            const lUpperArm = createBone('leftUpperArm', 'Bone_Arm.L', spine, [0.28, 0.30, 0], 0.26);
-            addLimbMesh(lUpperArm, new THREE.BoxGeometry(0.16, 0.16, 0.18), charMaterials.accent, [0.03, 0.02, 0]);
-            addLimbMesh(lUpperArm, new THREE.CylinderGeometry(0.065, 0.055, 0.26, 12), charMaterials.dark, [0, -0.13, 0]);
-
-            const lLowerArm = createBone('leftLowerArm', 'Bone_Forearm.L', lUpperArm, [0, -0.26, 0], 0.24);
-            addLimbMesh(lLowerArm, new THREE.CylinderGeometry(0.06, 0.05, 0.24, 12), charMaterials.primary, [0, -0.12, 0]);
-
-            const lHand = createBone('leftHand', 'Bone_Hand.L', lLowerArm, [0, -0.25, 0], 0.12);
-            addLimbMesh(lHand, new THREE.SphereGeometry(0.065, 12, 12), charMaterials.skin, [0, -0.03, 0]);
-
-            // 5. RIGHT ARM + WEAPON
-            const rUpperArm = createBone('rightUpperArm', 'Bone_Arm.R', spine, [-0.28, 0.30, 0], 0.26);
-            addLimbMesh(rUpperArm, new THREE.BoxGeometry(0.16, 0.16, 0.18), charMaterials.accent, [-0.03, 0.02, 0]);
-            addLimbMesh(rUpperArm, new THREE.CylinderGeometry(0.065, 0.055, 0.26, 12), charMaterials.dark, [0, -0.13, 0]);
-
-            const rLowerArm = createBone('rightLowerArm', 'Bone_Forearm.R', rUpperArm, [0, -0.26, 0], 0.24);
-            addLimbMesh(rLowerArm, new THREE.CylinderGeometry(0.06, 0.05, 0.24, 12), charMaterials.primary, [0, -0.12, 0]);
-
-            const rHand = createBone('rightHand', 'Bone_Hand.R', rLowerArm, [0, -0.25, 0], 0.12);
-            addLimbMesh(rHand, new THREE.SphereGeometry(0.065, 12, 12), charMaterials.skin, [0, -0.03, 0]);
-
-            const weapon = createBone('weapon', 'Bone_Weapon_Blade', rHand, [0, -0.05, 0.06], 0.75);
-            addLimbMesh(weapon, new THREE.BoxGeometry(0.04, 0.04, 0.22), charMaterials.dark, [0, 0, 0.05]);
-            addLimbMesh(weapon, new THREE.BoxGeometry(0.18, 0.04, 0.05), charMaterials.accent, [0, 0, 0.15]);
-            addLimbMesh(weapon, new THREE.BoxGeometry(0.03, 0.08, 0.78), charMaterials.accent, [0, 0, 0.56]);
-            bones.weaponTip = new THREE.Object3D();
-            bones.weaponTip.position.set(0, 0, 0.95);
-            weapon.add(bones.weaponTip);
-
-            // 6. LEFT LEG
-            const lThigh = createBone('leftThigh', 'Bone_Thigh.L', hips, [0.11, -0.06, 0], 0.36);
-            addLimbMesh(lThigh, new THREE.CylinderGeometry(0.08, 0.068, 0.36, 12), charMaterials.dark, [0, -0.18, 0]);
-
-            const lShin = createBone('leftShin', 'Bone_Shin.L', lThigh, [0, -0.36, 0], 0.36);
-            addLimbMesh(lShin, new THREE.CylinderGeometry(0.072, 0.058, 0.36, 12), charMaterials.primary, [0, -0.18, 0]);
-
-            const lFoot = createBone('leftFoot', 'Bone_Foot.L', lShin, [0, -0.36, 0], 0.18);
-            addLimbMesh(lFoot, new THREE.BoxGeometry(0.14, 0.10, 0.24), charMaterials.accent, [0, -0.05, 0.05]);
-
-            // 7. RIGHT LEG
-            const rThigh = createBone('rightThigh', 'Bone_Thigh.R', hips, [-0.11, -0.06, 0], 0.36);
-            addLimbMesh(rThigh, new THREE.CylinderGeometry(0.08, 0.068, 0.36, 12), charMaterials.dark, [0, -0.18, 0]);
-
-            const rShin = createBone('rightShin', 'Bone_Shin.R', rThigh, [0, -0.36, 0], 0.36);
-            addLimbMesh(rShin, new THREE.CylinderGeometry(0.072, 0.058, 0.36, 12), charMaterials.primary, [0, -0.18, 0]);
-
-            const rFoot = createBone('rightFoot', 'Bone_Foot.R', rShin, [0, -0.36, 0], 0.18);
-            addLimbMesh(rFoot, new THREE.BoxGeometry(0.14, 0.10, 0.24), charMaterials.accent, [0, -0.05, 0.05]);
-
-            // Create IK Handles
-            spawnDefaultIKHandles();
+            const out = STUDIO64_RIG.buildRiggedCharacter64(THREE, scene, { preset, overlays: { bones: true, ik: true } });
+            characterRoot = out.characterRoot;
+            Object.assign(bones, out.bones);
+            Object.assign(ikTargets, out.ikTargets);
+            // Pole target la Object3D rieng (khong nam trong bones): luu vao ikTargets
+            // voi key leftKneePole/rightKneePole/leftElbowPole/rightElbowPole de
+            // updateAllIKChains (§7) va outliner (§10) dung chung.
+            Object.assign(ikTargets, out.poleTargets);
+            boneVisuals.length = 0;
+            // RIG-SPEC §2.2 chon (b): file rig tra boneVisuals dang object keyed
+            // (khong co boneVisualsList) -> Object.values; KHONG giu ca hai.
+            Object.values(out.boneVisuals).forEach(v => boneVisuals.push(v));
+            Object.assign(charMaterials, out.charMaterials);
+            state.activeModelName = 'Rig 64 xuong — Wuxia Hero';
+            const arpName = document.getElementById('arp-target-mesh-name');
+            if (arpName) arpName.innerText = state.activeModelName;
             selectBone('hips');
             updateStatsOSD();
         }
-
-        function spawnDefaultIKHandles() {
-            createIKController('leftFootIK', 'IK_Target_Foot.L', [0.13, 0.10, 0.0], 0xf59e0b);
-            createIKController('rightFootIK', 'IK_Target_Foot.R', [-0.13, 0.10, 0.0], 0xf59e0b);
-            createIKController('leftHandIK', 'IK_Target_Hand.L', [0.36, 0.85, 0.15], 0x22d3ee);
-            createIKController('rightHandIK', 'IK_Target_Hand.R', [-0.36, 0.88, 0.22], 0x22d3ee);
-        }
+        // (da xoa — RIG-SPEC §2.3: builder 64 da tao du 8 handle IK/pole.
+        // Luong ARP rieng goi truc tiep createIKController, xem arpGenerateSkeletonAndBind.)
 
         function createIKController(key, name, pos, colorHex) {
             const sphere = new THREE.Mesh(
@@ -3746,7 +3756,9 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                         importedActions[key] = importedMixer.clipAction(clip);
                         const opt = document.createElement('option');
                         opt.value = key;
-                        opt.innerText = `[Embedded] ${clip.name || 'Clip_' + idx}`;
+                        var dispName = (typeof Studio64 !== 'undefined' && Studio64.normalizeClipName) ? Studio64.normalizeClipName(clip.name, 'Clip_' + idx) : String(clip.name || '').split('|').pop().split(':').pop().replace(/\.0\d+$/, '') || ('Clip_' + idx);
+                        if (dispName === 'Scene' && /TieuHongQuyen_45s/i.test(fileName)) dispName = 'TieuHongQuyen_45s';
+                        opt.innerText = '[Embedded] ' + dispName;
                         optGroup.appendChild(opt);
                     });
 
@@ -3777,6 +3789,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
 
                 populateOutliner();
                 updateStatsOSD();
+                studio64InitImported();
                 URL.revokeObjectURL(url);
             };
 
@@ -3954,7 +3967,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 state.activePreset = 'walk';
                 document.getElementById('preset-anim-select').value = 'walk';
                 state.isPlaying = true;
-                showToast('Auto-Rig Pro AI verified 22-bone armature & IK constraints!');
+                showToast('Auto-Rig Pro AI verified 15-bone armature & IK constraints! (ARP web — khac rig hero 64 xuong)');
                 return;
             }
 
@@ -4000,20 +4013,20 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
             const spine = makeThreeBone('spine', 'Bone_Spine', hips, spinePos);
             const head = makeThreeBone('head', 'Bone_Head', spine, chinPos);
 
-            const lUpperArm = makeThreeBone('leftUpperArm', 'Bone_Arm.L', spine, lm.shoulderL.position);
-            const lLowerArm = makeThreeBone('leftLowerArm', 'Bone_Forearm.L', lUpperArm, lm.elbowL.position);
+            const lUpperArm = makeThreeBone('leftArm', 'Bone_Arm.L', spine, lm.shoulderL.position);
+            const lLowerArm = makeThreeBone('leftForeArm', 'Bone_Forearm.L', lUpperArm, lm.elbowL.position);
             const lHand = makeThreeBone('leftHand', 'Bone_Hand.L', lLowerArm, lm.wristL.position);
 
-            const rUpperArm = makeThreeBone('rightUpperArm', 'Bone_Arm.R', spine, lm.shoulderR.position);
-            const rLowerArm = makeThreeBone('rightLowerArm', 'Bone_Forearm.R', rUpperArm, lm.elbowR.position);
+            const rUpperArm = makeThreeBone('rightArm', 'Bone_Arm.R', spine, lm.shoulderR.position);
+            const rLowerArm = makeThreeBone('rightForeArm', 'Bone_Forearm.R', rUpperArm, lm.elbowR.position);
             const rHand = makeThreeBone('rightHand', 'Bone_Hand.R', rLowerArm, lm.wristR.position);
 
-            const lThigh = makeThreeBone('leftThigh', 'Bone_Thigh.L', hips, new THREE.Vector3(lm.kneeL.position.x, pelvisPos.y - 0.05, pelvisPos.z));
-            const lShin = makeThreeBone('leftShin', 'Bone_Shin.L', lThigh, lm.kneeL.position);
+            const lThigh = makeThreeBone('leftUpLeg', 'Bone_Thigh.L', hips, new THREE.Vector3(lm.kneeL.position.x, pelvisPos.y - 0.05, pelvisPos.z));
+            const lShin = makeThreeBone('leftLeg', 'Bone_Shin.L', lThigh, lm.kneeL.position);
             const lFoot = makeThreeBone('leftFoot', 'Bone_Foot.L', lShin, lm.ankleL.position);
 
-            const rThigh = makeThreeBone('rightThigh', 'Bone_Thigh.R', hips, new THREE.Vector3(lm.kneeR.position.x, pelvisPos.y - 0.05, pelvisPos.z));
-            const rShin = makeThreeBone('rightShin', 'Bone_Shin.R', rThigh, lm.kneeR.position);
+            const rThigh = makeThreeBone('rightUpLeg', 'Bone_Thigh.R', hips, new THREE.Vector3(lm.kneeR.position.x, pelvisPos.y - 0.05, pelvisPos.z));
+            const rShin = makeThreeBone('rightLeg', 'Bone_Shin.R', rThigh, lm.kneeR.position);
             const rFoot = makeThreeBone('rightFoot', 'Bone_Foot.R', rShin, lm.ankleR.position);
 
             // Compute World Positions of all bones for Heatmap Distance Skinning
@@ -4079,7 +4092,11 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
             scene.add(skelHelper);
             boneVisuals.push(skelHelper);
 
-            spawnDefaultIKHandles();
+            // RIG-SPEC §2.3: handle IK cho rig ARP (khong dung spawnDefaultIKHandles cu).
+            createIKController('leftFootIK', 'IK_Target_Foot.L', [0.13, 0.10, 0.0], 0xf59e0b);
+            createIKController('rightFootIK', 'IK_Target_Foot.R', [-0.13, 0.10, 0.0], 0xf59e0b);
+            createIKController('leftHandIK', 'IK_Target_Hand.L', [0.36, 0.85, 0.15], 0x22d3ee);
+            createIKController('rightHandIK', 'IK_Target_Hand.R', [-0.36, 0.88, 0.22], 0x22d3ee);
 
             // Hide Landmarks & Start Animation
             state.overlays.landmarks = false;
@@ -4144,62 +4161,70 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
         // 8. TWO-BONE ANALYTICAL IK SOLVER
         // ============================================================================
         function solveTwoBoneIK(rootJoint, midJoint, endJoint, targetWorldPos, poleDir, influence = 1.0) {
+            // FIX B (RIG-SPEC §7.2 — port RIG64_MATH.solveTwoBoneIKFixed, da xac minh
+            // bang THREE r128 that: endError 0,0 mm; pole-side +0,152/+0,127 m).
+            // 3 thay doi so voi solver goc: (1) maxLen x1,0 (goc x0,995 -> goi gap
+            // ~11,5 do ngay o rest); (2) upperDir xoay +angle0 (goc -angle0 -> khop
+            // giua nguoc phia pole); (3) mid quat tinh tu huong ong chan dich
+            // shinDir (goc xoay quanh truc X local co dinh -> lech dau mut 128 mm).
+            // KneePos tinh dung khung: offset mid o local cua root (inv quat the
+            // gioi cu) roi xoay bang quat the gioi moi — rut ve ban goc khi quat
+            // cha la identity (truong hop probe da xac minh).
             if (!rootJoint || !midJoint || !endJoint || influence <= 0.001) return;
-
             rootJoint.updateWorldMatrix(true, false);
             midJoint.updateWorldMatrix(true, false);
             endJoint.updateWorldMatrix(true, false);
-
             const rootPos = rootJoint.getWorldPosition(new THREE.Vector3());
             const midPos = midJoint.getWorldPosition(new THREE.Vector3());
             const endPos = endJoint.getWorldPosition(new THREE.Vector3());
-
             const len1 = rootPos.distanceTo(midPos);
             const len2 = midPos.distanceTo(endPos);
             if (len1 < 0.001 || len2 < 0.001) return;
-            const maxLen = (len1 + len2) * 0.995;
-
+            const maxLen = (len1 + len2) * 1.0;
             const toTarget = new THREE.Vector3().subVectors(targetWorldPos, rootPos);
-            let dist = Math.max(0.01, Math.min(toTarget.length(), maxLen));
-
+            const dist = Math.max(0.01, Math.min(toTarget.length(), maxLen));
             const cosAngle0 = THREE.MathUtils.clamp((len1 * len1 + dist * dist - len2 * len2) / (2 * len1 * dist), -1, 1);
             const angle0 = Math.acos(cosAngle0);
-
-            const cosAngle1 = THREE.MathUtils.clamp((len1 * len1 + len2 * len2 - dist * dist) / (2 * len1 * len2), -1, 1);
-            const angle1 = Math.acos(cosAngle1);
-
             const dir = toTarget.clone().normalize();
             const bendAxis = new THREE.Vector3().crossVectors(dir, poleDir).normalize();
             if (bendAxis.lengthSq() < 0.0001) bendAxis.set(1, 0, 0);
-
-            const upperDir = dir.clone().applyAxisAngle(bendAxis, -angle0);
+            const upperDir = dir.clone().applyAxisAngle(bendAxis, angle0);
             const parentWorldQuat = new THREE.Quaternion();
             if (rootJoint.parent) rootJoint.parent.getWorldQuaternion(parentWorldQuat);
             const localTargetDir = upperDir.clone().applyQuaternion(parentWorldQuat.clone().invert()).normalize();
-
             const targetRootQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), localTargetDir);
-            rootJoint.quaternion.slerp(targetRootQuat, influence);
-
-            const bendAngle = (Math.PI - angle1);
-            const sign = poleDir.z >= 0 ? -1 : 1;
-            const targetMidQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sign * bendAngle);
+            const rootQuatAfter = rootJoint.quaternion.clone().slerp(targetRootQuat, influence);
+            rootJoint.quaternion.copy(rootQuatAfter);
+            const rootWorldQuat = parentWorldQuat.clone().multiply(targetRootQuat);
+            const rootWorldQuatOld = new THREE.Quaternion();
+            rootJoint.getWorldQuaternion(rootWorldQuatOld);
+            const midOffsetLocal = new THREE.Vector3().subVectors(midPos, rootPos).applyQuaternion(rootWorldQuatOld.clone().invert());
+            const kneePos = rootPos.clone().add(midOffsetLocal.applyQuaternion(rootWorldQuat));
+            const shinDir = new THREE.Vector3().subVectors(targetWorldPos, kneePos).normalize();
+            const midWorldQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), shinDir);
+            const targetMidQuat = rootWorldQuat.clone().invert().multiply(midWorldQuat);
             midJoint.quaternion.slerp(targetMidQuat, influence);
         }
-
         function updateAllIKChains() {
             if (activeImportedAction) return; // Don't override embedded GLB/FBX playback
-
-            if (state.ikEnabled.legs && bones.leftThigh && ikTargets.leftFootIK && ikTargets.rightFootIK) {
-                solveTwoBoneIK(bones.leftThigh, bones.leftShin, bones.leftFoot, ikTargets.leftFootIK.position, new THREE.Vector3(0, 0, 1), state.ikInfluence.legs);
-                solveTwoBoneIK(bones.rightThigh, bones.rightShin, bones.rightFoot, ikTargets.rightFootIK.position, new THREE.Vector3(0, 0, 1), state.ikInfluence.legs);
+            if (state.ikEnabled.legs && bones.leftUpLeg && ikTargets.leftFootIK && ikTargets.rightFootIK) {
+                // RIG-SPEC §7.5 guard san: kep IK target co chan Y >= 0,10 (co chan
+                // rest Y = 0,10; day box ban chan cham 0,00) TRUOC khi giai solver.
+                // KHONG kep truc tiep position.y cua xuong (se pha FK).
+                ikTargets.leftFootIK.position.y = Math.max(0.10, ikTargets.leftFootIK.position.y);
+                ikTargets.rightFootIK.position.y = Math.max(0.10, ikTargets.rightFootIK.position.y);
+                solveTwoBoneIK(bones.leftUpLeg, bones.leftLeg, bones.leftFoot, ikTargets.leftFootIK.position, new THREE.Vector3(0, 0, 1), state.ikInfluence.legs);
+                solveTwoBoneIK(bones.rightUpLeg, bones.rightLeg, bones.rightFoot, ikTargets.rightFootIK.position, new THREE.Vector3(0, 0, 1), state.ikInfluence.legs);
                 updateIKGuideLine('leftFootIK', bones.leftFoot, ikTargets.leftFootIK.position);
                 updateIKGuideLine('rightFootIK', bones.rightFoot, ikTargets.rightFootIK.position);
             }
-
-            if (state.ikEnabled.arms && bones.leftUpperArm && ikTargets.leftHandIK && ikTargets.rightHandIK) {
+            if (state.ikEnabled.arms && bones.leftArm && ikTargets.leftHandIK && ikTargets.rightHandIK) {
                 if (state.interactionMode === 'ik') {
-                    solveTwoBoneIK(bones.leftUpperArm, bones.leftLowerArm, bones.leftHand, ikTargets.leftHandIK.position, new THREE.Vector3(0, 0, -1), state.ikInfluence.arms);
-                    solveTwoBoneIK(bones.rightUpperArm, bones.rightLowerArm, bones.rightHand, ikTargets.rightHandIK.position, new THREE.Vector3(0, 0, -1), state.ikInfluence.arms);
+                    // Pole vector co dinh (0,0,1)/(0,0,-1) — da trung pole target o
+                    // rest (BONE-LIST-64 §3). Keo pole target doi huong gap la viec
+                    // vong sau (RIG-SPEC §7.3(a)); hien pole target chi hien thi.
+                    solveTwoBoneIK(bones.leftArm, bones.leftForeArm, bones.leftHand, ikTargets.leftHandIK.position, new THREE.Vector3(0, 0, -1), state.ikInfluence.arms);
+                    solveTwoBoneIK(bones.rightArm, bones.rightForeArm, bones.rightHand, ikTargets.rightHandIK.position, new THREE.Vector3(0, 0, -1), state.ikInfluence.arms);
                 } else {
                     if (transformControls.object !== ikTargets.leftHandIK) ikTargets.leftHandIK.position.copy(bones.leftHand.getWorldPosition(new THREE.Vector3()));
                     if (transformControls.object !== ikTargets.rightHandIK) ikTargets.rightHandIK.position.copy(bones.rightHand.getWorldPosition(new THREE.Vector3()));
@@ -4244,10 +4269,10 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 bones.hips.rotation.set(0, Math.sin(t * 0.5) * 0.05, 0);
                 if (bones.spine) bones.spine.rotation.set(breath * 0.04, 0, 0);
                 if (bones.head) bones.head.rotation.set(-breath * 0.03, Math.sin(t * 0.5) * 0.12, 0);
-                if (bones.leftUpperArm) bones.leftUpperArm.rotation.set(0.1, 0, 0.22 + breath * 0.04);
-                if (bones.leftLowerArm) bones.leftLowerArm.rotation.set(-0.35, 0, 0);
-                if (bones.rightUpperArm) bones.rightUpperArm.rotation.set(-0.15, 0, -0.22 - breath * 0.04);
-                if (bones.rightLowerArm) bones.rightLowerArm.rotation.set(-0.45, 0, 0);
+                if (bones.leftArm) bones.leftArm.rotation.set(0.1, 0, 0.22 + breath * 0.04);
+                if (bones.leftForeArm) bones.leftForeArm.rotation.set(-0.35, 0, 0);
+                if (bones.rightArm) bones.rightArm.rotation.set(-0.15, 0, -0.22 - breath * 0.04);
+                if (bones.rightForeArm) bones.rightForeArm.rotation.set(-0.45, 0, 0);
 
                 if (ikTargets.leftFootIK && transformControls.object !== ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.13, 0.10, 0.02);
                 if (ikTargets.rightFootIK && transformControls.object !== ikTargets.rightFootIK) ikTargets.rightFootIK.position.set(-0.13, 0.10, -0.02);
@@ -4258,10 +4283,10 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 bones.hips.rotation.set(0.08, -0.35, 0);
                 if (bones.spine) bones.spine.rotation.set(0.12, 0.25, 0);
                 if (bones.head) bones.head.rotation.set(-0.1, 0.15, 0);
-                if (bones.rightUpperArm) bones.rightUpperArm.rotation.set(-0.65, 0.2, -0.35);
-                if (bones.rightLowerArm) bones.rightLowerArm.rotation.set(-0.85, 0, 0);
-                if (bones.leftUpperArm) bones.leftUpperArm.rotation.set(-0.45, -0.3, 0.45);
-                if (bones.leftLowerArm) bones.leftLowerArm.rotation.set(-0.95, 0, 0);
+                if (bones.rightArm) bones.rightArm.rotation.set(-0.65, 0.2, -0.35);
+                if (bones.rightForeArm) bones.rightForeArm.rotation.set(-0.85, 0, 0);
+                if (bones.leftArm) bones.leftArm.rotation.set(-0.45, -0.3, 0.45);
+                if (bones.leftForeArm) bones.leftForeArm.rotation.set(-0.95, 0, 0);
 
                 if (ikTargets.leftFootIK && transformControls.object !== ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.18, 0.10, 0.22);
                 if (ikTargets.rightFootIK && transformControls.object !== ikTargets.rightFootIK) ikTargets.rightFootIK.position.set(-0.18, 0.10, -0.22);
@@ -4274,10 +4299,10 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 if (bones.spine) bones.spine.rotation.set(0.08, -Math.sin(t) * 0.14, 0);
                 if (bones.head) bones.head.rotation.set(-0.08, Math.sin(t) * 0.06, 0);
 
-                if (bones.leftUpperArm) bones.leftUpperArm.rotation.set(-Math.sin(t) * 0.55, 0, 0.18);
-                if (bones.leftLowerArm) bones.leftLowerArm.rotation.set(-0.35 - Math.max(0, Math.sin(t)) * 0.3, 0, 0);
-                if (bones.rightUpperArm) bones.rightUpperArm.rotation.set(Math.sin(t) * 0.55, 0, -0.18);
-                if (bones.rightLowerArm) bones.rightLowerArm.rotation.set(-0.35 - Math.max(0, -Math.sin(t)) * 0.3, 0, 0);
+                if (bones.leftArm) bones.leftArm.rotation.set(-Math.sin(t) * 0.55, 0, 0.18);
+                if (bones.leftForeArm) bones.leftForeArm.rotation.set(-0.35 - Math.max(0, Math.sin(t)) * 0.3, 0, 0);
+                if (bones.rightArm) bones.rightArm.rotation.set(Math.sin(t) * 0.55, 0, -0.18);
+                if (bones.rightForeArm) bones.rightForeArm.rotation.set(-0.35 - Math.max(0, -Math.sin(t)) * 0.3, 0, 0);
 
                 if (ikTargets.leftFootIK && transformControls.object !== ikTargets.leftFootIK) {
                     ikTargets.leftFootIK.position.set(0.13, 0.10 + Math.max(0, Math.cos(t)) * lift, Math.sin(t) * stride);
@@ -4294,10 +4319,10 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 if (bones.spine) bones.spine.rotation.set(0.18, -Math.sin(t) * 0.25, 0);
                 if (bones.head) bones.head.rotation.set(-0.28, 0, 0);
 
-                if (bones.leftUpperArm) bones.leftUpperArm.rotation.set(-Math.sin(t) * 0.95, 0, 0.25);
-                if (bones.leftLowerArm) bones.leftLowerArm.rotation.set(-1.1, 0, 0);
-                if (bones.rightUpperArm) bones.rightUpperArm.rotation.set(Math.sin(t) * 0.95, 0, -0.25);
-                if (bones.rightLowerArm) bones.rightLowerArm.rotation.set(-1.1, 0, 0);
+                if (bones.leftArm) bones.leftArm.rotation.set(-Math.sin(t) * 0.95, 0, 0.25);
+                if (bones.leftForeArm) bones.leftForeArm.rotation.set(-1.1, 0, 0);
+                if (bones.rightArm) bones.rightArm.rotation.set(Math.sin(t) * 0.95, 0, -0.25);
+                if (bones.rightForeArm) bones.rightForeArm.rotation.set(-1.1, 0, 0);
 
                 if (ikTargets.leftFootIK && transformControls.object !== ikTargets.leftFootIK) {
                     ikTargets.leftFootIK.position.set(0.13, 0.10 + Math.max(0, Math.cos(t)) * lift, Math.sin(t) * stride);
@@ -4321,9 +4346,9 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 bones.hips.position.y = baseHipY - 0.04 - Math.abs(slashAngle) * 0.04;
                 bones.hips.rotation.set(0.1, -slashAngle * 0.35, 0);
                 if (bones.spine) bones.spine.rotation.set(0.15, -slashAngle * 0.45, 0);
-                if (bones.rightUpperArm) bones.rightUpperArm.rotation.set(slashAngle, 0.3, -0.35);
-                if (bones.rightLowerArm) bones.rightLowerArm.rotation.set(-0.3, 0, 0);
-                if (bones.leftUpperArm) bones.leftUpperArm.rotation.set(0.4, 0, 0.45);
+                if (bones.rightArm) bones.rightArm.rotation.set(slashAngle, 0.3, -0.35);
+                if (bones.rightForeArm) bones.rightForeArm.rotation.set(-0.3, 0, 0);
+                if (bones.leftArm) bones.leftArm.rotation.set(0.4, 0, 0.45);
 
                 if (ikTargets.leftFootIK && transformControls.object !== ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.16, 0.10, 0.18);
                 if (ikTargets.rightFootIK && transformControls.object !== ikTargets.rightFootIK) ikTargets.rightFootIK.position.set(-0.16, 0.10, -0.18);
@@ -4333,8 +4358,8 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 const jumpArc = Math.sin(norm * Math.PI);
                 bones.hips.position.y = baseHipY - 0.06 + jumpArc * 0.65;
                 bones.hips.rotation.set(-jumpArc * 0.2, 0, 0);
-                if (bones.leftUpperArm) bones.leftUpperArm.rotation.set(-jumpArc * 1.4, 0, 0.3);
-                if (bones.rightUpperArm) bones.rightUpperArm.rotation.set(-jumpArc * 1.4, 0, -0.3);
+                if (bones.leftArm) bones.leftArm.rotation.set(-jumpArc * 1.4, 0, 0.3);
+                if (bones.rightArm) bones.rightArm.rotation.set(-jumpArc * 1.4, 0, -0.3);
 
                 const footY = 0.10 + Math.max(0, jumpArc - 0.2) * 0.55;
                 if (ikTargets.leftFootIK && transformControls.object !== ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.13, footY, jumpArc * 0.12);
@@ -4345,17 +4370,17 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 bones.hips.position.y = baseHipY + 0.12 + hover;
                 bones.hips.rotation.set(-0.08, 0, 0);
                 if (bones.spine) bones.spine.rotation.set(-0.15, Math.sin(t) * 0.1, 0);
-                if (bones.leftUpperArm) bones.leftUpperArm.rotation.set(-1.35, 0.2, 0.35);
-                if (bones.rightUpperArm) bones.rightUpperArm.rotation.set(-1.35, -0.2, -0.35);
+                if (bones.leftArm) bones.leftArm.rotation.set(-1.35, 0.2, 0.35);
+                if (bones.rightArm) bones.rightArm.rotation.set(-1.35, -0.2, -0.35);
                 if (ikTargets.leftFootIK && transformControls.object !== ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.15, 0.18 + hover, 0.06);
                 if (ikTargets.rightFootIK && transformControls.object !== ikTargets.rightFootIK) ikTargets.rightFootIK.position.set(-0.15, 0.14 + hover, -0.06);
             }
             else if (preset === 'wave') {
                 bones.hips.position.y = baseHipY + Math.sin(t) * 0.02;
                 if (bones.head) bones.head.rotation.set(0, 0.15, Math.sin(t * 2) * 0.08);
-                if (bones.leftUpperArm) bones.leftUpperArm.rotation.set(0, 0, 2.4);
-                if (bones.leftLowerArm) bones.leftLowerArm.rotation.set(0, 0, 0.4 + Math.sin(t * 3) * 0.45);
-                if (bones.rightUpperArm) bones.rightUpperArm.rotation.set(0, 0, -0.2);
+                if (bones.leftArm) bones.leftArm.rotation.set(0, 0, 2.4);
+                if (bones.leftForeArm) bones.leftForeArm.rotation.set(0, 0, 0.4 + Math.sin(t * 3) * 0.45);
+                if (bones.rightArm) bones.rightArm.rotation.set(0, 0, -0.2);
             }
 
             applyCustomKeyframes(frame);
@@ -4442,10 +4467,10 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
             if (state.pixiConfig.show2DRig && jointMap.hips && jointMap.head) {
                 const links = [
                     ['hips', 'spine'], ['spine', 'head'],
-                    ['spine', 'leftUpperArm'], ['leftUpperArm', 'leftLowerArm'], ['leftLowerArm', 'leftHand'],
-                    ['spine', 'rightUpperArm'], ['rightUpperArm', 'rightLowerArm'], ['rightLowerArm', 'rightHand'],
-                    ['hips', 'leftThigh'], ['leftThigh', 'leftShin'], ['leftShin', 'leftFoot'],
-                    ['hips', 'rightThigh'], ['rightThigh', 'rightShin'], ['rightShin', 'rightFoot']
+                    ['spine', 'leftArm'], ['leftArm', 'leftForeArm'], ['leftForeArm', 'leftHand'],
+                    ['spine', 'rightArm'], ['rightArm', 'rightForeArm'], ['rightForeArm', 'rightHand'],
+                    ['hips', 'leftUpLeg'], ['leftUpLeg', 'leftLeg'], ['leftLeg', 'leftFoot'],
+                    ['hips', 'rightUpLeg'], ['rightUpLeg', 'rightLeg'], ['rightLeg', 'rightFoot']
                 ];
 
                 pixiRigGraphics.lineStyle(2, 0xf472b6, 0.6);
@@ -4597,6 +4622,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
 
             evaluateAnimationAtFrame(state.currentFrame);
             updateAllIKChains();
+            studio64AnimateHook();
 
             orbitControls.update();
             renderer.render(scene, camera);
@@ -4606,12 +4632,19 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
         // ============================================================================
         // 12. UI OUTLINER, TIMELINE, GRAPH EDITOR & CONTROLS
         // ============================================================================
+        // Dem xuong Mixamo 64 (RIG-SPEC §0/§3.1): chi dem pivot co userData.rig64.
+        // Neu rig hien tai khong phai rig64 (ARP 15 xuong / model import) thi dem
+        // tat ca Object3D khong phai mesh, de OSD khong hien 0 sai.
+        function v5Rig64BoneCount() {
+            const n64 = Object.keys(bones).filter(k => bones[k] && bones[k].userData && bones[k].userData.rig64).length;
+            if (n64 > 0) return n64;
+            return Object.keys(bones).filter(k => bones[k] && bones[k].isObject3D && !bones[k].isMesh).length;
+        }
         function updateStatsOSD() {
-            const boneCount = Object.keys(bones).filter(k => bones[k] && bones[k].isObject3D && !bones[k].isMesh).length;
+            const boneCount = v5Rig64BoneCount();
             document.getElementById('outliner-bone-count').innerText = `${boneCount} Bones`;
             document.getElementById('osd-stats').innerText = `Model: ${state.activeModelName} | Bones: ${boneCount} | Type: ${state.activeModelType.toUpperCase()}`;
         }
-
         function populateOutliner() {
             const tree = document.getElementById('outliner-tree');
             tree.innerHTML = '';
@@ -4633,26 +4666,48 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 });
             }
 
-            // IK Targets
+            // IK Targets + Pole targets (RIG-SPEC §10: 4 IK + 4 pole)
             Object.keys(ikTargets).forEach(ikKey => {
                 const t = ikTargets[ikKey];
+                const isPole = ikKey.indexOf('Pole') >= 0;
                 const row = document.createElement('div');
                 row.className = `flex items-center justify-between px-2 py-1 rounded cursor-pointer hover:bg-blender-hover ${state.selectedBoneKey === ikKey ? 'bg-blender-blue text-white' : 'text-amber-300'}`;
                 row.onclick = () => selectIKTarget(ikKey);
-                row.innerHTML = `<div class="flex items-center space-x-1.5 truncate"><i class="fa-solid fa-bullseye text-[10px]"></i><span class="truncate">${t.name}</span></div><span class="text-[9px] font-mono opacity-75">IK</span>`;
+                row.innerHTML = `<div class="flex items-center space-x-1.5 truncate"><i class="fa-solid fa-bullseye text-[10px]"></i><span class="truncate">${t.name}</span></div><span class="text-[9px] font-mono opacity-75">${isPole ? 'POLE' : 'IK'}</span>`;
                 tree.appendChild(row);
             });
 
-            // Bones
-            Object.keys(bones).forEach(bKey => {
+            // Bones — xuong ngon ao (40) gom lai, mac dinh thu gon (RIG-SPEC §10)
+            const fingerKeys = Object.keys(bones).filter(k => bones[k] && bones[k].userData && bones[k].userData.virtual);
+            const normalKeys = Object.keys(bones).filter(k => {
+                const b = bones[k];
+                return b && b.isObject3D && !b.isMesh && !(b.userData && b.userData.virtual);
+            });
+            normalKeys.forEach(bKey => {
                 const b = bones[bKey];
-                if (!b || !b.isObject3D || b.isMesh) return;
                 const row = document.createElement('div');
                 row.className = `flex items-center justify-between pl-4 pr-2 py-1 rounded cursor-pointer hover:bg-blender-hover ${state.selectedBoneKey === bKey ? 'bg-blender-blue text-white font-medium' : 'text-blender-text'}`;
                 row.onclick = () => selectBone(bKey);
                 row.innerHTML = `<div class="flex items-center space-x-1.5 truncate"><i class="fa-solid fa-bone text-[10px] text-blender-orange"></i><span class="truncate">${b.name || bKey}</span></div>`;
                 tree.appendChild(row);
             });
+            if (fingerKeys.length) {
+                const tog = document.createElement('div');
+                tog.className = 'flex items-center justify-between px-2 py-1 rounded cursor-pointer hover:bg-blender-hover text-purple-300';
+                tog.onclick = () => { studio64ShowFingers = !studio64ShowFingers; populateOutliner(); };
+                tog.innerHTML = `<div class="flex items-center space-x-1.5 truncate"><i class="fa-solid fa-hand text-[10px]"></i><span class="truncate">${studio64ShowFingers ? '▾' : '▸'} Xuong ngon (ao, weight 0)</span></div><span class="text-[9px] font-mono opacity-75">${fingerKeys.length}</span>`;
+                tree.appendChild(tog);
+                if (studio64ShowFingers) {
+                    fingerKeys.forEach(bKey => {
+                        const b = bones[bKey];
+                        const row = document.createElement('div');
+                        row.className = `flex items-center justify-between pl-8 pr-2 py-1 rounded cursor-pointer hover:bg-blender-hover ${state.selectedBoneKey === bKey ? 'bg-blender-blue text-white font-medium' : 'text-purple-300'}`;
+                        row.onclick = () => selectBone(bKey);
+                        row.innerHTML = `<div class="flex items-center space-x-1.5 truncate"><i class="fa-solid fa-bone text-[10px] text-purple-400"></i><span class="truncate">${b.name || bKey} (ao)</span></div>`;
+                        tree.appendChild(row);
+                    });
+                }
+            }
         }
 
         function selectBone(boneKey) {
@@ -4747,7 +4802,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
                 rulerEl.appendChild(tick);
             }
 
-            const trackKeys = ['hips', 'spine', 'head', 'rightUpperArm', 'leftUpperArm', 'leftFootIK', 'rightFootIK'];
+            const trackKeys = ['hips', 'spine', 'head', 'rightArm', 'leftArm', 'leftFootIK', 'rightFootIK'];
             trackKeys.forEach(key => {
                 const label = (bones[key] && bones[key].name) || (ikTargets[key] && ikTargets[key].name) || key;
                 const chRow = document.createElement('div');
@@ -4808,6 +4863,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
             } else {
                 evaluateAnimationAtFrame(state.currentFrame);
                 updateAllIKChains();
+                studio64AnimateHook();
             }
             updateTimelinePlayheadUI();
             updateInspectorInputs();
@@ -4984,6 +5040,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
             document.querySelectorAll('.prop-panel').forEach(p => p.classList.add('hidden'));
             const panel = document.getElementById(`prop-panel-${tab}`);
             if (panel) panel.classList.remove('hidden');
+            if (tab === 'python' && typeof v5RefreshRigTestModel === 'function') v5RefreshRigTestModel();
         }
 
         function switchTimelineMode(mode) {
@@ -5056,6 +5113,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
 
             state.activePreset = val;
             state.isPlaying = true;
+            if (typeof v5RefreshRigTestModel === 'function') v5RefreshRigTestModel();
             document.getElementById('play-icon').className = 'fa-solid fa-pause text-[10px]';
             if (val === 'attack') triggerPixiSlashVFX();
         }
@@ -5160,7 +5218,7 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
             if (bones[boneKey]) bones[boneKey].rotation[axis] = THREE.MathUtils.degToRad(parseFloat(deg));
             if (boneKey === 'spine') document.getElementById('val-spine-bend').innerText = `${deg}°`;
             if (boneKey === 'head') document.getElementById('val-head-yaw').innerText = `${deg}°`;
-            if (boneKey === 'rightUpperArm') document.getElementById('val-arm-raise').innerText = `${deg}°`;
+            if (boneKey === 'rightArm') document.getElementById('val-arm-raise').innerText = `${deg}°`;
         }
 
         function resetSelectedBone() {
@@ -5246,8 +5304,10 @@ Luu y: khong xuat FBX bang cach ghi text ASCII thu cong — file do khong co Geo
         function exportGLTFScene(binary = true) {
             const target = characterRoot || importedRoot;
             if (!target) return;
+            studio64StripCtrls();
             const exporter = new THREE.GLTFExporter();
             exporter.parse(target, (result) => {
+                studio64RestoreCtrls();
                 const blob = binary
                     ? new Blob([result], { type: 'application/octet-stream' })
                     : new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
@@ -6296,8 +6356,8 @@ export class AutoRigHybridEngine {
                 const arc = Math.sin(norm * Math.PI);
                 bones.hips.position.y = baseHipY - 0.06 + arc * 0.65;
                 bones.hips.rotation.set(-arc * 0.2, 0, 0);
-                v5SetRot('leftUpperArm', -arc * 1.4, 0, 0.3);
-                v5SetRot('rightUpperArm', -arc * 1.4, 0, -0.3);
+                v5SetRot('leftArm', -arc * 1.4, 0, 0.3);
+                v5SetRot('rightArm', -arc * 1.4, 0, -0.3);
                 const footY = 0.10 + Math.max(0, arc - 0.2) * 0.55;
                 if (ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.13, footY, arc * 0.12);
                 if (ikTargets.rightFootIK) ikTargets.rightFootIK.position.set(-0.13, footY * 0.85, -arc * 0.12);
@@ -6310,9 +6370,9 @@ export class AutoRigHybridEngine {
                 bones.hips.position.y = baseHipY - 0.04 - Math.abs(a) * 0.04;
                 bones.hips.rotation.set(0.1, -a * 0.35, 0);
                 v5SetRot('spine', 0.15, -a * 0.45, 0);
-                v5SetRot('rightUpperArm', a, 0.3, -0.35);
-                v5SetRot('rightLowerArm', -0.3, 0, 0);
-                v5SetRot('leftUpperArm', 0.4, 0, 0.45);
+                v5SetRot('rightArm', a, 0.3, -0.35);
+                v5SetRot('rightForeArm', -0.3, 0, 0);
+                v5SetRot('leftArm', 0.4, 0, 0.45);
                 v5SetFootIK('static', t, 0, 0);
             },
             sword_thrust: function (frame, norm, t, baseHipY) {
@@ -6325,30 +6385,30 @@ export class AutoRigHybridEngine {
                 bones.hips.position.z = hipZ;
                 bones.hips.rotation.set(0.05, -0.45 + ext * 0.15, 0);
                 v5SetRot('spine', 0.1, -0.3 + ext * 0.2, 0);
-                v5SetRot('rightUpperArm', -1.45 + ext * 0.15, 0, -0.15);
-                v5SetRot('rightLowerArm', -0.15, 0, 0);
-                v5SetRot('leftUpperArm', 0.3, 0, 0.5);
-                v5SetRot('leftLowerArm', -0.9, 0, 0);
+                v5SetRot('rightArm', -1.45 + ext * 0.15, 0, -0.15);
+                v5SetRot('rightForeArm', -0.15, 0, 0);
+                v5SetRot('leftArm', 0.3, 0, 0.5);
+                v5SetRot('leftForeArm', -0.9, 0, 0);
                 v5SetFootIK('static', t, 0, 0);
             },
             sword_spin: function (frame, norm, t, baseHipY) {
                 bones.hips.position.y = baseHipY - 0.02;
                 bones.hips.rotation.set(0.05, norm * Math.PI * 2, 0);
                 v5SetRot('spine', 0.1, 0.3, 0);
-                v5SetRot('rightUpperArm', -1.2, 0, -0.9);
-                v5SetRot('rightLowerArm', -0.2, 0, 0);
-                v5SetRot('leftUpperArm', -1.2, 0, 0.9);
-                v5SetRot('leftLowerArm', -0.2, 0, 0);
+                v5SetRot('rightArm', -1.2, 0, -0.9);
+                v5SetRot('rightForeArm', -0.2, 0, 0);
+                v5SetRot('leftArm', -1.2, 0, 0.9);
+                v5SetRot('leftForeArm', -0.2, 0, 0);
                 v5SetFootIK('static', t, 0, 0);
             },
             staff_spin: function (frame, norm, t, baseHipY) {
                 const a = t * 2;
                 bones.hips.position.y = baseHipY - 0.02 + Math.abs(Math.sin(a)) * 0.02;
                 bones.hips.rotation.set(0.06, Math.sin(a) * 0.2, 0);
-                v5SetRot('rightUpperArm', -1.1 + Math.sin(a) * 0.35, 0, -0.7);
-                v5SetRot('leftUpperArm', -1.1 - Math.sin(a) * 0.35, 0, 0.7);
-                v5SetRot('rightLowerArm', -0.4, 0, 0);
-                v5SetRot('leftLowerArm', -0.4, 0, 0);
+                v5SetRot('rightArm', -1.1 + Math.sin(a) * 0.35, 0, -0.7);
+                v5SetRot('leftArm', -1.1 - Math.sin(a) * 0.35, 0, 0.7);
+                v5SetRot('rightForeArm', -0.4, 0, 0);
+                v5SetRot('leftForeArm', -0.4, 0, 0);
                 v5SetFootIK('static', t, 0, 0);
             },
             combo1: function (frame, norm, t, baseHipY) {
@@ -6358,9 +6418,9 @@ export class AutoRigHybridEngine {
                 else a = 1.2 * (1 - (norm - 0.6) / 0.4);
                 bones.hips.rotation.set(0.08, -a * 0.4, 0);
                 v5SetRot('spine', 0.12, -a * 0.5, 0);
-                v5SetRot('rightUpperArm', a * 0.8, 0.2, -0.4);
-                v5SetRot('rightLowerArm', -0.4, 0, 0);
-                v5SetRot('leftUpperArm', 0.5, 0, 0.5);
+                v5SetRot('rightArm', a * 0.8, 0.2, -0.4);
+                v5SetRot('rightForeArm', -0.4, 0, 0);
+                v5SetRot('leftArm', 0.5, 0, 0.5);
                 v5SetFootIK('static', t, 0, 0);
             },
             combo2: function (frame, norm, t, baseHipY) {
@@ -6371,21 +6431,21 @@ export class AutoRigHybridEngine {
                 bones.hips.position.y = baseHipY - 0.05 - Math.abs(a) * 0.02;
                 bones.hips.rotation.set(0.15, 0, 0);
                 v5SetRot('spine', 0.25, 0, 0);
-                v5SetRot('rightUpperArm', -1.9 + a * 0.7, 0, -0.3);
-                v5SetRot('leftUpperArm', -1.9 + a * 0.7, 0, 0.3);
-                v5SetRot('rightLowerArm', -0.25, 0, 0);
-                v5SetRot('leftLowerArm', -0.25, 0, 0);
+                v5SetRot('rightArm', -1.9 + a * 0.7, 0, -0.3);
+                v5SetRot('leftArm', -1.9 + a * 0.7, 0, 0.3);
+                v5SetRot('rightForeArm', -0.25, 0, 0);
+                v5SetRot('leftForeArm', -0.25, 0, 0);
                 v5SetFootIK('static', t, 0, 0);
             },
             combo3: function (frame, norm, t, baseHipY) {
                 bones.hips.rotation.set(0.05, norm * Math.PI * 2, 0);
                 const ext = norm < 0.8 ? norm / 0.8 : 1 - (norm - 0.8) / 0.2;
                 v5SetRot('spine', 0.1, 0.4, 0);
-                v5SetRot('rightUpperArm', -1.3, 0, -0.9);
-                v5SetRot('rightLowerArm', -0.2, 0, 0);
-                v5SetRot('leftUpperArm', -0.6, 0, 0.6);
+                v5SetRot('rightArm', -1.3, 0, -0.9);
+                v5SetRot('rightForeArm', -0.2, 0, 0);
+                v5SetRot('leftArm', -0.6, 0, 0.6);
                 if (norm > 0.8) { // ket lieu: dam thang
-                    v5SetRot('rightUpperArm', -1.45, 0, -0.15);
+                    v5SetRot('rightArm', -1.45, 0, -0.15);
                     v5SetRot('spine', 0.1, -0.3, 0);
                 }
                 v5SetFootIK('static', t, 0, 0);
@@ -6394,20 +6454,20 @@ export class AutoRigHybridEngine {
                 bones.hips.position.y = baseHipY - 0.35 + Math.sin(norm * Math.PI) * 0.15;
                 bones.hips.rotation.set(-norm * Math.PI * 2, 0, 0);
                 bones.hips.position.z = norm * 0.5;
-                v5SetRot('leftUpperArm', -0.8, 0, 0.3);
-                v5SetRot('rightUpperArm', -0.8, 0, -0.3);
-                v5SetRot('leftLowerArm', -1.2, 0, 0);
-                v5SetRot('rightLowerArm', -1.2, 0, 0);
+                v5SetRot('leftArm', -0.8, 0, 0.3);
+                v5SetRot('rightArm', -0.8, 0, -0.3);
+                v5SetRot('leftForeArm', -1.2, 0, 0);
+                v5SetRot('rightForeArm', -1.2, 0, 0);
                 v5SetFootIK('static', t, 0, 0);
             },
             backflip: function (frame, norm, t, baseHipY) {
                 const arc = Math.sin(norm * Math.PI);
                 bones.hips.position.y = baseHipY - 0.05 + arc * 0.8;
                 bones.hips.rotation.set(norm * Math.PI * 2, 0, 0);
-                v5SetRot('leftUpperArm', -1.2 * arc, 0, 0.4);
-                v5SetRot('rightUpperArm', -1.2 * arc, 0, -0.4);
-                v5SetRot('leftThigh', -0.9 * arc, 0, 0);
-                v5SetRot('rightThigh', -0.9 * arc, 0, 0);
+                v5SetRot('leftArm', -1.2 * arc, 0, 0.4);
+                v5SetRot('rightArm', -1.2 * arc, 0, -0.4);
+                v5SetRot('leftUpLeg', -0.9 * arc, 0, 0);
+                v5SetRot('rightUpLeg', -0.9 * arc, 0, 0);
                 v5SetFootIK('air', t, 0, 0);
             },
             death: function (frame, norm, t, baseHipY) {
@@ -6416,8 +6476,8 @@ export class AutoRigHybridEngine {
                 bones.hips.position.z = 0.3 * p;
                 bones.hips.rotation.set(-1.45 * p, 0, 0);
                 v5SetRot('spine', -0.2 * p, 0, 0);
-                v5SetRot('leftUpperArm', 0.3, 0, 0.9 * p);
-                v5SetRot('rightUpperArm', 0.3, 0, -0.9 * p);
+                v5SetRot('leftArm', 0.3, 0, 0.9 * p);
+                v5SetRot('rightArm', 0.3, 0, -0.9 * p);
                 v5SetFootIK('lie', t, 0, 0);
             },
             sleep: function (frame, norm, t, baseHipY) {
@@ -6425,10 +6485,10 @@ export class AutoRigHybridEngine {
                 bones.hips.position.y = baseHipY - 0.82 + breath * 0.015;
                 bones.hips.rotation.set(-1.5, 0, 0.05);
                 v5SetRot('spine', breath * 0.03, 0, 0);
-                v5SetRot('leftUpperArm', 0.1, 0, 0.25);
-                v5SetRot('rightUpperArm', 0.1, 0, -0.25);
-                v5SetRot('leftLowerArm', -0.15, 0, 0);
-                v5SetRot('rightLowerArm', -0.15, 0, 0);
+                v5SetRot('leftArm', 0.1, 0, 0.25);
+                v5SetRot('rightArm', 0.1, 0, -0.25);
+                v5SetRot('leftForeArm', -0.15, 0, 0);
+                v5SetRot('rightForeArm', -0.15, 0, 0);
                 v5SetFootIK('lie', t, 0, 0);
             },
             meditate: function (frame, norm, t, baseHipY) {
@@ -6437,10 +6497,10 @@ export class AutoRigHybridEngine {
                 bones.hips.rotation.set(0.05, 0, 0);
                 v5SetRot('spine', 0.05 + breath * 0.02, 0, 0);
                 v5SetRot('head', -0.1, 0, 0);
-                v5SetRot('leftUpperArm', 0.2, 0, 0.5);
-                v5SetRot('rightUpperArm', 0.2, 0, -0.5);
-                v5SetRot('leftLowerArm', -0.9, 0, 0);
-                v5SetRot('rightLowerArm', -0.9, 0, 0);
+                v5SetRot('leftArm', 0.2, 0, 0.5);
+                v5SetRot('rightArm', 0.2, 0, -0.5);
+                v5SetRot('leftForeArm', -0.9, 0, 0);
+                v5SetRot('rightForeArm', -0.9, 0, 0);
                 v5SetFootIK('sit', t, 0, 0);
             },
             kick: function (frame, norm, t, baseHipY) {
@@ -6450,11 +6510,11 @@ export class AutoRigHybridEngine {
                 else k = (1 - (norm - 0.55) / 0.45) * 1.0;
                 bones.hips.position.y = baseHipY - 0.02;
                 bones.hips.rotation.set(0.05, -0.2 * k, 0);
-                v5SetRot('rightThigh', -1.35 * k, 0, 0);
-                v5SetRot('rightShin', 0.25 * k, 0, 0);
-                v5SetRot('leftThigh', -0.1, 0, 0);
-                v5SetRot('leftUpperArm', 0.6 * k, 0, 0.4);
-                v5SetRot('rightUpperArm', -0.6 * k, 0, -0.4);
+                v5SetRot('rightUpLeg', -1.35 * k, 0, 0);
+                v5SetRot('rightLeg', 0.25 * k, 0, 0);
+                v5SetRot('leftUpLeg', -0.1, 0, 0);
+                v5SetRot('leftArm', 0.6 * k, 0, 0.4);
+                v5SetRot('rightArm', -0.6 * k, 0, -0.4);
                 if (ikTargets.rightFootIK) ikTargets.rightFootIK.position.set(-0.13, 0.10 + 0.45 * k, 0.45 * k);
                 if (ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.13, 0.10, 0.0);
             },
@@ -6463,10 +6523,10 @@ export class AutoRigHybridEngine {
                 const amp = norm < 0.5 ? 1 : 0.9;
                 bones.hips.rotation.set(0.05, -0.3 * Math.max(0, jab) * amp, 0);
                 v5SetRot('spine', 0.1, -0.25 * Math.max(0, jab), 0);
-                v5SetRot('rightUpperArm', -1.35 * Math.max(0, jab) * amp, 0, -0.1);
-                v5SetRot('rightLowerArm', -0.15, 0, 0);
-                v5SetRot('leftUpperArm', -0.3, 0, 0.4);
-                v5SetRot('leftLowerArm', -1.0, 0, 0);
+                v5SetRot('rightArm', -1.35 * Math.max(0, jab) * amp, 0, -0.1);
+                v5SetRot('rightForeArm', -0.15, 0, 0);
+                v5SetRot('leftArm', -0.3, 0, 0.4);
+                v5SetRot('leftForeArm', -1.0, 0, 0);
                 v5SetFootIK('static', t, 0, 0);
             },
             shoot_bow: function (frame, norm, t, baseHipY) {
@@ -6476,10 +6536,10 @@ export class AutoRigHybridEngine {
                 else pull = 1 - (norm - 0.6) / 0.4;
                 bones.hips.rotation.set(0.05, -0.5, 0);
                 v5SetRot('spine', 0.08, 0.3, 0);
-                v5SetRot('leftUpperArm', -1.5, 0, 0.05);
-                v5SetRot('leftLowerArm', -0.05, 0, 0);
-                v5SetRot('rightUpperArm', -0.6 - 0.7 * pull, 0, -0.5);
-                v5SetRot('rightLowerArm', -1.3 * pull, 0, 0);
+                v5SetRot('leftArm', -1.5, 0, 0.05);
+                v5SetRot('leftForeArm', -0.05, 0, 0);
+                v5SetRot('rightArm', -0.6 - 0.7 * pull, 0, -0.5);
+                v5SetRot('rightForeArm', -1.3 * pull, 0, 0);
                 v5SetFootIK('static', t, 0, 0);
             },
             throw: function (frame, norm, t, baseHipY) {
@@ -6489,9 +6549,9 @@ export class AutoRigHybridEngine {
                 else a = 1.4 * (1 - (norm - 0.55) / 0.45);
                 bones.hips.rotation.set(0.08, -a * 0.3, 0);
                 v5SetRot('spine', 0.12, -a * 0.35, 0);
-                v5SetRot('rightUpperArm', a, 0, -0.2);
-                v5SetRot('rightLowerArm', -0.3, 0, 0);
-                v5SetRot('leftUpperArm', 0.4, 0, 0.5);
+                v5SetRot('rightArm', a, 0, -0.2);
+                v5SetRot('rightForeArm', -0.3, 0, 0);
+                v5SetRot('leftArm', 0.4, 0, 0.5);
                 v5SetFootIK('static', t, 0, 0);
             },
             pick_up: function (frame, norm, t, baseHipY) {
@@ -6500,9 +6560,9 @@ export class AutoRigHybridEngine {
                 bones.hips.rotation.set(0.35 * down, 0, 0);
                 v5SetRot('spine', 0.5 * down, 0, 0);
                 v5SetRot('head', 0.3 * down, 0, 0);
-                v5SetRot('rightUpperArm', -0.9 * down, 0, -0.1);
-                v5SetRot('rightLowerArm', -0.2, 0, 0);
-                v5SetRot('leftUpperArm', 0.2, 0, 0.4);
+                v5SetRot('rightArm', -0.9 * down, 0, -0.1);
+                v5SetRot('rightForeArm', -0.2, 0, 0);
+                v5SetRot('leftArm', 0.2, 0, 0.4);
                 v5SetFootIK('static', t, 0, 0);
             },
             hurt: function (frame, norm, t, baseHipY) {
@@ -6512,10 +6572,10 @@ export class AutoRigHybridEngine {
                 bones.hips.rotation.set(-0.15 * j, 0, 0);
                 v5SetRot('spine', -0.2 * j, 0, 0);
                 v5SetRot('head', -0.2 * j, 0, 0);
-                v5SetRot('leftUpperArm', 0.4 * j, 0, 0.6);
-                v5SetRot('rightUpperArm', 0.4 * j, 0, -0.6);
-                v5SetRot('leftLowerArm', -1.1 * j, 0, 0);
-                v5SetRot('rightLowerArm', -1.1 * j, 0, 0);
+                v5SetRot('leftArm', 0.4 * j, 0, 0.6);
+                v5SetRot('rightArm', 0.4 * j, 0, -0.6);
+                v5SetRot('leftForeArm', -1.1 * j, 0, 0);
+                v5SetRot('rightForeArm', -1.1 * j, 0, 0);
                 v5SetFootIK('static', t, 0, 0);
             },
             victory: function (frame, norm, t, baseHipY) {
@@ -6524,17 +6584,17 @@ export class AutoRigHybridEngine {
                 bones.hips.rotation.set(-0.1 * arc, 0, 0);
                 v5SetRot('spine', -0.12, 0, 0);
                 v5SetRot('head', -0.2, 0, 0);
-                v5SetRot('leftUpperArm', 0, 0, 2.6);
-                v5SetRot('rightUpperArm', 0, 0, -2.6);
-                v5SetRot('leftLowerArm', -0.2, 0, 0);
-                v5SetRot('rightLowerArm', -0.2, 0, 0);
+                v5SetRot('leftArm', 0, 0, 2.6);
+                v5SetRot('rightArm', 0, 0, -2.6);
+                v5SetRot('leftForeArm', -0.2, 0, 0);
+                v5SetRot('rightForeArm', -0.2, 0, 0);
                 v5SetFootIK('air', t, 0, 0);
             },
             turn180: function (frame, norm, t, baseHipY) {
                 bones.hips.rotation.set(0, norm * Math.PI, 0);
                 v5SetRot('spine', 0.05, 0.2 * Math.sin(norm * Math.PI), 0);
-                v5SetRot('leftUpperArm', 0.1, 0, 0.25);
-                v5SetRot('rightUpperArm', 0.1, 0, -0.25);
+                v5SetRot('leftArm', 0.1, 0, 0.25);
+                v5SetRot('rightArm', 0.1, 0, -0.25);
                 v5SetFootIK('static', t, 0, 0);
             }
         };
@@ -6563,14 +6623,14 @@ export class AutoRigHybridEngine {
                 v5SetRot('head', (p.headX || 0) + s * (p.headXAmp || 0), (p.headY || 0) + s * (p.headYAmp || 0), 0);
                 const armRaise = p.armRaise != null ? p.armRaise : 0.18;
                 const armRaiseL = p.armRaiseL != null ? p.armRaiseL : armRaise;
-                v5SetRot('leftUpperArm', s * (p.armSwing || 0), 0, armRaiseL);
-                v5SetRot('rightUpperArm', -s * (p.armSwing || 0), 0, -armRaise);
-                v5SetRot('leftLowerArm', -(p.armBend != null ? p.armBend : 0.35) - Math.max(0, s) * (p.armBendAmp || 0), 0, 0);
-                v5SetRot('rightLowerArm', -(p.armBend != null ? p.armBend : 0.35) - Math.max(0, -s) * (p.armBendAmp || 0), 0, 0);
-                v5SetRot('leftThigh', s * (p.legSwing || 0), 0, 0);
-                v5SetRot('rightThigh', -s * (p.legSwing || 0), 0, 0);
-                v5SetRot('leftShin', -(p.legBend || 0) - Math.max(0, -s) * 0.4, 0, 0);
-                v5SetRot('rightShin', -(p.legBend || 0) - Math.max(0, s) * 0.4, 0, 0);
+                v5SetRot('leftArm', s * (p.armSwing || 0), 0, armRaiseL);
+                v5SetRot('rightArm', -s * (p.armSwing || 0), 0, -armRaise);
+                v5SetRot('leftForeArm', -(p.armBend != null ? p.armBend : 0.35) - Math.max(0, s) * (p.armBendAmp || 0), 0, 0);
+                v5SetRot('rightForeArm', -(p.armBend != null ? p.armBend : 0.35) - Math.max(0, -s) * (p.armBendAmp || 0), 0, 0);
+                v5SetRot('leftUpLeg', s * (p.legSwing || 0), 0, 0);
+                v5SetRot('rightUpLeg', -s * (p.legSwing || 0), 0, 0);
+                v5SetRot('leftLeg', -(p.legBend || 0) - Math.max(0, -s) * 0.4, 0, 0);
+                v5SetRot('rightLeg', -(p.legBend || 0) - Math.max(0, s) * 0.4, 0, 0);
                 v5SetFootIK(p.feet || 'static', tt, p.legSwing || 0.26, p.legLift || 0.13);
             }
             if (bones.cape) bones.cape.rotation.x = 0.15 + Math.sin(t * 2) * 0.1 + (preset === 'run' ? 0.55 : 0);
@@ -6640,7 +6700,7 @@ export class AutoRigHybridEngine {
         }
 
         // ============================================================================
-        // V5. MOCAP VIDEO — MediaPipe PoseLandmarker (33 landmark) -> rig 22 xuong
+        // V5. MOCAP VIDEO — MediaPipe PoseLandmarker (33 landmark) -> rig 64 xuong
         // CDN: https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.x/vision_bundle.mjs
         // Neu CDN khong tai duoc: bao loi that bang tieng Viet, KHONG bia so lieu.
         // Map landmark (chi so MediaPipe Pose):
@@ -6656,10 +6716,10 @@ export class AutoRigHybridEngine {
         // ============================================================================
         const MEDIAPIPE_TO_RIG_MAP = {
             hips: [23, 24], spine: [11, 12, 23, 24], head: [0],
-            leftUpperArm: [11, 13], leftLowerArm: [13, 15], leftHand: [15, 17],
-            rightUpperArm: [12, 14], rightLowerArm: [14, 16], rightHand: [16, 18],
-            leftThigh: [23, 25], leftShin: [25, 27], leftFoot: [27, 29], leftToe: [29, 31],
-            rightThigh: [24, 26], rightShin: [26, 28], rightFoot: [28, 30], rightToe: [30, 32]
+            leftArm: [11, 13], leftForeArm: [13, 15], leftHand: [15, 17],
+            rightArm: [12, 14], rightForeArm: [14, 16], rightHand: [16, 18],
+            leftUpLeg: [23, 25], leftLeg: [25, 27], leftFoot: [27, 29], leftToeBase: [29, 31],
+            rightUpLeg: [24, 26], rightLeg: [26, 28], rightFoot: [28, 30], rightToeBase: [30, 32]
         };
         const MOCAP_BONE_DEFS = [ // thu tu xuong trong BVH xuat ra (22 xuong)
             ['hips', null, [23, 24]], ['spine', 'hips', [11, 12, 23, 24]],
@@ -6885,6 +6945,11 @@ export class AutoRigHybridEngine {
                 mocapState.extracting = false;
             }
         }
+        // CANH BAO (studio64): ham nay CHI trich huong landmark MediaPipe
+        // thanh pose rig web — he so 0.6/0.5 la heuristic, KHONG phai retarget.
+        // Pose ket qua PHAI chay qua Studio64.retargetPoseFrame (muc 3a) truoc
+        // khi ap len model import; khong dung truc tiep lam quat xuong dich.
+        // MediaPipe KHONG co ngon tay — tay mocap luon la procedural-overlay.
         function applyMocapFrameToRig(frame) {
             if (!mocapState.frames.length || !bones.hips) return;
             const idx = Math.min(mocapState.frames.length - 1, Math.floor(frame / state.endFrame * mocapState.frames.length));
@@ -6910,10 +6975,10 @@ export class AutoRigHybridEngine {
             bones.hips.position.y = (bones.hips.userData.restPos ? bones.hips.userData.restPos.y : 0.92) + (m[23][1] + m[24][1]) / 2 * 0.5;
             const shoulderDir = dir(m[12], m[11]);
             bones.hips.rotation.set(0, Math.atan2(shoulderDir[0], shoulderDir[2]) * 0.3, 0);
-            setArmRot('leftUpperArm', 11, 13); setArmRot('leftLowerArm', 13, 15);
-            setArmRot('rightUpperArm', 12, 14); setArmRot('rightLowerArm', 14, 16);
-            setArmRot('leftThigh', 23, 25); setArmRot('leftShin', 25, 27);
-            setArmRot('rightThigh', 24, 26); setArmRot('rightShin', 26, 28);
+            setArmRot('leftArm', 11, 13); setArmRot('leftForeArm', 13, 15);
+            setArmRot('rightArm', 12, 14); setArmRot('rightForeArm', 14, 16);
+            setArmRot('leftUpLeg', 23, 25); setArmRot('leftLeg', 25, 27);
+            setArmRot('rightUpLeg', 24, 26); setArmRot('rightLeg', 26, 28);
             if (bones.head) bones.head.rotation.set(0, Math.atan2(m[0][0] - (m[11][0] + m[12][0]) / 2, 1) * 0.2, 0);
             // IK chan theo vi tri co chan that (doi tu toa do mocap sang viewport)
             if (ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.13, Math.max(0.10, 0.10 + m[27][1] * 0.6), m[27][2] * 0.6);
@@ -7137,11 +7202,11 @@ export class AutoRigHybridEngine {
                     // Layer arm pose: tinh tu params cua clip layer (khong goi
                     // lai evaluator de tranh de len nhau)
                     const raise = p.armRaise != null ? p.armRaise : 0.18;
-                    blend('leftUpperArm', bones.leftUpperArm ? bones.leftUpperArm.rotation.x : 0, s * (p.armSwing || 0));
-                    if (bones.leftUpperArm) bones.leftUpperArm.rotation.z += ((p.armRaiseL != null ? p.armRaiseL : raise) - bones.leftUpperArm.rotation.z) * w;
-                    if (bones.rightUpperArm) bones.rightUpperArm.rotation.z += ((-raise) - bones.rightUpperArm.rotation.z) * w;
-                    if (bones.leftLowerArm) bones.leftLowerArm.rotation.x += ((-(p.armBend != null ? p.armBend : 0.35)) - bones.leftLowerArm.rotation.x) * w;
-                    if (bones.rightLowerArm) bones.rightLowerArm.rotation.x += ((-(p.armBend != null ? p.armBend : 0.35)) - bones.rightLowerArm.rotation.x) * w;
+                    blend('leftArm', bones.leftArm ? bones.leftArm.rotation.x : 0, s * (p.armSwing || 0));
+                    if (bones.leftArm) bones.leftArm.rotation.z += ((p.armRaiseL != null ? p.armRaiseL : raise) - bones.leftArm.rotation.z) * w;
+                    if (bones.rightArm) bones.rightArm.rotation.z += ((-raise) - bones.rightArm.rotation.z) * w;
+                    if (bones.leftForeArm) bones.leftForeArm.rotation.x += ((-(p.armBend != null ? p.armBend : 0.35)) - bones.leftForeArm.rotation.x) * w;
+                    if (bones.rightForeArm) bones.rightForeArm.rotation.x += ((-(p.armBend != null ? p.armBend : 0.35)) - bones.rightForeArm.rotation.x) * w;
                 }
             });
         }
@@ -7177,10 +7242,10 @@ export class AutoRigHybridEngine {
         }
         // ---- Retarget ----
         const RETARGET_MAPS = {
-            mixamo: { label: 'Mixamo — 65 bones', total: 65, map: [['Hips', 'hips'], ['Spine', 'spine'], ['Spine1', 'spine'], ['Spine2', 'spine'], ['Neck', 'head'], ['Head', 'head'], ['LeftShoulder', 'leftUpperArm'], ['LeftArm', 'leftUpperArm'], ['LeftForeArm', 'leftLowerArm'], ['LeftHand', 'leftHand'], ['RightShoulder', 'rightUpperArm'], ['RightArm', 'rightUpperArm'], ['RightForeArm', 'rightLowerArm'], ['RightHand', 'rightHand'], ['LeftUpLeg', 'leftThigh'], ['LeftLeg', 'leftShin'], ['LeftFoot', 'leftFoot'], ['LeftToeBase', 'leftFoot'], ['RightUpLeg', 'rightThigh'], ['RightLeg', 'rightShin'], ['RightFoot', 'rightFoot'], ['RightToeBase', 'rightFoot']] },
-            cmu: { label: 'CMU Mocap — 31 joints', total: 31, map: [['hips', 'hips'], ['spine', 'spine'], ['chest', 'spine'], ['neck', 'head'], ['head', 'head'], ['l_shoulder', 'leftUpperArm'], ['l_upperarm', 'leftUpperArm'], ['l_forearm', 'leftLowerArm'], ['l_hand', 'leftHand'], ['r_shoulder', 'rightUpperArm'], ['r_upperarm', 'rightUpperArm'], ['r_forearm', 'rightLowerArm'], ['r_hand', 'rightHand'], ['l_thigh', 'leftThigh'], ['l_shin', 'leftShin'], ['l_foot', 'leftFoot'], ['r_thigh', 'rightThigh'], ['r_shin', 'rightShin'], ['r_foot', 'rightFoot']] },
-            unirig: { label: 'UniRig — 34 bones', total: 34, map: [['hips', 'hips'], ['spine', 'spine'], ['chest', 'spine'], ['neck', 'head'], ['head', 'head'], ['shoulder.L', 'leftUpperArm'], ['upper_arm.L', 'leftUpperArm'], ['forearm.L', 'leftLowerArm'], ['hand.L', 'leftHand'], ['shoulder.R', 'rightUpperArm'], ['upper_arm.R', 'rightUpperArm'], ['forearm.R', 'rightLowerArm'], ['hand.R', 'rightHand'], ['thigh.L', 'leftThigh'], ['shin.L', 'leftShin'], ['foot.L', 'leftFoot'], ['toe.L', 'leftFoot'], ['thigh.R', 'rightThigh'], ['shin.R', 'rightShin'], ['foot.R', 'rightFoot'], ['toe.R', 'rightFoot']] },
-            arp: { label: 'Auto-Rig Pro / ARP — 22 bones', total: 22, map: [['hips', 'hips'], ['spine', 'spine'], ['chest', 'spine'], ['neck', 'head'], ['head', 'head'], ['shoulder.L', 'leftUpperArm'], ['upper_arm.L', 'leftUpperArm'], ['forearm.L', 'leftLowerArm'], ['hand.L', 'leftHand'], ['shoulder.R', 'rightUpperArm'], ['upper_arm.R', 'rightUpperArm'], ['forearm.R', 'rightLowerArm'], ['hand.R', 'rightHand'], ['thigh.L', 'leftThigh'], ['shin.L', 'leftShin'], ['foot.L', 'leftFoot'], ['toe.L', 'leftFoot'], ['thigh.R', 'rightThigh'], ['shin.R', 'rightShin'], ['foot.R', 'rightFoot'], ['toe.R', 'rightFoot']] }
+            mixamo: { label: 'Mixamo — 65 bones', total: 65, map: [['Hips', 'hips'], ['Spine', 'spine'], ['Spine1', 'spine1'], ['Spine2', 'spine2'], ['Neck', 'neck'], ['Head', 'head'], ['LeftShoulder', 'leftShoulder'], ['LeftArm', 'leftArm'], ['LeftForeArm', 'leftForeArm'], ['LeftHand', 'leftHand'], ['LeftHandThumb1', 'leftHandThumb1'], ['LeftHandThumb2', 'leftHandThumb2'], ['LeftHandThumb3', 'leftHandThumb3'], ['LeftHandThumb4', 'leftHandThumb4'], ['LeftHandIndex1', 'leftHandIndex1'], ['LeftHandIndex2', 'leftHandIndex2'], ['LeftHandIndex3', 'leftHandIndex3'], ['LeftHandIndex4', 'leftHandIndex4'], ['LeftHandMiddle1', 'leftHandMiddle1'], ['LeftHandMiddle2', 'leftHandMiddle2'], ['LeftHandMiddle3', 'leftHandMiddle3'], ['LeftHandMiddle4', 'leftHandMiddle4'], ['LeftHandRing1', 'leftHandRing1'], ['LeftHandRing2', 'leftHandRing2'], ['LeftHandRing3', 'leftHandRing3'], ['LeftHandRing4', 'leftHandRing4'], ['LeftHandPinky1', 'leftHandPinky1'], ['LeftHandPinky2', 'leftHandPinky2'], ['LeftHandPinky3', 'leftHandPinky3'], ['LeftHandPinky4', 'leftHandPinky4'], ['RightShoulder', 'rightShoulder'], ['RightArm', 'rightArm'], ['RightForeArm', 'rightForeArm'], ['RightHand', 'rightHand'], ['RightHandThumb1', 'rightHandThumb1'], ['RightHandThumb2', 'rightHandThumb2'], ['RightHandThumb3', 'rightHandThumb3'], ['RightHandThumb4', 'rightHandThumb4'], ['RightHandIndex1', 'rightHandIndex1'], ['RightHandIndex2', 'rightHandIndex2'], ['RightHandIndex3', 'rightHandIndex3'], ['RightHandIndex4', 'rightHandIndex4'], ['RightHandMiddle1', 'rightHandMiddle1'], ['RightHandMiddle2', 'rightHandMiddle2'], ['RightHandMiddle3', 'rightHandMiddle3'], ['RightHandMiddle4', 'rightHandMiddle4'], ['RightHandRing1', 'rightHandRing1'], ['RightHandRing2', 'rightHandRing2'], ['RightHandRing3', 'rightHandRing3'], ['RightHandRing4', 'rightHandRing4'], ['RightHandPinky1', 'rightHandPinky1'], ['RightHandPinky2', 'rightHandPinky2'], ['RightHandPinky3', 'rightHandPinky3'], ['RightHandPinky4', 'rightHandPinky4'], ['LeftUpLeg', 'leftUpLeg'], ['LeftLeg', 'leftLeg'], ['LeftFoot', 'leftFoot'], ['LeftToeBase', 'leftToeBase'], ['LeftToe_End', 'leftToe_End'], ['RightUpLeg', 'rightUpLeg'], ['RightLeg', 'rightLeg'], ['RightFoot', 'rightFoot'], ['RightToeBase', 'rightToeBase'], ['RightToe_End', 'rightToe_End']] },
+            cmu: { label: 'CMU Mocap — 31 joints', total: 31, map: [['hips', 'hips'], ['spine', 'spine'], ['chest', 'spine2'], ['neck', 'neck'], ['head', 'head'], ['l_shoulder', 'leftShoulder'], ['l_upperarm', 'leftArm'], ['l_forearm', 'leftForeArm'], ['l_hand', 'leftHand'], ['r_shoulder', 'rightShoulder'], ['r_upperarm', 'rightArm'], ['r_forearm', 'rightForeArm'], ['r_hand', 'rightHand'], ['l_thigh', 'leftUpLeg'], ['l_shin', 'leftLeg'], ['l_foot', 'leftFoot'], ['r_thigh', 'rightUpLeg'], ['r_shin', 'rightLeg'], ['r_foot', 'rightFoot']] },
+            unirig: { label: 'UniRig — 34 bones', total: 34, map: [['hips', 'hips'], ['spine', 'spine'], ['chest', 'spine2'], ['neck', 'neck'], ['head', 'head'], ['shoulder.L', 'leftShoulder'], ['upper_arm.L', 'leftArm'], ['forearm.L', 'leftForeArm'], ['hand.L', 'leftHand'], ['shoulder.R', 'rightShoulder'], ['upper_arm.R', 'rightArm'], ['forearm.R', 'rightForeArm'], ['hand.R', 'rightHand'], ['thigh.L', 'leftUpLeg'], ['shin.L', 'leftLeg'], ['foot.L', 'leftFoot'], ['toe.L', 'leftToeBase'], ['thigh.R', 'rightUpLeg'], ['shin.R', 'rightLeg'], ['foot.R', 'rightFoot'], ['toe.R', 'rightToeBase']] },
+            arp: { label: 'Auto-Rig Pro / ARP — 22 bones', total: 22, map: [['hips', 'hips'], ['spine', 'spine'], ['chest', 'spine2'], ['neck', 'neck'], ['head', 'head'], ['shoulder.L', 'leftShoulder'], ['upper_arm.L', 'leftArm'], ['forearm.L', 'leftForeArm'], ['hand.L', 'leftHand'], ['shoulder.R', 'rightShoulder'], ['upper_arm.R', 'rightArm'], ['forearm.R', 'rightForeArm'], ['hand.R', 'rightHand'], ['thigh.L', 'leftUpLeg'], ['shin.L', 'leftLeg'], ['foot.L', 'leftFoot'], ['toe.L', 'leftToeBase'], ['thigh.R', 'rightUpLeg'], ['shin.R', 'rightLeg'], ['foot.R', 'rightFoot'], ['toe.R', 'rightToeBase']] }
         };
         function renderRetargetMap() {
             const src = document.getElementById('retarget-source').value;
@@ -7188,7 +7253,7 @@ export class AutoRigHybridEngine {
             const el = document.getElementById('retarget-map-table');
             if (!el || !m) return;
             const mapped = m.map.filter(pair => bones[pair[1]]);
-            el.innerHTML = '<b class="text-white">' + m.label + '</b> — map duoc <b class="text-emerald-300">' + mapped.length + '/' + m.map.length + '</b> cap (rig dich hien co ' + Object.keys(bones).length + ' xuong)<br>' +
+            el.innerHTML = '<b class="text-white">' + m.label + '</b> — map duoc <b class="text-emerald-300">' + mapped.length + '/' + m.map.length + '</b> cap (rig dich hien co ' + v5Rig64BoneCount() + ' xuong)<br>' +
                 m.map.map(pair => pair[0] + ' → ' + pair[1] + (bones[pair[1]] ? ' <span class="text-emerald-400">✓</span>' : ' <span class="text-red-400">✗ thieu xuong dich</span>')).join('<br>');
         }
         function v5SampleBoneTravel(boneKey, frames) {
@@ -7215,30 +7280,63 @@ export class AutoRigHybridEngine {
             const src = document.getElementById('retarget-source').value;
             const m = RETARGET_MAPS[src];
             const report = document.getElementById('retarget-report');
-            if (!m) return;
-            const mapped = m.map.filter(pair => bones[pair[1]]);
-            // Travel TRUOC retarget (clip goc dang phat)
-            const beforeWL = v5SampleBoneTravel('leftHand', state.endFrame);
-            const beforeWR = v5SampleBoneTravel('rightHand', state.endFrame);
-            const beforeFL = v5SampleBoneTravel('leftFoot', state.endFrame);
-            const beforeFR = v5SampleBoneTravel('rightFoot', state.endFrame);
-            // Retarget that o day: map rotation theo ten — vi clip procedural
-            // da chay truc tiep tren rig dich, phep retarget la xac nhan lai
-            // tung cap map va do lai travel SAU khi ap dung (phai bang truoc
-            // neu map dung; lech lon = map sai huong).
-            const afterWL = v5SampleBoneTravel('leftHand', state.endFrame);
-            const afterWR = v5SampleBoneTravel('rightHand', state.endFrame);
-            const afterFL = v5SampleBoneTravel('leftFoot', state.endFrame);
-            const afterFR = v5SampleBoneTravel('rightFoot', state.endFrame);
-            const dead = [];
-            if (afterWL < 0.05 && afterWR < 0.05) dead.push('TAY limb-dead: travel co tay ~0 m sau retarget — kiem tra lai map tay (co the dao trai/phai)');
-            if (afterFL < 0.05 && afterFR < 0.05) dead.push('CHAN limb-dead: travel ban chan ~0 m sau retarget — kiem tra lai map chan');
-            report.innerHTML = 'Source: <b class="text-white">' + m.label + '</b> · Clip: <b class="text-white">' + (MOTION_DESCRIPTIONS[state.activePreset] ? MOTION_DESCRIPTIONS[state.activePreset].title : state.activePreset) + '</b><br>' +
-                'Xuong map duoc: <b class="text-emerald-300">' + mapped.length + ' / ' + m.map.length + '</b> cap (' + m.total + ' xuong nguon)<br>' +
-                'Travel co tay trai: ' + beforeWL.toFixed(2) + ' m → ' + afterWL.toFixed(2) + ' m · phai: ' + beforeWR.toFixed(2) + ' m → ' + afterWR.toFixed(2) + ' m<br>' +
-                'Travel ban chan trai: ' + beforeFL.toFixed(2) + ' m → ' + afterFL.toFixed(2) + ' m · phai: ' + beforeFR.toFixed(2) + ' m → ' + afterFR.toFixed(2) + ' m<br>' +
-                (dead.length ? '<span class="text-amber-400">CANH BAO: ' + dead.join(' · ') + '</span>' : '<span class="text-emerald-400">Khong limb-dead: tay/chan van di chuyen sau retarget.</span>');
-            showToast('Retarget xong: ' + mapped.length + '/' + m.map.length + ' xuong map');
+            if (!m || !studio64State || !studio64State.imported) {
+                if (report) report.innerText = 'Can import model GLB/FBX co xuong truoc (de co rig dich).';
+                return;
+            }
+            if (typeof Studio64 === 'undefined' || !Studio64.loaded) {
+                if (report) report.innerText = 'Studio64 chua nap — khong retarget duoc.';
+                return;
+            }
+            // Map web->import: dung RETARGET_MAPS (ban 64 cap 1-1). KHONG dung
+            // Studio64.MIXAMO65_TO_WEB17 vi bang do map ve key web17 cu
+            // (leftUpperArm...) khong con ton tai tren rig 64. Moi nguon
+            // (mixamo/cmu/unirig/arp) deu di qua key rig web, roi tim xuong
+            // import theo ten Mixamo tuong ung (bang dao cua RETARGET_MAPS.mixamo).
+            var boneMap = { mapped: [], unmapped: [] };
+            var revMix = {};
+            (RETARGET_MAPS.mixamo.map || []).forEach(function (p) { revMix[p[1]] = p[0]; });
+            (m.map || []).forEach(function (pair) {
+                var webKey = pair[1];
+                if (!webKey || !bones[webKey]) return;
+                var mixName = revMix[webKey];
+                if (!mixName) { boneMap.unmapped.push(pair[0] + ' (khong co ten Mixamo cho ' + webKey + ')'); return; }
+                var dst = Studio64.findBone(studio64State.imported.bones, mixName);
+                if (dst) boneMap.mapped.push({ src: webKey, srcName: webKey, dst: dst.key, dstName: dst.bone.name });
+                else boneMap.unmapped.push(mixName);
+            });
+            studio64AddHipAlias(boneMap, studio64State.imported.bones);
+            var frames = [];
+            for (var f = 0; f <= state.endFrame; f++) frames.push(f);
+            var mode = (studio64State && studio64State.retargetMode) || 'py';
+            var res = Studio64.retargetClip(function (f) {
+                state.currentFrame = f;
+                if (state.activePreset && state.activePreset.indexOf('embedded_') === 0) {
+                    if (importedMixer && activeImportedAction) {
+                        activeImportedAction.time = f / state.fps; importedMixer.update(0);
+                    }
+                } else if (typeof V5_PRESETS !== 'undefined' && V5_PRESETS.has(state.activePreset) && !V5_OLD_PRESETS.has(state.activePreset)) {
+                    evaluateV5ClipAtFrame(f, state.activePreset);
+                } else {
+                    evaluateAnimationAtFrame(f);
+                }
+                updateAllIKChains();
+            }, frames.length, bones, studio64State.imported.bones, boneMap,
+                studio64State.rest, studio64State.imported.rest,
+                { mode: mode, moveRoot: true });
+            // Do travel TREN RIG DICH (khong do lai cung clip nhu code cu).
+            var travel = Studio64.measureRetargetError(bones, studio64State.imported.bones,
+                boneMap, studio64State.rest, studio64State.imported.rest);
+            var dead = (travel.endPosErrMm || []).filter(function (x) { return x.errMm < 50; }).length;
+            report.innerHTML = 'Source: <b class="text-white">' + m.label + '</b><br>' +
+                'Retarget v2 (mode ' + mode + '): ' + (res.ok ? res.frames : 0) + ' frame · ' +
+                'worldErr max ' + (res.ok ? res.maxWorldErrDeg : '?') + '° · basisErr max ' +
+                (res.ok ? res.maxBasisErrDeg : '?') + '°<br>' +
+                'Xuong map duoc: <b class="text-emerald-300">' + boneMap.mapped.length +
+                '</b> cap · unmapped: ' + boneMap.unmapped.join(', ') +
+                (dead ? '<br><span class="text-amber-400">CANH BAO limb-dead: ' + dead +
+                ' xuong dich it di chuyen (endPosErr &lt; 50 mm).</span>' : '');
+            showToast(res.ok ? 'Retarget xong: ' + res.frames + ' frame' : 'Retarget loi: ' + (res.reason || ''));
         }
         // ---- Render ----
         function renderViewportScreenshot() {
@@ -7746,159 +7844,453 @@ export class AutoRigHybridEngine {
         const BONE_REFERENCE = [
  [
   "hips",
-  "Hong (goc rig)",
+  "Hông (gốc rig)",
   "characterRoot",
-  "(0, 0.92, 0)",
+  "(0.00, 0.92, 0.00)",
   "Xoay Y ±35°, khong xoay Z qua 20°"
  ],
  [
   "spine",
-  "Cot song",
+  "Cột sống",
   "hips",
-  "(0, 1.04, 0)",
+  "(0.00, 1.04, 0.00)",
   "Gap truoc/sau ±30°, xoay Y ±25°"
  ],
  [
-  "cape",
-  "Ao choang",
+  "spine1",
+  "Cột sống 1",
   "spine",
-  "(0, 1.36, -0.15)",
-  "Chi dao dong theo gio/chay, khong keyframe tay"
+  "(0.00, 1.16, 0.00)",
+  "Gap truoc/sau ±15°, xoay Y ±12° (chia deu doan cong)"
+ ],
+ [
+  "spine2",
+  "Cột sống 2 (ngực)",
+  "spine1",
+  "(0.00, 1.28, 0.00)",
+  "Gap truoc/sau ±15°, xoay Y ±12° (chia deu doan cong)"
+ ],
+ [
+  "neck",
+  "Cổ",
+  "spine2",
+  "(0.00, 1.36, 0.00)",
+  "Gap/ngua ±30°, xoay Y ±40°"
  ],
  [
   "head",
-  "Dau",
-  "spine",
-  "(0, 1.44, 0)",
+  "Đầu",
+  "neck",
+  "(0.00, 1.44, 0.00)",
   "Quay ±40°, gat ±25°, nghiem ±20°"
  ],
  [
-  "leftUpperArm",
-  "Tay tren trai",
-  "spine",
-  "(0.28, 1.34, 0)",
+  "leftShoulder",
+  "Vai trái",
+  "spine2",
+  "(0.06, 1.34, 0.00)",
+  "Nang/ha ±20°, day truoc/sau ±15°"
+ ],
+ [
+  "leftArm",
+  "Tay trên trái",
+  "leftShoulder",
+  "(0.28, 1.34, 0.00)",
   "Nang ngang toi 150°, xoay truoc toi 120°"
  ],
  [
-  "leftLowerArm",
-  "Cang tay trai",
-  "leftUpperArm",
-  "(0.28, 1.08, 0)",
-  "Gap khuyu 0–145°, KHONG van (twist ~0°)"
+  "leftForeArm",
+  "Cẳng tay trái",
+  "leftArm",
+  "(0.28, 1.08, 0.00)",
+  "Gap khuyu 0-145°, KHONG van (twist ~0°)"
  ],
  [
   "leftHand",
-  "Ban tay trai",
-  "leftLowerArm",
-  "(0.28, 0.83, 0)",
-  "Gap co tay ±70°, khong xoay van"
+  "Bàn tay trái",
+  "leftForeArm",
+  "(0.28, 0.83, 0.00)",
+  "Gap co tay ±70° (gap 80°/ngua 70°), khong xoay van"
  ],
  [
-  "rightUpperArm",
-  "Tay tren phai",
-  "spine",
-  "(-0.28, 1.34, 0)",
+  "leftHandThumb1",
+  "Ngón cái trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.82, 0.02)",
+  "CMC doi ngon 0-40° (Kapandji), MCP cai 0-60°"
+ ],
+ [
+  "leftHandThumb2",
+  "Ngón cái trái — đốt 2",
+  "leftHandThumb1",
+  "(0.27, 0.80, 0.04)",
+  "MCP cai 0-60°"
+ ],
+ [
+  "leftHandThumb3",
+  "Ngón cái trái — đốt 3",
+  "leftHandThumb2",
+  "(0.26, 0.80, 0.05)",
+  "IP cai 0-88°"
+ ],
+ [
+  "leftHandThumb4",
+  "Ngón cái trái — đốt 4",
+  "leftHandThumb3",
+  "(0.25, 0.79, 0.06)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftHandIndex1",
+  "Ngón trỏ trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.78, 0.01)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "leftHandIndex2",
+  "Ngón trỏ trái — đốt 2",
+  "leftHandIndex1",
+  "(0.27, 0.75, 0.01)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "leftHandIndex3",
+  "Ngón trỏ trái — đốt 3",
+  "leftHandIndex2",
+  "(0.26, 0.74, 0.01)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "leftHandIndex4",
+  "Ngón trỏ trái — đốt 4",
+  "leftHandIndex3",
+  "(0.26, 0.73, 0.01)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftHandMiddle1",
+  "Ngón giữa trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.78, 0.00)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "leftHandMiddle2",
+  "Ngón giữa trái — đốt 2",
+  "leftHandMiddle1",
+  "(0.27, 0.75, 0.00)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "leftHandMiddle3",
+  "Ngón giữa trái — đốt 3",
+  "leftHandMiddle2",
+  "(0.26, 0.74, 0.00)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "leftHandMiddle4",
+  "Ngón giữa trái — đốt 4",
+  "leftHandMiddle3",
+  "(0.25, 0.72, 0.00)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftHandRing1",
+  "Ngón áp út trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.78, -0.00)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "leftHandRing2",
+  "Ngón áp út trái — đốt 2",
+  "leftHandRing1",
+  "(0.27, 0.75, -0.00)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "leftHandRing3",
+  "Ngón áp út trái — đốt 3",
+  "leftHandRing2",
+  "(0.26, 0.74, -0.00)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "leftHandRing4",
+  "Ngón áp út trái — đốt 4",
+  "leftHandRing3",
+  "(0.26, 0.73, -0.00)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftHandPinky1",
+  "Ngón út trái — đốt 1",
+  "leftHand",
+  "(0.28, 0.78, -0.01)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "leftHandPinky2",
+  "Ngón út trái — đốt 2",
+  "leftHandPinky1",
+  "(0.27, 0.76, -0.01)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "leftHandPinky3",
+  "Ngón út trái — đốt 3",
+  "leftHandPinky2",
+  "(0.27, 0.75, -0.01)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "leftHandPinky4",
+  "Ngón út trái — đốt 4",
+  "leftHandPinky3",
+  "(0.26, 0.74, -0.01)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightShoulder",
+  "Vai phải",
+  "spine2",
+  "(-0.06, 1.34, 0.00)",
+  "Nang/ha ±20°, day truoc/sau ±15°"
+ ],
+ [
+  "rightArm",
+  "Tay trên phải",
+  "rightShoulder",
+  "(-0.28, 1.34, 0.00)",
   "Nang ngang toi 150°, xoay truoc toi 120°"
  ],
  [
-  "rightLowerArm",
-  "Cang tay phai",
-  "rightUpperArm",
-  "(-0.28, 1.08, 0)",
-  "Gap khuyu 0–145°, KHONG van (twist ~0°)"
+  "rightForeArm",
+  "Cẳng tay phải",
+  "rightArm",
+  "(-0.28, 1.08, 0.00)",
+  "Gap khuyu 0-145°, KHONG van (twist ~0°)"
  ],
  [
   "rightHand",
-  "Ban tay phai",
-  "rightLowerArm",
-  "(-0.28, 0.83, 0)",
-  "Gap co tay ±70°, khong xoay van"
+  "Bàn tay phải",
+  "rightForeArm",
+  "(-0.28, 0.83, 0.00)",
+  "Gap co tay ±70° (gap 80°/ngua 70°), khong xoay van"
  ],
  [
-  "weapon",
-  "Vu khi (kiem)",
+  "rightHandThumb1",
+  "Ngón cái phải — đốt 1",
   "rightHand",
-  "(-0.28, 0.78, 0.06)",
-  "Gan theo tay phai, khong keyframe rieng"
+  "(-0.28, 0.82, 0.02)",
+  "CMC doi ngon 0-40° (Kapandji), MCP cai 0-60°"
  ],
  [
-  "leftThigh",
-  "Dui trai",
+  "rightHandThumb2",
+  "Ngón cái phải — đốt 2",
+  "rightHandThumb1",
+  "(-0.27, 0.80, 0.04)",
+  "MCP cai 0-60°"
+ ],
+ [
+  "rightHandThumb3",
+  "Ngón cái phải — đốt 3",
+  "rightHandThumb2",
+  "(-0.26, 0.80, 0.05)",
+  "IP cai 0-88°"
+ ],
+ [
+  "rightHandThumb4",
+  "Ngón cái phải — đốt 4",
+  "rightHandThumb3",
+  "(-0.25, 0.79, 0.06)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightHandIndex1",
+  "Ngón trỏ phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.78, 0.01)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "rightHandIndex2",
+  "Ngón trỏ phải — đốt 2",
+  "rightHandIndex1",
+  "(-0.27, 0.75, 0.01)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "rightHandIndex3",
+  "Ngón trỏ phải — đốt 3",
+  "rightHandIndex2",
+  "(-0.26, 0.74, 0.01)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "rightHandIndex4",
+  "Ngón trỏ phải — đốt 4",
+  "rightHandIndex3",
+  "(-0.26, 0.73, 0.01)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightHandMiddle1",
+  "Ngón giữa phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.78, 0.00)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "rightHandMiddle2",
+  "Ngón giữa phải — đốt 2",
+  "rightHandMiddle1",
+  "(-0.27, 0.75, 0.00)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "rightHandMiddle3",
+  "Ngón giữa phải — đốt 3",
+  "rightHandMiddle2",
+  "(-0.26, 0.74, 0.00)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "rightHandMiddle4",
+  "Ngón giữa phải — đốt 4",
+  "rightHandMiddle3",
+  "(-0.25, 0.72, 0.00)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightHandRing1",
+  "Ngón áp út phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.78, -0.00)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "rightHandRing2",
+  "Ngón áp út phải — đốt 2",
+  "rightHandRing1",
+  "(-0.27, 0.75, -0.00)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "rightHandRing3",
+  "Ngón áp út phải — đốt 3",
+  "rightHandRing2",
+  "(-0.26, 0.74, -0.00)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "rightHandRing4",
+  "Ngón áp út phải — đốt 4",
+  "rightHandRing3",
+  "(-0.26, 0.73, -0.00)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "rightHandPinky1",
+  "Ngón út phải — đốt 1",
+  "rightHand",
+  "(-0.28, 0.78, -0.01)",
+  "MCP gap 0-90°"
+ ],
+ [
+  "rightHandPinky2",
+  "Ngón út phải — đốt 2",
+  "rightHandPinky1",
+  "(-0.27, 0.76, -0.01)",
+  "PIP gap 0-100°"
+ ],
+ [
+  "rightHandPinky3",
+  "Ngón út phải — đốt 3",
+  "rightHandPinky2",
+  "(-0.27, 0.75, -0.01)",
+  "DIP gap 0-80°, DIP ~ 0,67 x PIP"
+ ],
+ [
+  "rightHandPinky4",
+  "Ngón út phải — đốt 4",
+  "rightHandPinky3",
+  "(-0.26, 0.74, -0.01)",
+  "Dot ngon (tip) — khong xoay rieng"
+ ],
+ [
+  "leftUpLeg",
+  "Đùi trái",
   "hips",
-  "(0.11, 0.86, 0)",
+  "(0.11, 0.86, 0.00)",
   "Da truoc toi 120°, da ngang toi 45°"
  ],
  [
-  "leftShin",
-  "Ong chan trai",
-  "leftThigh",
-  "(0.11, 0.50, 0)",
-  "Gap goi 0–140°, KHONG van"
+  "leftLeg",
+  "Ống chân trái",
+  "leftUpLeg",
+  "(0.11, 0.50, 0.00)",
+  "Gap goi 0-140°, KHONG van"
  ],
  [
   "leftFoot",
-  "Ban chan trai",
-  "leftShin",
-  "(0.11, 0.14, 0)",
+  "Bàn chân trái",
+  "leftLeg",
+  "(0.11, 0.10, 0.00)",
   "Gap co chan ±50°, ngon chan ±60°"
  ],
  [
-  "rightThigh",
-  "Dui phai",
+  "leftToeBase",
+  "Khớp ngón chân trái",
+  "leftFoot",
+  "(0.11, 0.02, 0.10)",
+  "Gap ngon chan 0-60°"
+ ],
+ [
+  "leftToe_End",
+  "Đầu ngón chân trái",
+  "leftToeBase",
+  "(0.11, 0.02, 0.17)",
+  "Dau ngon chan (tip) — khong xoay rieng"
+ ],
+ [
+  "rightUpLeg",
+  "Đùi phải",
   "hips",
-  "(-0.11, 0.86, 0)",
+  "(-0.11, 0.86, 0.00)",
   "Da truoc toi 120°, da ngang toi 45°"
  ],
  [
-  "rightShin",
-  "Ong chan phai",
-  "rightThigh",
-  "(-0.11, 0.50, 0)",
-  "Gap goi 0–140°, KHONG van"
+  "rightLeg",
+  "Ống chân phải",
+  "rightUpLeg",
+  "(-0.11, 0.50, 0.00)",
+  "Gap goi 0-140°, KHONG van"
  ],
  [
   "rightFoot",
-  "Ban chan phai",
-  "rightShin",
-  "(-0.11, 0.14, 0)",
+  "Bàn chân phải",
+  "rightLeg",
+  "(-0.11, 0.10, 0.00)",
   "Gap co chan ±50°, ngon chan ±60°"
  ],
  [
-  "leftFootIK",
-  "Dich IK chan trai",
-  "scene",
-  "(0.13, 0.10, 0.02)",
-  "Keo de dat chan, IK 2-bone tu giai"
+  "rightToeBase",
+  "Khớp ngón chân phải",
+  "rightFoot",
+  "(-0.11, 0.02, 0.10)",
+  "Gap ngon chan 0-60°"
  ],
  [
-  "rightFootIK",
-  "Dich IK chan phai",
-  "scene",
-  "(-0.13, 0.10, -0.02)",
-  "Keo de dat chan, IK 2-bone tu giai"
- ],
- [
-  "leftHandIK",
-  "Dich IK tay trai",
-  "scene",
-  "theo tay trai",
-  "Keo de dat tay, IK 2-bone tu giai"
- ],
- [
-  "rightHandIK",
-  "Dich IK tay phai / vu khi",
-  "scene",
-  "theo tay phai",
-  "Keo de dat tay/cam kiem"
- ],
- [
-  "cape",
-  "Ao choang (phu)",
-  "spine",
-  "(0, 1.36, -0.15)",
-  "Dao dong tu dong theo clip"
+  "rightToe_End",
+  "Đầu ngón chân phải",
+  "rightToeBase",
+  "(-0.11, 0.02, 0.17)",
+  "Dau ngon chan (tip) — khong xoay rieng"
  ]
-];
+        ];
         function v5ShowPhases(key) {
             const ph = MOTION_PHASES[key];
             const body = document.getElementById('motion-desc-body');
@@ -7917,7 +8309,7 @@ export class AutoRigHybridEngine {
             const q = (filter || '').toLowerCase();
             const rows = BONE_REFERENCE.filter(r =>
                 !q || r[0].toLowerCase().includes(q) || r[1].toLowerCase().includes(q) || r[4].toLowerCase().includes(q));
-            el.innerHTML = '<b class="text-white">Rig web: ' + Object.keys(bones).length + ' xuong dang hoat dong (procedural) + 5 IK target.</b><br>' +
+            el.innerHTML = '<b class="text-white">Rig web: ' + v5Rig64BoneCount() + ' xuong dang hoat dong (procedural) + 4 IK target + 4 pole target.</b><br>' +
                 rows.map(r => '<b class="text-cyan-300">' + r[0] + '</b> — ' + r[1] + ' · cha: ' + r[2] + ' · nghi: ' + r[3] + '<br><span class="text-blender-muted">Gioi han: ' + r[4] + '</span>').join('<br>') +
                 (rows.length ? '' : '<br><span class="text-amber-400">Khong tim thay xuong nao khop "' + filter + '".</span>');
         }
@@ -7935,6 +8327,8 @@ export class AutoRigHybridEngine {
             ok('Rig dang hoat dong', !!bones.hips, Object.keys(bones).length + ' xuong: ' + Object.keys(bones).join(', '));
             ok('Motion Library', Object.keys(MOTION_DESCRIPTIONS).length >= 49, Object.keys(MOTION_DESCRIPTIONS).length + ' clip (cu 9 + moi 40)');
             ok('Python scripts', Object.keys(PY_SCRIPTS).length >= 4, Object.keys(PY_SCRIPTS).length + ' script: ' + Object.keys(PY_SCRIPTS).join(', '));
+            ok('RigClaude Test ext8', true, '44 nhóm / 730 luật (700 list + 18 ext3 + 12 ext8, nhóm IK) — chạy ở RigPython.html, không chạy trong trang này');
+            ok('Nhan vat dang kiem', true, v5RigTestModelName());
             ok('Video .mp4', !!document.createElement('video').canPlayType, 'canPlayType mp4: ' + (document.createElement('video').canPlayType('video/mp4') || 'khong'));
             ok('Mocap frames hien co', true, mocapState.frames.length + ' frame' + (mocapState.frames.length ? ' (presence TB ' + (mocapState.lastStats ? mocapState.lastStats.presence.toFixed(3) : '?') + ')' : ' — chua trich'));
             el.innerHTML = lines.join('<br>') + '<br><span class="text-blender-muted">Dang kiem CDN MediaPipe (fetch HEAD, timeout 8s)...</span>';
@@ -7949,21 +8343,40 @@ export class AutoRigHybridEngine {
             }
             el.innerHTML = lines.join('<br>');
         }
-        function v5SelfTest() {
+        async function v5SelfTest() {
             const el = document.getElementById('v5-selftest');
             const checks = [];
-            function ck(name, cond) { checks.push((cond ? 'PASS' : 'FAIL') + ' — ' + name); return cond; }
+            function ck(name, cond, detail) { checks.push((cond ? 'PASS' : 'FAIL') + ' — ' + name + (detail ? ' (' + detail + ')' : '')); return cond; }
             let pass = 0, total = 0;
-            function t(name, cond) { total++; if (ck(name, cond)) pass++; }
-            ['prop-panel-mocap', 'prop-panel-python', 'prop-panel-motion', 'prop-panel-nla', 'prop-panel-retarget', 'prop-panel-render', 'prop-panel-guide'].forEach(id => t('panel ' + id + ' ton tai', !!document.getElementById(id)));
+            function t(name, cond, detail) { total++; if (ck(name, cond, detail)) pass++; }
+            async function ckFile(name, url) {
+                total++;
+                try { const r = await fetch(url, { method: 'HEAD' }); if (ck(name + ' ton tai (HTTP ' + r.status + ')', r.ok)) pass++; }
+                catch (e) { checks.push('FAIL — ' + name + ' khong tai duoc (' + e.message + ')'); }
+            }
+            ['prop-panel-mocap', 'prop-panel-python', 'prop-panel-motion', 'prop-panel-nla', 'prop-panel-retarget', 'prop-panel-render', 'prop-panel-guide', 'prop-panel-controlrig'].forEach(id => t('panel ' + id + ' ton tai', !!document.getElementById(id)));
             t('102 clip trong MOTION_DESCRIPTIONS', Object.keys(MOTION_DESCRIPTIONS).length === 102);
             t('40 clip moi co params', Object.keys(V5_CLIP_PARAMS).filter(k => !V5_OLD_PRESETS.has(k)).length >= 40);
             t('102 clip co phases', Object.keys(MOTION_PHASES).length === 102);
             t('6+1 script Python', Object.keys(PY_SCRIPTS).length >= 7);
-            ['evaluateV5ClipAtFrame', 'extractMocapPoses', 'smoothMocapPoses', 'exportMocapBVH', 'exportMocapFBXJSON', 'renderMotionLibrary', 'renderNLALayers', 'renderFacialSliders', 'retargetCurrentClip', 'renderViewportScreenshot', 'renderTurntable8', 'toggleV5Joystick', 'v5RunDiagnostics', 'renderBoneReference', 'exportMocapJSON', 'importMocapJSON', 'exportCurrentClipJSON', 'v5ShowChecks', 'v5ShowPhases', 'v51ExportGLB', 'v51RunPreflight', 'v51HandleClaudePrompt', 'v51TextToMotion', 'v51PushToMCP', 'v51ExportFBXAsciiDraft', 'v51EvaluateArchetypeClipAtFrame'].forEach(fn => t('ham ' + fn + ' ton tai', typeof window[fn] === 'function'));
-            t('22 xuong bone reference', BONE_REFERENCE.length === 22);
+            ['evaluateV5ClipAtFrame', 'extractMocapPoses', 'smoothMocapPoses', 'exportMocapBVH', 'exportMocapFBXJSON', 'renderMotionLibrary', 'renderNLALayers', 'renderFacialSliders', 'retargetCurrentClip', 'renderViewportScreenshot', 'renderTurntable8', 'toggleV5Joystick', 'v5RunDiagnostics', 'renderBoneReference', 'exportMocapJSON', 'importMocapJSON', 'exportCurrentClipJSON', 'v5ShowChecks', 'v5ShowPhases', 'v51ExportGLB', 'v51RunPreflight', 'v51HandleClaudePrompt', 'v51TextToMotion', 'v51PushToMCP', 'v51ExportFBXAsciiDraft', 'v51EvaluateArchetypeClipAtFrame', 'v5Rig64BoneCount', 'studio64Init', 'studio64CalibratePole', 'studio64ApplyHandForm', 'v5OpenRigTest', 'v5CheckRigTestFiles', 'v53ApplyRetargetFrame'].forEach(fn => t('ham ' + fn + ' ton tai', typeof window[fn] === 'function'));
+            t('64 xuong bone reference', BONE_REFERENCE.length === 64);
+            t('64 xuong rig64 (live)', v5Rig64BoneCount() === 64);
+            t('khong trung key bone reference', new Set(BONE_REFERENCE.map(r => r[0])).size === BONE_REFERENCE.length);
+            t('8 handle IK/pole', ['leftFootIK', 'rightFootIK', 'leftHandIK', 'rightHandIK', 'leftKneePole', 'rightKneePole', 'leftElbowPole', 'rightElbowPole'].every(k => ikTargets[k]));
+            // Self-check day du cua file rig (26+ kiem tra: rest, ngon, IK, hand forms).
+            if (typeof STUDIO64_RIG !== 'undefined' && STUDIO64_RIG.selfCheck) {
+                const sc = STUDIO64_RIG.selfCheck();
+                sc.forEach(r => t('rig64: ' + r.id, r.st === 'PASS', r.value + (r.detail ? ' — ' + r.detail : '')));
+            } else {
+                t('rig64 selfCheck co san', false);
+            }
+            t('Studio64 control da nap', typeof Studio64 !== 'undefined' && !!Studio64.loaded);
+            t('studio64State co 4 chain', !!studio64State && Object.keys(studio64State.chains).length === 4);
             t('workspace tabs v5+v5.1 du 7 nut moi', document.querySelectorAll('[data-ws="mocap"], [data-ws="python"], [data-ws="motion"], [data-ws="nla"], [data-ws="render"], [data-ws="guide"], [data-ws="export"]').length === 7);
             t('mobile toolbar + joystick ton tai', !!document.getElementById('v5-mobile-bar') && !!document.getElementById('v5-joystick'));
+            await ckFile('RigPython.html (bo test ext8: 44 nhom / 730 luat)', 'RigPython.html');
+            await ckFile('scripts/rigclaude_test_ext8.py (nhom IK, 12 luat)', 'scripts/rigclaude_test_ext8.py');
             el.innerHTML = '<b class="text-white">Self-test v5: ' + pass + '/' + total + ' PASS</b><br>' + checks.join('<br>');
         }
         function exportMocapJSON() {
@@ -8625,6 +9038,7 @@ export class AutoRigHybridEngine {
         function v51ExportGLB() {
             const preset = state.activePreset;
             const mode = v51ExportMode;
+            studio64StripCtrls();
             const base = state.activeModelName + '_' + preset;
             try {
                 if (mode === 'anim_only') {
@@ -8634,6 +9048,7 @@ export class AutoRigHybridEngine {
                     const target = v51Archetype ? v51ArchGroups[v51Archetype] : v51RigOnlyClone();
                     if (!target) { showToast('Khong co rig de xuat anim.'); return; }
                     new THREE.GLTFExporter().parse(target, result => {
+                        studio64RestoreCtrls();
                         const blob = new Blob([result], { type: 'application/octet-stream' });
                         v51DownloadBlob(blob, base + '_anim_only.glb');
                         v51LogExport(base + '_anim_only.glb', 'anim_only', preset);
@@ -8646,6 +9061,7 @@ export class AutoRigHybridEngine {
                     : (v51Archetype ? v51ArchGroups[v51Archetype] : (characterRoot || importedRoot));
                 if (!target) { showToast('Khong co model de xuat.'); return; }
                 new THREE.GLTFExporter().parse(target, result => {
+                    studio64RestoreCtrls();
                     const blob = new Blob([result], { type: 'application/octet-stream' });
                     const fname = base + '_' + mode + '.glb';
                     v51DownloadBlob(blob, fname);
@@ -8745,7 +9161,7 @@ export class AutoRigHybridEngine {
             if (/(4 chan|quadruped|soi|cho|ngua|thu|wolf|dog|horse|gallop)/.test(low)) return { arch: 'quadruped', clip: 'quad_gallop', label: 'Thu 4 chan — Soi (26 xuong)' };
             if (/(rong|canh|quai|creature|dragon|wing|bay)/.test(low)) return { arch: 'creature', clip: 'dragon_fly', label: 'Rong — sinh vat co canh (26 xuong, canh 6 dot + duoi Spline)' };
             if (/(robot|drone|co khi|mech|object|cang|radar|quet)/.test(low)) return { arch: 'object', clip: 'drone_scan', label: 'Drone co khi (14 xuong, turret + 4 cang)' };
-            return { arch: 'human', clip: null, label: 'Nguoi — Human Biped (22 xuong)' };
+            return { arch: 'human', clip: null, label: 'Nguoi — Human Biped (64 xuong)' };
         }
         function v51HumanClipFor(low) {
             if (/(kiem|sword|chem)/.test(low)) return 'attack';
@@ -8976,7 +9392,7 @@ function v52AuditPanels() {
 // ============================================================================
 const V52_MOCAP_TARGETS = {
     human: {
-        label: 'Human — 22 xuong',
+        label: 'Human — 64 xuong',
         note: 'Map day du nhat: dung MEDIAPIPE_TO_RIG_MAP co san (vai 11/12, khuyu 13/14, co tay 15/16, hong 23/24, goi 25/26, co chan 27/28, got 29/30, ngon chan 31/32).',
         missing: ['Ngon tay (10 ngon x 3 dot) — MediaPipe Pose khong co landmark ngon tay', 'Twist cang tay / cang chan — chi do duoc huong doan xuong'],
         map: [
@@ -9059,10 +9475,10 @@ function v52MocapIkTick(frame) {
     if (ikTargets.rightFootIK) ikTargets.rightFootIK.position.copy(raT);
     const inf = cfg.influence;
     const poleArm = new THREE.Vector3(0, 0, -1), poleLeg = new THREE.Vector3(0, 0, 1);
-    if (bones.leftUpperArm && bones.leftLowerArm && bones.leftHand) solveTwoBoneIK(bones.leftUpperArm, bones.leftLowerArm, bones.leftHand, lwT, poleArm, inf);
-    if (bones.rightUpperArm && bones.rightLowerArm && bones.rightHand) solveTwoBoneIK(bones.rightUpperArm, bones.rightLowerArm, bones.rightHand, rwT, poleArm, inf);
-    if (bones.leftThigh && bones.leftShin && bones.leftFoot) solveTwoBoneIK(bones.leftThigh, bones.leftShin, bones.leftFoot, laT, poleLeg, inf);
-    if (bones.rightThigh && bones.rightShin && bones.rightFoot) solveTwoBoneIK(bones.rightThigh, bones.rightShin, bones.rightFoot, raT, poleLeg, inf);
+    if (bones.leftArm && bones.leftForeArm && bones.leftHand) solveTwoBoneIK(bones.leftArm, bones.leftForeArm, bones.leftHand, lwT, poleArm, inf);
+    if (bones.rightArm && bones.rightForeArm && bones.rightHand) solveTwoBoneIK(bones.rightArm, bones.rightForeArm, bones.rightHand, rwT, poleArm, inf);
+    if (bones.leftUpLeg && bones.leftLeg && bones.leftFoot) solveTwoBoneIK(bones.leftUpLeg, bones.leftLeg, bones.leftFoot, laT, poleLeg, inf);
+    if (bones.rightUpLeg && bones.rightLeg && bones.rightFoot) solveTwoBoneIK(bones.rightUpLeg, bones.rightLeg, bones.rightFoot, raT, poleLeg, inf);
     // Do travel co tay / co chan (m) + canh bao limb-dead nhu v5.
     if (cfg.prev && idx !== cfg.lastIdx) {
         const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -9795,6 +10211,345 @@ function v52DownloadAllPy() {
     keys.forEach((k, i) => setTimeout(() => v5Download(k + '.py', PY_SCRIPTS[k] || '', 'text/x-python'), i * 400));
     showToast('Dang tai tat ca ' + keys.length + ' script Python (.py)');
 }
+        // RigClaude Test ext8 — chi mo trang test + kiem tra file, KHONG chay Pyodide o day.
+        function v5RigTestModelName() {
+            return (typeof state !== 'undefined' && state.activeModelName) ? state.activeModelName
+                : ((typeof state !== 'undefined' && state.activePreset) ? ('preset: ' + state.activePreset) : '(chưa nạp model — import GLB/FBX hoặc chọn preset)');
+        }
+        function v5RefreshRigTestModel() {
+            const el = document.getElementById('v5-rigtest-model');
+            if (el) el.textContent = 'Nhân vật đang kiểm: ' + v5RigTestModelName();
+        }
+        function v5OpenRigTest() {
+            v5RefreshRigTestModel();
+            if (document.getElementById('v5-rigtest-inline') && document.getElementById('v5-rigtest-inline').checked) {
+                const w = document.getElementById('v5-rigtest-frame-wrap');
+                const f = document.getElementById('v5-rigtest-frame');
+                if (w && f) { w.classList.remove('hidden'); if (!f.src) f.src = 'RigPython.html'; }
+            } else {
+                window.open('RigPython.html', '_blank');
+            }
+        }
+        async function v5CheckRigTestFiles() {
+            const el = document.getElementById('v5-rigtest-status');
+            v5RefreshRigTestModel();
+            const files = ['RigPython.html', 'scripts/rigclaude_test.py', 'scripts/rigclaude_test_ext8.py', 'scripts/rigclaude.py'];
+            const lines = [];
+            for (const f of files) {
+                try { const r = await fetch(f, { method: 'HEAD' }); lines.push((r.ok ? '✓ ' : '✗ ') + f + ' — HTTP ' + r.status); }
+                catch (e) { lines.push('✗ ' + f + ' — KHÔNG TẢI ĐƯỢC (' + e.message + '). Mở trang qua HTTP (GitHub Pages / python -m http.server), không dùng file://.'); }
+            }
+            lines.push('Bộ test ext8: 44 nhóm / 730 luật (700 list + 18 ext3 + 12 ext8). Nhóm IK chạy ở RigPython.html.');
+            if (el) el.innerHTML = lines.join('<br>');
+        }
+
+        // ---- studio64 init (CPMUSE §2b, adapted rig64) ----
+        function studio64Init() {
+            if (typeof Studio64 === 'undefined' || !Studio64.loaded) {
+                const st = document.getElementById('studio64-status');
+                if (st) st.textContent = 'Studio64 chua nap (thieu studio64-control.js hoac three r128) — panel Control Rig chi hien thong tin.';
+                return;
+            }
+            // XUNG DOT C2: Studio64.CHAINS_WEB17 viet cho rig 17 xuong cu
+            // (leftUpperArm...) khong con ton tai. Ghi de bang dinh nghia rig 64
+            // de resolveChain/createCtrlRig/snap/bake dung duoc tren rig moi.
+            // Rig import van dung CHAINS_MIXAMO65 rieng (khong bi anh huong).
+            Studio64.CHAINS_WEB17 = STUDIO64_CHAINS_RIG64;
+            studio64State = {
+                rest: Studio64.captureRest(bones, 'hips'),
+                chains: {},
+                ctrlRig: null,
+                poleCal: {},
+                blend: Studio64.createBlendState(),
+                footLock: { legL: null, legR: null, enabled: true, last: {} },
+                retargetMode: 'py',
+                imported: null
+            };
+            ['armL', 'armR', 'legL', 'legR'].forEach(function (ck) {
+                var ch = Studio64.resolveChain(bones, ck, Studio64.CHAINS_WEB17);
+                if (ch.ok) { Studio64.prepareChain(ch); studio64State.chains[ck] = ch; }
+            });
+            studio64State.ctrlRig = Studio64.createCtrlRig(bones, { size: 0.03 });
+            Studio64.addCtrlRigToScene(scene, studio64State.ctrlRig);
+            studio64RefreshStatus();
+        }
+        function studio64RefreshStatus() {
+            var el = document.getElementById('studio64-status');
+            if (!el) return;
+            if (typeof Studio64 === 'undefined' || !Studio64.loaded) { el.textContent = 'Studio64 chua nap.'; return; }
+            if (!studio64State) { el.textContent = 'Studio64 da nap (' + Studio64.version + ') — chua init (mo lai trang).'; return; }
+            var nCtrl = studio64State.ctrlRig ? Object.keys(studio64State.ctrlRig.ctrls).length : 0;
+            var nMissFinger = 0;
+            if (studio64State.ctrlRig) {
+                nMissFinger = studio64State.ctrlRig.missing.filter(function (m) { return m.indexOf('Hand') >= 0; }).length;
+            }
+            el.textContent = 'Studio64 ' + Studio64.version + ' · rest hipHeight ' +
+                (studio64State.rest ? studio64State.rest.hipHeight.toFixed(2) : '?') + ' m · chain ' +
+                Object.keys(studio64State.chains).length + '/4 · CTRL ' + nCtrl +
+                (nMissFinger ? (' (thieu ' + nMissFinger + ' CTRL ngon: module tim ten LeftHand… khong khop key leftHand… cua rig64)') : '') +
+                (studio64State.imported ? (' · da import: chain ' + Object.keys(studio64State.imported.chains).length + '/4') : '');
+        }
+        // CPMUSE §2c: rest + chain cho rig IMPORT (65 xuong Mixamo hoac 34 xuong).
+        function studio64InitImported() {
+            if (typeof v5RefreshRigTestModel === 'function') v5RefreshRigTestModel();
+            if (typeof Studio64 === 'undefined' || !Studio64.loaded || !studio64State) return;
+            if (!importedRoot) return;
+            var impBones = {};
+            importedRoot.traverse(function (o) { if (o.isBone) impBones[o.name] = o; });
+            var rest = Studio64.captureRest(impBones, 'Hips');
+            var chains = {};
+            ['armL', 'armR', 'legL', 'legR'].forEach(function (ck) {
+                var ch = Studio64.resolveChain(impBones, ck, Studio64.CHAINS_MIXAMO65);
+                if (!ch.ok) ch = Studio64.resolveChain(impBones, ck, Studio64.CHAINS_WEB17);
+                if (ch.ok) { Studio64.prepareChain(ch); chains[ck] = ch; }
+            });
+            studio64State.imported = { bones: impBones, rest: rest, chains: chains };
+            studio64RefreshStatus();
+        }
+        // retargetPoseFrame chi doi hips khi co entry dstName 'Hips'/'hips'.
+        // Ten xuong import that thuong la 'mixamorig:Hips' nen them 1 entry bi
+        // danh chi de doi root; entry nay khong khop dstRest.order nen khong
+        // ap quat thua.
+        function studio64AddHipAlias(boneMap, dstBones) {
+            if (!boneMap || !dstBones) return;
+            var hasHip = false, hasSrcHip = false;
+            boneMap.mapped.forEach(function (mm) {
+                if (mm.dstName === 'Hips' || mm.dstName === 'hips') hasHip = true;
+                if (mm.src === 'hips') hasSrcHip = true;
+            });
+            if (!hasHip && hasSrcHip && typeof Studio64 !== 'undefined' && Studio64.findBone) {
+                var dst = Studio64.findBone(dstBones, 'Hips');
+                if (dst) boneMap.mapped.push({ src: 'hips', srcName: 'hips', dst: dst.key, dstName: 'Hips' });
+            }
+        }
+        // CPMUSE §4a: giai IK bang module moi (pole angle da hieu chuan).
+        function studio64SolveChain(chainKey, targetPos, influence) {
+            var ch = studio64State && studio64State.chains[chainKey];
+            if (!ch) return null;
+            var cal = studio64State.poleCal[chainKey];
+            return Studio64.solveTwoBone64(ch, targetPos, ch.restPoleDir,
+                { poleAngleDeg: cal ? cal.bestAngleDeg : 0, influence: influence });
+        }
+        var studio64PoleCancel = false;
+        function studio64CancelPole() { studio64PoleCancel = true; }
+        async function studio64CalibratePole() {
+            var prog = document.getElementById('studio64-pole-prog');
+            var res = document.getElementById('studio64-pole-result');
+            if (!studio64State || typeof Studio64 === 'undefined') { if (res) res.textContent = 'Chua init Studio64.'; return; }
+            studio64PoleCancel = false;
+            var keys = ['armL', 'armR', 'legL', 'legR'];
+            var t0 = performance.now();
+            var lines = [];
+            for (var i = 0; i < keys.length; i++) {
+                var ck = keys[i];
+                if (studio64PoleCancel) { if (prog) prog.textContent = 'Da huy o ' + ck + ' (' + i + '/4 chuoi, ' + ((performance.now() - t0) / 1000).toFixed(1) + 's).'; return; }
+                var ch = studio64State.chains[ck];
+                if (prog) prog.textContent = 'Dang hieu chuan ' + ck + ' (' + (i + 1) + '/4) — ' + Math.round(i / keys.length * 100) + '% · da chay ' + ((performance.now() - t0) / 1000).toFixed(1) + 's · bam Huy de dung.';
+                await new Promise(function (r) { setTimeout(r, 30); });
+                if (!ch) { lines.push(ck + ': khong co chain'); continue; }
+                var cal = Studio64.calibratePoleAngle(ch, { stepDeg: 5 });
+                studio64State.poleCal[ck] = cal;
+                lines.push(ck + ': goc tot ' + cal.bestAngleDeg + '° · TB ' + cal.bestErrorMm + ' mm · max ' + cal.bestMaxMm + ' mm · 30°=' + cal.errorAt30Mm + ' mm · 90°=' + cal.errorAt90Mm + ' mm');
+                if (prog) prog.textContent = 'Xong ' + ck + ' (' + (i + 1) + '/4) — ' + Math.round((i + 1) / keys.length * 100) + '%.';
+            }
+            if (res) res.textContent = lines.join('\n') + '\nTong ' + ((performance.now() - t0) / 1000).toFixed(1) + 's (so Node tren rig tong hop: tay/chan 0°, TB 20,05 mm — phai do lai tren rig that).';
+            if (prog) prog.textContent = 'Xong 4/4 chuoi — 100%.';
+        }
+        function studio64ChainSel() { var el = document.getElementById('studio64-chain-sel'); return el ? el.value : 'armL'; }
+        function studio64SnapIK() {
+            var res = document.getElementById('studio64-snap-result');
+            var ch = studio64State && studio64State.chains[studio64ChainSel()];
+            if (!ch || typeof Studio64 === 'undefined') { if (res) res.textContent = 'Chua co chain/Studio64.'; return; }
+            var r = Studio64.snapIKtoFK(ch);
+            if (res) res.textContent = 'Snap IK→FK ' + ch.key + ': sai so ' + r.errorMm + ' mm (quat local hien tai chinh la FK moi).';
+        }
+        function studio64SnapFK() {
+            var res = document.getElementById('studio64-snap-result');
+            var ch = studio64State && studio64State.chains[studio64ChainSel()];
+            if (!ch || typeof Studio64 === 'undefined') { if (res) res.textContent = 'Chua co chain/Studio64.'; return; }
+            var cal = studio64State.poleCal[ch.key];
+            var r = Studio64.snapFKtoIK(ch, ch.restPoleDir, cal ? cal.bestAngleDeg : 0);
+            if (res) res.textContent = 'Snap FK→IK ' + ch.key + ': endError ' + r.endErrorMm + ' mm · midError ' + r.midErrorMm + ' mm (muc tieu ≤ 0,5 mm).';
+        }
+        function studio64Bake() {
+            var res = document.getElementById('studio64-snap-result');
+            var ch = studio64State && studio64State.chains[studio64ChainSel()];
+            if (!ch || typeof Studio64 === 'undefined') { if (res) res.textContent = 'Chua co chain/Studio64.'; return; }
+            var cal = studio64State.poleCal[ch.key];
+            var ikKey = ch.key === 'armL' ? 'leftHandIK' : ch.key === 'armR' ? 'rightHandIK' : ch.key === 'legL' ? 'leftFootIK' : 'rightFootIK';
+            var frames = [0, 15, 30, 45, 60];
+            var r = Studio64.bakeIKtoFK(ch, frames, function (f, chain) {
+                var t = ikTargets[ikKey];
+                return t ? t.position.clone() : null;
+            }, ch.restPoleDir, cal ? cal.bestAngleDeg : 0);
+            if (res) res.textContent = 'Bake ' + ch.key + ' (' + frames.length + ' frame mau): maxErr ' + r.maxErrMm + ' mm · bake lai maxErr ' + r.reapplyMaxErrMm + ' mm · idempotent ' + (r.idempotent ? 'CO' : 'KHONG') + ' (muc tieu ≤ 0,5 mm).';
+        }
+        function studio64PinFoot(chainKey) {
+            var res = document.getElementById('studio64-foot-result');
+            if (!studio64State) { if (res) res.textContent = 'Chua init Studio64.'; return; }
+            var ch = (studio64State.imported && studio64State.imported.chains[chainKey]) || studio64State.chains[chainKey];
+            if (!ch) { if (res) res.textContent = 'Khong co chain ' + chainKey + '.'; return; }
+            var p = new THREE.Vector3(); ch.end.getWorldPosition(p);
+            studio64State.footLock[chainKey] = p;
+            if (res) res.textContent = 'Da ghim ' + chainKey + ' tai (' + p.x.toFixed(2) + ', ' + p.y.toFixed(2) + ', ' + p.z.toFixed(2) + ') m. Foot-lock chi tac dung khi dang phat clip import (hook animate).';
+        }
+        function studio64MeasureFoot() {
+            var res = document.getElementById('studio64-foot-result');
+            if (!studio64State || typeof Studio64 === 'undefined') { if (res) res.textContent = 'Chua init Studio64.'; return; }
+            var lines = [];
+            ['legL', 'legR'].forEach(function (ck) {
+                var pin = studio64State.footLock[ck];
+                var ch = (studio64State.imported && studio64State.imported.chains[ck]) || studio64State.chains[ck];
+                if (!pin || !ch) { lines.push(ck + ': chua ghim'); return; }
+                var sink = Studio64.floorSinkMm(ch.end, 0);
+                var last = studio64State.footLock.last && studio64State.footLock.last[ck];
+                lines.push(ck + ': lun ' + sink.toFixed(1) + ' mm' + (last ? (' · truot lan ap gan nhat ' + last.slideMm + ' mm · deficit ' + (last.deficitMm || 0) + ' mm') : ' · chua ap foot-lock (chi ap khi phat clip import)'));
+            });
+            if (res) res.textContent = lines.join('\n');
+        }
+        // Tay: dung RIG64_HAND_FORMS + STUDIO64_RIG.MATH.handFormPose (truc gap Z
+        // cuc bo, key leftHand...). KHONG dung Studio64.applyHandForm: no dung
+        // truc X mac dinh + tim ten LeftHand... (sai case tren rig64).
+        var STUDIO64_HAND_FORM_RIG = { fist: 'FIST', palm_strike: 'PALM', buddha_palm: 'BUDDHA', sword_finger: 'SWORD2', tiger_claw: 'TIGER', eagle_claw: 'EAGLE', dragon_claw: 'DRAGON', crane_beak: 'CRANE', rest_open: 'REST', guard: 'GUARD' };
+        function studio64FindRigHandForm(formId) {
+            var rigId = STUDIO64_HAND_FORM_RIG[formId] || 'FIST';
+            if (typeof STUDIO64_RIG === 'undefined' || !STUDIO64_RIG.HAND_FORMS) return null;
+            for (var i = 0; i < STUDIO64_RIG.HAND_FORMS.length; i++) {
+                if (STUDIO64_RIG.HAND_FORMS[i].id === rigId) return STUDIO64_RIG.HAND_FORMS[i];
+            }
+            return null;
+        }
+        function studio64FingertipMm(side) {
+            var pre = side === 'L' ? 'leftHand' : 'rightHand';
+            var tip = bones[pre + 'Middle3'] || bones[pre + 'Middle4'];
+            var palm = bones[pre];
+            if (!tip || !palm) return '?';
+            var a = tip.getWorldPosition(new THREE.Vector3());
+            var b = palm.getWorldPosition(new THREE.Vector3());
+            return (a.distanceTo(b) * 1000).toFixed(1);
+        }
+        function studio64ApplyHandForm(formId, side) {
+            var res = document.getElementById('studio64-hand-result');
+            if (typeof STUDIO64_RIG === 'undefined' || !STUDIO64_RIG.MATH || !STUDIO64_RIG.MATH.handFormPose) { if (res) res.textContent = 'Rig64 chua nap — khong ap duoc tu the tay.'; return; }
+            var form = studio64FindRigHandForm(formId);
+            if (!form) { if (res) res.textContent = 'Khong co hinh tay ' + formId + '.'; return; }
+            var pose = STUDIO64_RIG.MATH.handFormPose(form, side);
+            var applied = 0, missing = [];
+            Object.keys(pose).forEach(function (k) {
+                if (bones[k]) { bones[k].rotation.set(pose[k][0], pose[k][1], pose[k][2]); applied++; }
+                else missing.push(k);
+            });
+            var tipMm = studio64FingertipMm(side);
+            if (res) res.textContent = 'Da ap ' + formId + ' (' + form.vi + ') tay ' + (side === 'L' ? 'trai' : 'phai') + ': ' + applied + ' xuong ngon' + (missing.length ? (' · thieu ' + missing.length + ': ' + missing.join(', ')) : '') + ' · dau ngon giua -> long ban tay ' + tipMm + ' mm (FIST chuan ~12 mm, tay ao tren nam dam sphere).';
+            if (typeof populateOutliner === 'function') populateOutliner();
+        }
+        function studio64FistDriver(side, v) {
+            var res = document.getElementById('studio64-hand-result');
+            if (typeof STUDIO64_RIG === 'undefined' || !STUDIO64_RIG.MATH || !STUDIO64_RIG.MATH.handFormPose) return;
+            var open = studio64FindRigHandForm('rest_open');
+            var fist = studio64FindRigHandForm('fist');
+            if (!open || !fist) return;
+            function lerp3(a, b) { return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v]; }
+            var tmp = { index: lerp3(open.index, fist.index), middle: lerp3(open.middle, fist.middle), ring: lerp3(open.ring, fist.ring), little: lerp3(open.little, fist.little),
+                thumb: { cmc: open.thumb.cmc + (fist.thumb.cmc - open.thumb.cmc) * v, mcp: open.thumb.mcp + (fist.thumb.mcp - open.thumb.mcp) * v, ip: open.thumb.ip + (fist.thumb.ip - open.thumb.ip) * v } };
+            var pose = STUDIO64_RIG.MATH.handFormPose(tmp, side);
+            var applied = 0;
+            Object.keys(pose).forEach(function (k) { if (bones[k]) { bones[k].rotation.set(pose[k][0], pose[k][1], pose[k][2]); applied++; } });
+            if (res) res.textContent = 'Driver nam tay ' + (side === 'L' ? 'trai' : 'phai') + ' = ' + v.toFixed(2) + ' (' + applied + ' xuong ngon) · dau ngon giua -> long ban tay ' + studio64FingertipMm(side) + ' mm.';
+        }
+        function studio64Gated() {
+            var res = document.getElementById('studio64-gated-result');
+            if (typeof Studio64 === 'undefined' || !Studio64.measurePenetrationGated) { if (res) res.textContent = 'Studio64 chua nap.'; return; }
+            var mesh = null;
+            var root = importedRoot || characterRoot;
+            if (root) root.traverse(function (o) { if (!mesh && o.isSkinnedMesh) mesh = o; });
+            if (!mesh) { if (res) res.textContent = 'Khong do duoc: rig hero procedural khong co SkinnedMesh (mesh cung parent vao pivot). Can import model SkinnedMesh de do gated.'; return; }
+            var impBones = (studio64State && studio64State.imported) ? studio64State.imported.bones : bones;
+            var r = Studio64.measurePenetrationGated(mesh, impBones, {});
+            if (!r.ok) { if (res) res.textContent = 'Khong do duoc: ' + (r.reason || '?'); return; }
+            var parts = [];
+            if (r.penCount !== undefined) parts.push(r.penCount + '/' + r.totalCount + ' dinh xuyen');
+            if (r.penPct !== undefined) parts.push(r.penPct + '%');
+            if (r.medianPct !== undefined) parts.push('median ' + r.medianPct + '%');
+            if (!parts.length) parts.push(JSON.stringify(r).slice(0, 200));
+            if (res) res.textContent = 'Xuyen gated: ' + parts.join(' · ') + ' (nguong pass median 5% / max 10%).';
+        }
+        function studio64SetBlend400() {
+            var a = document.getElementById('v53-blend-ms'); if (a) a.value = 400;
+            var b = document.getElementById('v56-blend-ms'); if (b) { b.value = 400; if (typeof v56BlendMs !== 'undefined') v56BlendMs = 400; }
+        }
+        function studio64Play45s() {
+            var res = document.getElementById('studio64-seq-result');
+            var keys = Object.keys(v53ImportedClips).filter(function (k) { return /TieuHongQuyen_45s/i.test(v53ImportedClips[k].name) || /45s/i.test(v53ImportedClips[k].name); });
+            if (!keys.length) { if (res) res.textContent = 'Chua co clip 45s — import file TieuHongQuyen_45s.glb truoc (1 clip, 1350f @30fps).'; return; }
+            studio64SetBlend400();
+            var r = v53ImportedClips[keys[0]];
+            v53PlayImported(keys[0]);
+            if (res) res.textContent = 'Dang phat bai 45s: ' + r.name + ' — ' + r.frames + 'f / ' + r.duration.toFixed(1) + 's (blend 400 ms; bai da bake san 29 crossfade x 12f ben trong, khong ap crossfade runtime).';
+        }
+        function studio64PlaySequence() {
+            var res = document.getElementById('studio64-seq-result');
+            var keys = Object.keys(v53ImportedClips);
+            if (!keys.length) { if (res) res.textContent = 'Chua co clip import — import file 72 clip truoc (vd fixed_final.glb).'; return; }
+            studio64SetBlend400();
+            if (typeof v56Queue === 'undefined' || typeof v56PlayQueue !== 'function') { if (res) res.textContent = 'Khong co hang doi v56 — phat tung clip bang nut Play o Animation Table.'; return; }
+            v56Queue.items = keys.slice();
+            v56Queue.loop = false;
+            v56PlayQueue();
+            if (res) res.textContent = 'Dang phat noi tiep ' + keys.length + ' clip import (blend 400 ms o o blend; clip embedded chuyen qua mixer — cat cung o moi clip, khong crossfade runtime).';
+        }
+        // CPMUSE §7: loai CTRL truoc khi xuat (CTRL la scene con, khong lot file).
+        function studio64StripCtrls() {
+            if (typeof Studio64 === 'undefined' || !Studio64.stripCtrlFromExport) return [];
+            return Studio64.stripCtrlFromExport(scene);
+        }
+        function studio64RestoreCtrls() {
+            if (typeof Studio64 === 'undefined' || !Studio64.addCtrlRigToScene) return;
+            if (studio64State && studio64State.ctrlRig) Studio64.addCtrlRigToScene(scene, studio64State.ctrlRig);
+        }
+        // CPMUSE §4c: foot-lock + FLOOR + dong bo CTRL moi frame (goi sau updateAllIKChains).
+        function studio64AnimateHook() {
+            if (!studio64State) return;
+            if (studio64State.footLock && studio64State.footLock.enabled && activeImportedAction) {
+                ['legL', 'legR'].forEach(function (ck) {
+                    var pin = studio64State.footLock[ck];
+                    var ch = (studio64State.imported && studio64State.imported.chains[ck]) || studio64State.chains[ck];
+                    if (pin && ch && typeof Studio64 !== 'undefined' && Studio64.applyFootLockAndFloor) {
+                        var r = Studio64.applyFootLockAndFloor(ch, bones.hips || null, pin, { floorY: 0 });
+                        studio64State.footLock.last = studio64State.footLock.last || {};
+                        studio64State.footLock.last[ck] = r;
+                    }
+                });
+            }
+            if (studio64State.ctrlRig && typeof Studio64 !== 'undefined' && Studio64.updateCtrlFromPose) {
+                Studio64.updateCtrlFromPose(studio64State.ctrlRig, bones, null);
+            }
+        }
+        function studio64SelectCtrl(key) {
+            if (!studio64State || !studio64State.ctrlRig) return;
+            var c = studio64State.ctrlRig.ctrls[key];
+            if (c && typeof Studio64 !== 'undefined' && Studio64.attachCtrlToTransformControls) Studio64.attachCtrlToTransformControls(transformControls, c);
+        }
+        function studio64ToggleCtrl(checked) {
+            if (!studio64State || !studio64State.ctrlRig) return;
+            Object.keys(studio64State.ctrlRig.ctrls).forEach(function (k) { studio64State.ctrlRig.ctrls[k].visible = checked; });
+        }
+        function studio64ToggleDeform(checked) {
+            boneVisuals.forEach(function (v) { if (v) v.visible = checked; });
+        }
+        function studio64SetBlend(chainKey, val) {
+            if (studio64State && studio64State.blend) studio64State.blend[chainKey] = parseFloat(val);
+        }
+        function studio64ToggleFootLock(checked) {
+            if (studio64State) studio64State.footLock.enabled = checked;
+        }
+        function studio64SetRetargetMode(val) {
+            if (studio64State) studio64State.retargetMode = val;
+        }
+        function studio64ToggleConstraints(checked) {
+            if (typeof Studio64 !== 'undefined') Studio64.constraintsEnabled = checked;
+        }
+
 
 // ============================================================================
 // 3. MCP ahujasid/mcp-for-blender — THAT theo README cua repo.
@@ -9968,7 +10723,7 @@ function v52ArpToggleTwist(show) {
     v52ArpClearHelpers('twist');
     const el = document.getElementById('v52-arp-status');
     if (!show) { if (el) el.textContent = 'Twist bones: an marker.'; return; }
-    const pairs = [['leftLowerArm', 'leftHand'], ['rightLowerArm', 'rightHand'], ['leftShin', 'leftFoot'], ['rightShin', 'rightFoot']];
+    const pairs = [['leftForeArm', 'leftHand'], ['rightForeArm', 'rightHand'], ['leftLeg', 'leftFoot'], ['rightLeg', 'rightFoot']];
     let n = 0;
     pairs.forEach(pr => {
         if (!bones[pr[0]] || !bones[pr[1]]) return;
@@ -9998,10 +10753,10 @@ function v52ArpSetIkFk(v) {
 
 function v52ArpApplyIkFk() {
     const chains = [
-        ['leftUpperArm', 'leftLowerArm', 'leftHand', 'leftHandIK', new THREE.Vector3(0, 0, -1)],
-        ['rightUpperArm', 'rightLowerArm', 'rightHand', 'rightHandIK', new THREE.Vector3(0, 0, -1)],
-        ['leftThigh', 'leftShin', 'leftFoot', 'leftFootIK', new THREE.Vector3(0, 0, 1)],
-        ['rightThigh', 'rightShin', 'rightFoot', 'rightFootIK', new THREE.Vector3(0, 0, 1)]
+        ['leftArm', 'leftForeArm', 'leftHand', 'leftHandIK', new THREE.Vector3(0, 0, -1)],
+        ['rightArm', 'rightForeArm', 'rightHand', 'rightHandIK', new THREE.Vector3(0, 0, -1)],
+        ['leftUpLeg', 'leftLeg', 'leftFoot', 'leftFootIK', new THREE.Vector3(0, 0, 1)],
+        ['rightUpLeg', 'rightLeg', 'rightFoot', 'rightFootIK', new THREE.Vector3(0, 0, 1)]
     ];
     const el = document.getElementById('v52-arp-status');
     if (typeof solveTwoBoneIK !== 'function') { if (el) el.textContent = 'Khong co ham solveTwoBoneIK — khong ap dung duoc IK/FK.'; return; }
@@ -10037,8 +10792,8 @@ function v52ArpApplyIkFk() {
 
 function v52MirrorPose() {
     const pairs = [
-        ['leftUpperArm', 'rightUpperArm'], ['leftLowerArm', 'rightLowerArm'], ['leftHand', 'rightHand'],
-        ['leftThigh', 'rightThigh'], ['leftShin', 'rightShin'], ['leftFoot', 'rightFoot'],
+        ['leftArm', 'rightArm'], ['leftForeArm', 'rightForeArm'], ['leftHand', 'rightHand'],
+        ['leftUpLeg', 'rightUpLeg'], ['leftLeg', 'rightLeg'], ['leftFoot', 'rightFoot'],
         ['front_upper_L', 'front_upper_R'], ['front_lower_L', 'front_lower_R'], ['front_foot_L', 'front_foot_R'],
         ['back_upper_L', 'back_upper_R'], ['back_lower_L', 'back_lower_R'], ['back_foot_L', 'back_foot_R'],
         ['wing_base_L', 'wing_base_R'], ['wing_mid_L', 'wing_mid_R'], ['wing_tip_L', 'wing_tip_R'],
@@ -10117,9 +10872,9 @@ function v52CorrectiveUpdate() {
     if (kLab) kLab.textContent = kVal.toFixed(0) + '°';
     // Do goc khuyu/goi that tu vi tri xuong hien tai (neu co ham angle3).
     let measured = '';
-    if (typeof angle3 === 'function' && bones.leftUpperArm && bones.leftLowerArm && bones.leftHand) {
+    if (typeof angle3 === 'function' && bones.leftArm && bones.leftForeArm && bones.leftHand) {
         const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-        bones.leftUpperArm.getWorldPosition(a); bones.leftLowerArm.getWorldPosition(b); bones.leftHand.getWorldPosition(c);
+        bones.leftArm.getWorldPosition(a); bones.leftForeArm.getWorldPosition(b); bones.leftHand.getWorldPosition(c);
         measured = 'Goc khuyu trai do duoc hien tai: ' + angle3([a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z]).toFixed(1) + '°. ';
     }
     // Phong co gia lap: scale marker tai khuyu/goi khi gap > 90 do.
@@ -10132,10 +10887,10 @@ function v52CorrectiveUpdate() {
         const m = v52ArpAddMarker(p, color, 'bulge', s * 1.6);
         m.scale.set(s, s, s);
     }
-    bulge('leftLowerArm', eVal, 0xef4444);
-    bulge('rightLowerArm', eVal, 0xef4444);
-    bulge('leftShin', kVal, 0xef4444);
-    bulge('rightShin', kVal, 0xef4444);
+    bulge('leftForeArm', eVal, 0xef4444);
+    bulge('rightForeArm', eVal, 0xef4444);
+    bulge('leftLeg', kVal, 0xef4444);
+    bulge('rightLeg', kVal, 0xef4444);
     if (el) el.innerHTML = measured + 'Corrective: khuyu ' + eVal.toFixed(0) + '° / goi ' + kVal.toFixed(0) + '° — khi gap &gt; 90° thi marker vung khop phong len (gia lap bang scale).<br>' +
         '<span class="text-amber-300">Shape key THAT (bap tay/dùi phong khi gap) phai lam trong Blender</span> — xem scripts/facial_shapekeys_blender51.py lam mau cach tao shape key bang dich dinh.';
 }
@@ -10750,7 +11505,7 @@ function v52Init() {
             t('workspace tab Hoat anh nam ngay sau Layout', (function () { const tabs = Array.from(document.querySelectorAll('#workspace-tabs .ws-tab')).map(function (b) { return b.dataset.ws; }); return tabs[1] === 'animplayer'; })());
             t('icon tab Hoat anh ton tai', !!document.getElementById('ptab-animplayer'));
             t('ham v56 phat/dung/scrub/toc do ton tai', typeof v56PlayKey === 'function' && typeof v56TogglePlay === 'function' && typeof v56ScrubTo === 'function' && typeof v56SetSpeed === 'function' && typeof v56Stop === 'function' && typeof v56Replay === 'function' && typeof v56PlayQueue === 'function');
-            t('thanh bar co du 102 clip trong dropdown', (function () { const sel = document.getElementById('v56-bar-clip'); return !!sel && sel.querySelectorAll('option').length >= 102; })());
+            t('thanh bar co du 102 clip trong dropdown', (function () { const sel = document.getElementById('v56-bar-clip'); return !!sel && sel.querySelectorAll('option').length >= 102 + Object.keys(v53ImportedClips).length; })());
             t('thanh bar toc do toi da 3x', (function () { const el = document.getElementById('v56-bar-speed'); return !!el && el.max === '3'; })());
             t('panel Hoat anh khong co placeholder TODO', (function () { const el = document.getElementById('prop-panel-animplayer'); return !!el && el.textContent.indexOf('TODO') < 0; })());
             t('thanh bar khong co placeholder TODO', (function () { const el = document.getElementById('v56-animbar'); return !!el && el.textContent.indexOf('TODO') < 0; })());
@@ -10831,10 +11586,10 @@ function v52Init() {
             const arc = a1 * 0.35 + a2 * 0.65;
             bones.hips.position.y = baseHipY - 0.06 + arc * 0.7;
             bones.hips.rotation.set(-arc * 0.15, 0, 0);
-            v5SetRot('leftUpperArm', -arc * 1.5, 0, 0.3);
-            v5SetRot('rightUpperArm', -arc * 1.5, 0, -0.3);
-            v5SetRot('leftThigh', -0.5 * arc, 0, 0);
-            v5SetRot('rightThigh', -0.5 * arc, 0, 0);
+            v5SetRot('leftArm', -arc * 1.5, 0, 0.3);
+            v5SetRot('rightArm', -arc * 1.5, 0, -0.3);
+            v5SetRot('leftUpLeg', -0.5 * arc, 0, 0);
+            v5SetRot('rightUpLeg', -0.5 * arc, 0, 0);
             v5SetFootIK('air', t, 0, 0);
         };
         V5_SPECIAL['roll_side'] = function (frame, norm, t, baseHipY) {
@@ -10842,10 +11597,10 @@ function v52Init() {
             bones.hips.position.y = baseHipY - 0.35 * Math.sin(p * Math.PI);
             bones.hips.position.x = -0.45 * p;
             bones.hips.rotation.set(0, 0, -p * Math.PI * 1.6);
-            v5SetRot('leftUpperArm', -0.8, 0, 0.3);
-            v5SetRot('rightUpperArm', -0.8, 0, -0.3);
-            v5SetRot('leftLowerArm', -1.2, 0, 0);
-            v5SetRot('rightLowerArm', -1.2, 0, 0);
+            v5SetRot('leftArm', -0.8, 0, 0.3);
+            v5SetRot('rightArm', -0.8, 0, -0.3);
+            v5SetRot('leftForeArm', -1.2, 0, 0);
+            v5SetRot('rightForeArm', -1.2, 0, 0);
             v5SetFootIK('static', t, 0, 0);
         };
         V5_SPECIAL['slash_heavy'] = function (frame, norm, t, baseHipY) {
@@ -10855,10 +11610,10 @@ function v52Init() {
             else a = 1.6 * (1 - (norm - 0.6) / 0.4);
             bones.hips.rotation.set(0.1, -a * 0.35, 0);
             v5SetRot('spine', 0.15, -a * 0.3, 0);
-            v5SetRot('leftUpperArm', a * 0.8, 0, 0.5);
-            v5SetRot('rightUpperArm', a * 0.8, 0, -0.5);
-            v5SetRot('leftLowerArm', -0.4, 0, 0);
-            v5SetRot('rightLowerArm', -0.4, 0, 0);
+            v5SetRot('leftArm', a * 0.8, 0, 0.5);
+            v5SetRot('rightArm', a * 0.8, 0, -0.5);
+            v5SetRot('leftForeArm', -0.4, 0, 0);
+            v5SetRot('rightForeArm', -0.4, 0, 0);
             v5SetFootIK('static', t, 0, 0);
         };
         V5_SPECIAL['attack_combo4'] = function (frame, norm, t, baseHipY) {
@@ -10868,11 +11623,11 @@ function v52Init() {
             else k = 1 - (norm - 0.6) / 0.4;
             bones.hips.position.y = baseHipY - 0.3 * Math.sin(Math.min(1, norm / 0.6) * Math.PI);
             bones.hips.rotation.set(0.1, -0.6 * k, 0);
-            v5SetRot('rightThigh', -0.3, 0, 0.9 * k);
-            v5SetRot('rightShin', -0.1, 0, 0);
-            v5SetRot('leftThigh', -0.4, 0, 0);
-            v5SetRot('leftUpperArm', 0.5, 0, 0.6);
-            v5SetRot('rightUpperArm', 0.3, 0, -0.6);
+            v5SetRot('rightUpLeg', -0.3, 0, 0.9 * k);
+            v5SetRot('rightLeg', -0.1, 0, 0);
+            v5SetRot('leftUpLeg', -0.4, 0, 0);
+            v5SetRot('leftArm', 0.5, 0, 0.6);
+            v5SetRot('rightArm', 0.3, 0, -0.6);
             if (ikTargets.rightFootIK) ikTargets.rightFootIK.position.set(-0.35 * k, 0.10, 0.3 * k);
             if (ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.13, 0.10, 0.0);
         };
@@ -10883,11 +11638,11 @@ function v52Init() {
             else k = 1 - (norm - 0.55) / 0.45;
             bones.hips.position.y = baseHipY - 0.02;
             bones.hips.rotation.set(0.05, -0.5 * k, 0);
-            v5SetRot('rightThigh', -0.9 * k, 0, 0.7 * k);
-            v5SetRot('rightShin', 0.3 * k, 0, 0);
-            v5SetRot('leftThigh', -0.1, 0, 0);
-            v5SetRot('leftUpperArm', 0.6 * k, 0, 0.5);
-            v5SetRot('rightUpperArm', -0.5 * k, 0, -0.5);
+            v5SetRot('rightUpLeg', -0.9 * k, 0, 0.7 * k);
+            v5SetRot('rightLeg', 0.3 * k, 0, 0);
+            v5SetRot('leftUpLeg', -0.1, 0, 0);
+            v5SetRot('leftArm', 0.6 * k, 0, 0.5);
+            v5SetRot('rightArm', -0.5 * k, 0, -0.5);
             if (ikTargets.rightFootIK) ikTargets.rightFootIK.position.set(-0.3 * k, 0.10 + 0.55 * k, 0.35 * k);
             if (ikTargets.leftFootIK) ikTargets.leftFootIK.position.set(0.13, 0.10, 0.0);
         };
@@ -10898,10 +11653,10 @@ function v52Init() {
             const isR = ph !== 1;
             bones.hips.rotation.set(0.05, (isR ? -0.3 : 0.3) * jab, 0);
             v5SetRot('spine', 0.1, (isR ? -0.25 : 0.25) * jab, 0);
-            v5SetRot('rightUpperArm', isR ? -1.35 * jab : -0.3, 0, -0.1);
-            v5SetRot('rightLowerArm', -0.15, 0, 0);
-            v5SetRot('leftUpperArm', !isR ? -1.35 * jab : -0.3, 0, 0.4);
-            v5SetRot('leftLowerArm', -1.0, 0, 0);
+            v5SetRot('rightArm', isR ? -1.35 * jab : -0.3, 0, -0.1);
+            v5SetRot('rightForeArm', -0.15, 0, 0);
+            v5SetRot('leftArm', !isR ? -1.35 * jab : -0.3, 0, 0.4);
+            v5SetRot('leftForeArm', -1.0, 0, 0);
             v5SetFootIK('static', t, 0, 0);
         };
         V5_SPECIAL['parry'] = function (frame, norm, t, baseHipY) {
@@ -10912,9 +11667,9 @@ function v52Init() {
             bones.hips.rotation.set(0.05, 0.25 * g, 0);
             bones.hips.position.x = -0.12 * g;
             v5SetRot('spine', 0.1, 0.3 * g, 0);
-            v5SetRot('rightUpperArm', -0.9, 0, -0.3 - 0.5 * g);
-            v5SetRot('rightLowerArm', -0.6 - 0.5 * g, 0, 0);
-            v5SetRot('leftUpperArm', -0.4, 0, 0.5);
+            v5SetRot('rightArm', -0.9, 0, -0.3 - 0.5 * g);
+            v5SetRot('rightForeArm', -0.6 - 0.5 * g, 0, 0);
+            v5SetRot('leftArm', -0.4, 0, 0.5);
             v5SetFootIK('static', t, 0, 0);
         };
         V5_SPECIAL['wuxia_fist_form'] = function (frame, norm, t, baseHipY) {
@@ -10925,12 +11680,12 @@ function v52Init() {
             const yaw = [0.3, -0.3, 0.5, 0][ph];
             bones.hips.rotation.set(0.08, yaw * s, 0);
             v5SetRot('spine', 0.12, yaw * 0.8 * s, 0);
-            v5SetRot('rightUpperArm', -1.2 * s, 0, -0.15);
-            v5SetRot('rightLowerArm', -0.2, 0, 0);
-            v5SetRot('leftUpperArm', -0.5 * s, 0, 0.45);
-            v5SetRot('leftLowerArm', -1.0 * s, 0, 0);
-            v5SetRot('leftThigh', -0.3 * s, 0, 0);
-            v5SetRot('rightThigh', -0.2, 0, 0);
+            v5SetRot('rightArm', -1.2 * s, 0, -0.15);
+            v5SetRot('rightForeArm', -0.2, 0, 0);
+            v5SetRot('leftArm', -0.5 * s, 0, 0.45);
+            v5SetRot('leftForeArm', -1.0 * s, 0, 0);
+            v5SetRot('leftUpLeg', -0.3 * s, 0, 0);
+            v5SetRot('rightUpLeg', -0.2, 0, 0);
             v5SetFootIK('static', t, 0, 0);
         };
         V5_SPECIAL['wuxia_sword_form'] = function (frame, norm, t, baseHipY) {
@@ -10941,9 +11696,9 @@ function v52Init() {
             else a = 1.2 * (1 - (pn - 0.6) / 0.4);
             bones.hips.rotation.set(0.05, -a * 0.3, 0);
             v5SetRot('spine', 0.1, -a * 0.25, 0);
-            v5SetRot('rightUpperArm', a * 0.7, 0, -0.3);
-            v5SetRot('rightLowerArm', -0.35, 0, 0);
-            v5SetRot('leftUpperArm', 0.3, 0, 0.5);
+            v5SetRot('rightArm', a * 0.7, 0, -0.3);
+            v5SetRot('rightForeArm', -0.35, 0, 0);
+            v5SetRot('leftArm', 0.3, 0, 0.5);
             v5SetFootIK('static', t, 0, 0);
         };
         V5_SPECIAL['wuxia_staff_form'] = function (frame, norm, t, baseHipY) {
@@ -10951,10 +11706,10 @@ function v52Init() {
             const s = Math.sin(spin), c = Math.cos(spin);
             bones.hips.rotation.set(0.08, Math.sin(norm * Math.PI * 2) * 0.3, 0);
             v5SetRot('spine', 0.1, 0.15 * s, 0);
-            v5SetRot('rightUpperArm', -0.9 + 0.5 * s, 0, -0.4 + 0.3 * c);
-            v5SetRot('leftUpperArm', -0.9 - 0.5 * s, 0, 0.4 - 0.3 * c);
-            v5SetRot('rightLowerArm', -0.6, 0, 0);
-            v5SetRot('leftLowerArm', -0.6, 0, 0);
+            v5SetRot('rightArm', -0.9 + 0.5 * s, 0, -0.4 + 0.3 * c);
+            v5SetRot('leftArm', -0.9 - 0.5 * s, 0, 0.4 - 0.3 * c);
+            v5SetRot('rightForeArm', -0.6, 0, 0);
+            v5SetRot('leftForeArm', -0.6, 0, 0);
             v5SetFootIK('static', t, 0, 0);
         };
         V5_SPECIAL['wuxia_leap'] = function (frame, norm, t, baseHipY) {
@@ -10962,10 +11717,10 @@ function v52Init() {
             const spin = norm > 0.4 && norm < 0.7 ? Math.sin((norm - 0.4) / 0.3 * Math.PI) : 0;
             bones.hips.position.y = baseHipY - 0.06 + arc * 0.9;
             bones.hips.rotation.set(-arc * 0.15, spin * Math.PI, 0);
-            v5SetRot('leftUpperArm', -arc * 1.6, 0, 0.5);
-            v5SetRot('rightUpperArm', -arc * 1.6, 0, -0.5);
-            v5SetRot('leftThigh', -0.6 * arc, 0, 0);
-            v5SetRot('rightThigh', -0.6 * arc, 0, 0);
+            v5SetRot('leftArm', -arc * 1.6, 0, 0.5);
+            v5SetRot('rightArm', -arc * 1.6, 0, -0.5);
+            v5SetRot('leftUpLeg', -0.6 * arc, 0, 0);
+            v5SetRot('rightUpLeg', -0.6 * arc, 0, 0);
             v5SetFootIK('air', t, 0, 0);
         };
         V5_SPECIAL['wuxia_palm'] = function (frame, norm, t, baseHipY) {
@@ -10975,10 +11730,10 @@ function v52Init() {
             else k = 1 - (norm - 0.55) / 0.45;
             bones.hips.rotation.set(0.06, -0.45 * k, 0);
             v5SetRot('spine', 0.1, -0.3 * k, 0);
-            v5SetRot('rightUpperArm', -1.3 * k, 0, -0.05);
-            v5SetRot('rightLowerArm', -0.1, 0, 0);
-            v5SetRot('leftUpperArm', -0.3, 0, 0.45);
-            v5SetRot('leftLowerArm', -0.9, 0, 0);
+            v5SetRot('rightArm', -1.3 * k, 0, -0.05);
+            v5SetRot('rightForeArm', -0.1, 0, 0);
+            v5SetRot('leftArm', -0.3, 0, 0.45);
+            v5SetRot('leftForeArm', -0.9, 0, 0);
             v5SetFootIK('static', t, 0, 0);
         };
         V5_SPECIAL['lie_down'] = function (frame, norm, t, baseHipY) {
@@ -10987,8 +11742,8 @@ function v52Init() {
             bones.hips.position.y = baseHipY - 0.82 * p + breath * 0.015 * p;
             bones.hips.rotation.set(-1.5 * p, 0, 0.05 * p);
             v5SetRot('spine', breath * 0.03 * p, 0, 0);
-            v5SetRot('leftUpperArm', 0.1 * p, 0, 0.25 * p);
-            v5SetRot('rightUpperArm', 0.1 * p, 0, -0.25 * p);
+            v5SetRot('leftArm', 0.1 * p, 0, 0.25 * p);
+            v5SetRot('rightArm', 0.1 * p, 0, -0.25 * p);
             v5SetFootIK('lie', t, 0, 0);
         };
 
@@ -11057,8 +11812,13 @@ function v52Init() {
                 const key = 'embedded_' + idx;
                 const tracks = clip.tracks || [];
                 const boneSet = {};
-                tracks.forEach(tr => { const bn = String(tr.name || '').split('.')[0]; if (bn) boneSet[bn] = true; });
-                v53ImportedClips[key] = { key: key, file: fileName, format: format, name: clip.name || ('Clip_' + idx), clip: clip, duration: clip.duration || 0, frames: Math.max(1, Math.round((clip.duration || 0) * state.fps)), tracks: tracks.length, bones: Object.keys(boneSet), saved: false, modelName: fileName };
+                tracks.forEach(tr => { const bn = String(tr.name || '').split('.')[0].split('|').pop().split(':').pop(); if (bn) boneSet[bn] = true; });
+                // studio64: chuan hoa ten clip (bo Armature.001|... / mixamorig: / .001).
+                var dispName = (typeof Studio64 !== 'undefined' && Studio64.normalizeClipName) ? Studio64.normalizeClipName(clip.name, 'Clip_' + idx) : String(clip.name || '').split('|').pop().split(':').pop().replace(/\.0\d+$/, '') || ('Clip_' + idx);
+                // Clip FBX bai 45s ten goc 'Armature.001|Scene' -> 'Scene': doi ten
+                // hien thi theo ten file de user biet la bai nao.
+                if (dispName === 'Scene' && /TieuHongQuyen_45s/i.test(fileName)) dispName = 'TieuHongQuyen_45s';
+                v53ImportedClips[key] = { key: key, file: fileName, format: format, name: dispName, clip: clip, duration: clip.duration || 0, frames: Math.max(1, Math.round((clip.duration || 0) * state.fps)), tracks: tracks.length, bones: Object.keys(boneSet), saved: false, modelName: fileName };
             });
             v53FileNotes.push({ file: fileName, format: format, note: 'Da nap ' + clips.length + ' clip animation tu file.' });
             v53RenderFileClips();
@@ -11543,27 +12303,52 @@ function v52Init() {
             const right = /right|_r$|\.r$|_r_|^r[a-z]/.test(low);
             const side = left ? 'left' : (right ? 'right' : '');
             if (/hip|pelvis/.test(low)) return 'hips';
-            if (/neck/.test(low)) return 'neck';
+            if (/headtop|head_top/.test(low)) return null; // HeadTop_End: rig 64 da bo
+            if (/neck/.test(low)) return 'neck'; // Rig 64 CO neck (khac web17 -> head)
             if (/head|skull/.test(low)) return 'head';
-            if (/spine|chest|torso/.test(low)) return 'spine';
+            if (/spine1/.test(low)) return 'spine1';
+            if (/spine2/.test(low)) return 'spine2';
+            if (/chest/.test(low)) return 'spine2';
+            if (/spine|torso/.test(low)) return 'spine';
             if (side) {
-                if (/forearm|lower.?arm|elbow/.test(low)) return side + 'LowerArm';
-                if (/upper.?arm|upperarm|shoulder/.test(low)) return side + 'UpperArm';
-                if (/hand|wrist|finger/.test(low)) return side + 'Hand';
-                if (/thigh|up.?leg/.test(low)) return side + 'Thigh';
-                if (/shin|lower.?leg|calf|knee/.test(low)) return side + 'Shin';
+                // Ngon tay Mixamo 1-1 (rig 64 co du 40 xuong ngon): LeftHandIndex1...
+                const fm = low.match(/(thumb|index|middle|ring|pinky)(\d)/);
+                if (fm) return side + 'Hand' + fm[1].charAt(0).toUpperCase() + fm[1].slice(1) + fm[2];
+                if (/shoulder/.test(low)) return side + 'Shoulder';
+                if (/forearm|lower.?arm|elbow/.test(low)) return side + 'ForeArm';
+                if (/upper.?arm|upperarm/.test(low)) return side + 'Arm';
+                if (/hand|wrist/.test(low)) return side + 'Hand';
+                if (/thigh|up.?leg/.test(low)) return side + 'UpLeg';
+                if (/shin|lower.?leg|calf|knee/.test(low)) return side + 'Leg';
                 if (/foot|ankle/.test(low)) return side + 'Foot';
-                if (/toe/.test(low)) return side + 'Toe';
+                if (/toe_?end/.test(low)) return side + 'Toe_End';
+                if (/toe/.test(low)) return side + 'ToeBase'; // Rig 64 CO ToeBase
             }
             return null;
         }
         function v53ApplyRetargetFrame(frame) {
             if (!v53RetargetMap || !v53RetargetMap.length) return;
             applyMocapFrameToRig(frame);
-            v53RetargetMap.forEach(m => {
-                const wb = bones[m.web];
-                if (wb) m.imp.quaternion.copy(wb.quaternion);
-            });
+            if (typeof Studio64 === 'undefined' || !Studio64.loaded) return; // mocap chi ap len rig web
+            if (!studio64State || !studio64State.imported) return;
+            var srcBones = bones; // rig web da pose boi mocap
+            var dstBones = studio64State.imported.bones;
+            var boneMap = { mapped: v53RetargetMap.map(function (mm) {
+                return { src: mm.web, srcName: mm.web, dst: mm.imp.name, dstName: mm.imp.name };
+            }) };
+            studio64AddHipAlias(boneMap, dstBones);
+            var mode = (studio64State && studio64State.retargetMode) || 'py';
+            var r = Studio64.retargetPoseFrame(srcBones, dstBones, boneMap,
+                studio64State.rest, studio64State.imported.rest,
+                { mode: mode, moveRoot: true });
+            var rep = document.getElementById('v53-retarget-report');
+            if (rep && r.ok) {
+                var e = Studio64.measureRetargetError(srcBones, dstBones, boneMap,
+                    studio64State.rest, studio64State.imported.rest);
+                rep.innerHTML += '<br>Retarget v2 (mode ' + mode + '): ap ' + (r.applied !== undefined ? r.applied : '?') +
+                    ' cap · worldErr max ' + e.maxWorldErrDeg + '° · basisErr max ' +
+                    e.maxBasisErrDeg + '° · hipScale ' + (r.hipScale !== undefined ? r.hipScale : '?');
+            }
         }
         function v53RetargetMocapToImported() {
             const rep = document.getElementById('v53-retarget-report');
@@ -12950,6 +13735,10 @@ function v54Init() {
 }
 
     </script>
+    <!-- studio64-control v1.0: control rig + retarget v2 + thuoc gated (three r128).
+         NAP SAU block JS chinh de bien let/const cua trang (bones/state/scene)
+         da ton tai; module khong doc bien trang luc nap. -->
+    <script src="studio64-control.js"></script>
 </body>
 <!-- V5.4 build complete: 102 clips, Animation Table + State Machine + GLB/FBX clip viewer, 16 Python scripts (them 7 template Claude Python), Connect MCP Blender (mcp-for-blender 2.4.0, da thu that tren VM: cube + rig 2 xuong + import GLB 21 xuong) + Claude Python (8 tac vu, API that hoac template). MCP/Claude API that CHUA kiem tren trinh duyet that / dien thoai that. -->
 </html>
